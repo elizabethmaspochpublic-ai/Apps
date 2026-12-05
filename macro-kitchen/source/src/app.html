@@ -155,7 +155,9 @@ table.mini th{color:var(--muted);font-weight:600}
 .gauge{text-align:center;position:relative}
 .gauge svg{width:100%;max-width:170px;display:block;margin:0 auto}
 .gauge .val{position:absolute;left:0;right:0;top:44%;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
-.gauge .of{font-size:12px;color:var(--muted);margin-top:-4px}
+.gauge .of{font-size:12px;color:var(--muted);margin-top:-4px;white-space:nowrap}
+.gauge .of b{color:var(--text);font-weight:700}
+.gauge.over .of b{color:var(--danger)}
 .gauge .lbl{font-size:13px;font-weight:600;margin-top:2px}
 .gauge.over .val{color:var(--danger)}
 .convbar{display:flex;gap:8px;margin-bottom:14px}
@@ -168,6 +170,14 @@ table.mini th{color:var(--muted);font-weight:600}
 .gitem.have .name{text-decoration:line-through;color:var(--muted)}
 .scanbox{border:1px dashed var(--accent);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--chip)}
 details summary{cursor:pointer;color:var(--accent);font-size:14px;margin:4px 0}
+pre.tpl{white-space:pre-wrap;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0;max-height:220px;overflow:auto;-webkit-user-select:text;user-select:text}
+.pv{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.pv:last-child{border-bottom:0}
+.pv .ico{font-size:20px;line-height:1.2}
+.pv.skip{opacity:.55}
+.newpick{display:flex;flex-direction:column;gap:8px}
+.newpick button{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px}
+.newpick button .ico{font-size:26px}
 pre.ocr{white-space:pre-wrap;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:200px;overflow:auto}
 </style>
 </head>
@@ -187,6 +197,7 @@ pre.ocr{white-space:pre-wrap;font-size:12px;background:var(--card);border:1px so
   <div class="db"><div class="seg" id="pickSeg"><button data-k="ing" class="on">Ingredients</button><button data-k="rec">Recipes</button></div>
   <input class="search" id="pickSearch" placeholder="Search" autocomplete="off"><div class="list" id="pickList"></div></div></dialog>
 <dialog id="dlg"><div class="dh"><b id="dlgTitle"></b><button class="btn ghost" data-close>Close</button></div><div class="db" id="dlgBody"></div></dialog>
+<dialog id="dlg2"><div class="dh"><b id="dlg2Title"></b><button class="btn ghost" data-close>Close</button></div><div class="db" id="dlg2Body"></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -267,6 +278,7 @@ const unitsFor = x => [...MASS, ...(x&&x.gPerMl?VOL:[]), ...(x&&x.gPerPiece?["pi
    ========================================================= */
 // Ingredient: {id, name, per:{kcal,protein,carbs,fat} PER GRAM, gPerMl?, gPerPiece?, serving:{qty,unit,grams}}
 // Recipe: {id, name, servings, finalWeight, items:[{kind:'ing'|'rec', id, qty, unit}]}
+//   Outing (restaurant meal): same shape with items:[], servings:1, outing:{kcal,protein,carbs,fat} for one serving, place?: restaurant
 // Plan: {goals:{kcal,protein,carbs,fat} per day, entries:[{id, recipeId, servings, day 0=Mon..6=Sun}], have:{ingId:true}, extra:[{id,text,have}]}
 const KEY="macro-kitchen-v1";
 let db=load();
@@ -412,6 +424,7 @@ function itemInfo(it, stack=[]){
 }
 function totals(id, stack=[]){
   const r=rec(id); if(!r || stack.includes(id)) return {total:zero(),weight:0,rawWeight:0,bad:"missing"};
+  if(r.outing) return {total:add(zero(),r.outing,Number(r.servings)||1), weight:Number(r.finalWeight)||0, rawWeight:0, bad:null};
   const t=zero(); let w=0, bad=null;
   for(const it of r.items){ const i=itemInfo(it, stack.concat(id)); add(t,i.m); w+=i.grams; if(i.bad) bad=i.bad; }
   const fw=Number(r.finalWeight)||0;
@@ -495,6 +508,9 @@ function gaugeSvg(frac, color){
     ${f>0?`<path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${(f*100).toFixed(2)} 200"/>`:""}
   </svg>`;
 }
+// Under the big "eaten" number: "45 of 120 g left", or "12 g over 120" past the goal
+function gaugeLeft(v, goal, k){ const u=k==="kcal"?"":" g"; if(!goal) return "no goal set";
+  const left=goal-v; return left>=-0.5 ? `<b>${fmt(Math.max(0,left))}</b> of ${fmt(goal)}${u} left` : `<b>${fmt(-left)}${u}</b> over ${fmt(goal)}`; }
 function renderHome(){
   setHeader("Home", `<button class="btn small">+ Add food</button>`, ()=>openPlanDialog());
   const P=db.plan, week=pref.homeMode==="week";
@@ -504,7 +520,7 @@ function renderHome(){
   const colors={kcal:"var(--kcal)",protein:"var(--p)",carbs:"var(--c)",fat:"var(--f)"};
   const gauges = MAC.map(k=>{ const goal=(Number(P.goals[k])||0)*mult, v=got[k], fr=goal?v/goal:0;
     return `<div class="gauge ${fr>1.05?"over":""}">${gaugeSvg(fr, colors[k])}
-      <div class="val">${fmt(v)}</div><div class="of">of ${fmt(goal)}${k==="kcal"?"":" g"}</div>
+      <div class="val">${fmt(v)}</div><div class="of">${gaugeLeft(v, goal, k)}</div>
       <div class="lbl" style="color:${colors[k]}">${MACNAME[k]}${goal?` · ${fmt(fr*100)}%`:""}</div></div>`; }).join("");
   const daysHave = new Set(P.entries.map(e=>e.day));
   let planHtml;
@@ -536,7 +552,7 @@ function planQtyText(e){
 }
 function planRow(e){
   const snack=isSnack(e), x=snack?ing(e.ingId):rec(e.recipeId);
-  const name = x ? (snack?esc(ingLabel(x)):esc(x.name)) : `<i>(deleted ${snack?"ingredient":"recipe"})</i>`;
+  const name = x ? (snack?esc(ingLabel(x)):(x.outing?"🍽️ ":"")+esc(x.name)) : `<i>(deleted ${snack?"ingredient":"recipe"})</i>`;
   return `<button type="button" class="pline" data-e="${e.id}" aria-label="Edit ${x?esc(snack?ingLabel(x):x.name):"item"}">
     <span class="pname">${name}</span><span class="pqty">${planQtyText(e)}</span></button>`;
 }
@@ -559,7 +575,7 @@ function openPlanEdit(e, rerender){
     form=`<div class="qrow"><span>How many</span>${stepHtml("peN", e.n??1, "How many")}</div>
       <div class="qrow col"><span>Amount each</span><div class="qamt"><input id="peQ" inputmode="text" value="${esc(String(e.qty))}" aria-label="Amount each"><select id="peU" aria-label="Unit">${unitOptions(list,e.unit)}</select></div></div>`; }
   else form=`<div class="qrow"><span>Servings</span>${stepHtml("peQ", e.servings, "Servings")}</div>`;
-  const body=openDlg(title, `<div class="sub" style="margin-bottom:8px">${snack?"Snack":"Recipe"} · ${DAYS_LONG[e.day]}</div>
+  const body=openDlg(title, `<div class="sub" style="margin-bottom:8px">${snack?"Snack":x&&x.outing?"Eating out"+(x.place?" · "+esc(x.place):""):"Recipe"} · ${DAYS_LONG[e.day]}</div>
     <div class="qform">${form}<div class="qtot" id="peM"></div></div>
     <div style="display:flex;gap:8px;margin-top:16px"><button class="btn danger" id="peRm">Remove</button><span class="grow"></span><button class="btn" id="peOk">Save</button></div>`);
   const q=body.querySelector("#peQ"), u=body.querySelector("#peU"), c=body.querySelector("#peN"), m=body.querySelector("#peM");
@@ -631,12 +647,11 @@ function bindPhotoNotes(o, rerender, autosaveNotes=true){
 function favBtn(o){ return `<button class="btn ghost small" id="fav" aria-pressed="${!!o.fav}">${o.fav?"★ Favorite":"☆ Favorite"}</button>`; }
 function bindFav(o, rerender){ const b=$("#fav"); if(b) b.onclick=()=>{ o.fav=!o.fav||undefined; save(); rerender(); }; }
 function openPlanDialog(recipeId, mode, ingId){
-  if(!db.recipes.length && !db.ingredients.length) return toast("Add an ingredient or recipe first");
-  mode = mode || (recipeId ? "rec" : (db.recipes.length ? "rec" : "ing"));
+  mode = mode || (recipeId ? "rec" : (db.recipes.length ? "rec" : db.ingredients.length ? "ing" : "out"));
   const sel=new Set([pref.homeMode==="week"?todayIdx():pref.day]);
   const ings=db.ingredients.slice().sort(byName), recs=db.recipes.slice().sort(byName);
   const body=openDlg("Add food", `
-    <div class="seg" id="pm"><button data-m="rec" class="${mode==="rec"?"on":""}">Recipe</button><button data-m="ing" class="${mode==="ing"?"on":""}">Snack (ingredient)</button></div>
+    <div class="seg" id="pm"><button data-m="rec" class="${mode==="rec"?"on":""}">Recipe</button><button data-m="ing" class="${mode==="ing"?"on":""}">Snack</button><button data-m="out" class="${mode==="out"?"on":""}">Eating out</button></div>
     <div id="pmRec" ${mode==="rec"?"":"hidden"}>
       ${quickChips("rec")}
       ${recs.length?`<div class="f"><span>Recipe</span>${searchPickHtml("pr", recipeId&&rec(recipeId)?recipeId:recs[0].id, "Search recipes")}</div>
@@ -646,6 +661,13 @@ function openPlanDialog(recipeId, mode, ingId){
       ${ings.length?`<div class="f"><span>Ingredient</span>${searchPickHtml("pi", ingId&&ing(ingId)?ingId:ings[0].id, "Search ingredients")}</div>
       <div class="qform" style="margin:4px 0 12px"><div class="qrow"><span>How many</span>${stepHtml("pn",1,"How many")}</div>
       <div class="qrow col"><span>Amount each</span><div class="qamt"><input id="pq" inputmode="text" aria-label="Amount each"><select id="pu" aria-label="Unit"></select></div></div></div>`:`<p class="empty" style="padding:8px">No ingredients yet.</p>`}</div>
+    <div id="pmOut" ${mode==="out"?"":"hidden"}>
+      <div class="actions" style="justify-content:space-between;margin:0 0 10px"><span class="sub">Macros the restaurant gives you</span><button class="btn soft small" id="poPaste">📋 Paste</button></div>
+      <div class="grid2"><label class="f"><span>Meal</span><input id="po_nm" autocomplete="off" placeholder="e.g. Burrito bowl"></label>
+        <label class="f"><span>Restaurant (optional)</span><input id="po_pl" autocomplete="off" placeholder="e.g. Chipotle"></label></div>
+      <div class="grid2">${MAC.map(k=>`<label class="f"><span>${OUT_LBL[k]}</span><input id="po_${k}" inputmode="decimal"></label>`).join("")}</div>
+      <div class="qrow" style="margin:0 0 12px"><span>Servings you'll eat</span>${stepHtml("po_s",1,"Servings")}</div>
+      <p class="hint" style="margin:-4px 0 10px">It's saved under Recipes as an outing, so you can add it again later.</p></div>
     <span class="sub">Which days</span>
     <div class="days" id="pd" style="margin-top:4px">${DAYS.map((d,i)=>`<button data-d="${i}" class="${sel.has(i)?"on":""}">${d}</button>`).join("")}</div>
     <div class="chips" id="pdq"><button data-q="all">Every day</button><button data-q="wk">Weekdays</button><button data-q="none">Clear</button></div>
@@ -656,14 +678,19 @@ function openPlanDialog(recipeId, mode, ingId){
   const info=()=>{ const el=$("#pinfo"); $("#perr").textContent="";
     if(mode==="rec"){ if(!recs.length) return el.textContent=""; const r=rec($("#pr").value); const s=Number(r.servings)||1; const n=parseQty($("#ps").value)||0;
       el.textContent=`Recipe makes ${fmt(s,2)} serving${s===1?"":"s"}. ${sel.size} day${sel.size===1?"":"s"} × ${fmt(n,2)} = ${fmt(sel.size*n,2)} servings (${fmt(sel.size*n/s,2)} batch${sel.size*n/s===1?"":"es"} to cook).`; }
+    else if(mode==="out"){ const m=outDraft(); el.textContent = m.kcal||m.protein||m.carbs||m.fat ? `Each day: ${short(add(zero(),m,parseQty($("#po_s").value)||0))}` : ""; }
     else { if(!ings.length) return el.textContent=""; const i=itemInfo(snackItem({ingId:$("#pi").value,qty:$("#pq").value,unit:$("#pu").value,n:$("#pn").value}));
       el.textContent = i.bad ? "" : `Each day: ${short(i.m)}`; } };
+  const outDraft=()=>{ const m=zero(); MAC.forEach(k=>{ const n=parseQty($("#po_"+k).value); m[k]=n>=0?n:0; }); return m; };
   const paint=()=>{ body.querySelectorAll("#pd button").forEach(b=>b.classList.toggle("on", sel.has(+b.dataset.d))); info(); };
   body.querySelectorAll("#pm button").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; body.querySelectorAll("#pm button").forEach(z=>z.classList.toggle("on",z===b));
-    $("#pmRec").hidden=mode!=="rec"; $("#pmIng").hidden=mode!=="ing"; info(); });
+    $("#pmRec").hidden=mode!=="rec"; $("#pmIng").hidden=mode!=="ing"; $("#pmOut").hidden=mode!=="out"; info(); });
+  body.querySelectorAll("#pmOut input").forEach(i=>i.addEventListener("input",info)); bindStep(body,"po_s",.5,.5,info);
+  $("#poPaste").onclick=()=>openPaste({hint:"outing", back:()=>{}, one:d=>{ $("#po_nm").value=d.name||""; $("#po_pl").value=d.place||"";
+    MAC.forEach(k=>{ $("#po_"+k).value = d[k]!=null ? +(+d[k]).toFixed(1) : ""; }); info(); }});
   body.querySelectorAll("#pd button").forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; sel.has(d)?sel.delete(d):sel.add(d); paint(); });
   body.querySelectorAll("#pdq button").forEach(b=>b.onclick=()=>{ sel.clear(); if(b.dataset.q==="all") DAYS.forEach((_,i)=>sel.add(i)); if(b.dataset.q==="wk") [0,1,2,3,4].forEach(i=>sel.add(i)); paint(); });
-  if(recs.length){ bindSearchPick(body,"pr",recs.map(r=>({id:r.id,label:r.name,fav:r.fav})),info); $("#ps").oninput=info; }
+  if(recs.length){ bindSearchPick(body,"pr",recs.map(r=>({id:r.id,label:(r.outing?"🍽️ ":"")+r.name+(r.place?" · "+r.place:""),fav:r.fav})),info); $("#ps").oninput=info; }
   body.querySelectorAll("[data-qk]").forEach(b=>b.onclick=()=>{ const q=JSON.parse(b.dataset.qk);
     if(q.kind==="rec"){ setSearchPick("pr", q.id); $("#ps").value=q.qty; }
     else { setSearchPick("pi", q.id); setIngDefaults(); $("#pq").value=q.qty; if([...$("#pu").options].some(o=>o.value===q.unit)) $("#pu").value=q.unit; }
@@ -677,6 +704,12 @@ function openPlanDialog(recipeId, mode, ingId){
       const n=parseQty($("#ps").value); if(!(n>0)) return $("#perr").textContent="Enter how many servings.";
       days.forEach(d=>db.plan.entries.push({id:uid(), recipeId:$("#pr").value, servings:n, day:d}));
       noteRecent({kind:"rec", id:$("#pr").value, qty:String(n)}); }
+    else if(mode==="out"){ const name=$("#po_nm").value.trim(); if(!name) return $("#perr").textContent="Give the meal a name.";
+      const m=outDraft(); if(!(m.kcal||m.protein||m.carbs||m.fat)) return $("#perr").textContent="Enter the calories and macros.";
+      const n=parseQty($("#po_s").value); if(!(n>0)) return $("#perr").textContent="Enter how many servings.";
+      const r=newOuting({name, place:$("#po_pl").value.trim(), ...m}); db.recipes.push(r);
+      days.forEach(d=>db.plan.entries.push({id:uid(), recipeId:r.id, servings:n, day:d}));
+      noteRecent({kind:"rec", id:r.id, qty:String(n)}); }
     else { if(!ings.length) return $("#perr").textContent="Add an ingredient first.";
       const q=$("#pq").value.trim(); if(!(parseQty(q)>0)) return $("#perr").textContent="Enter an amount, like 30 or 1/2.";
       const k=parseQty($("#pn").value), n = k>0 ? $("#pn").value.trim() : "1";
@@ -964,7 +997,7 @@ function renderGrocery(){
   const P=db.plan, {items,bad}=groceryData();
   const need=items.filter(o=>!P.have[o.x.id]), have=items.filter(o=>P.have[o.x.id]);
   const xNeed=P.extra.filter(e=>!e.have), xHave=P.extra.filter(e=>e.have);
-  const recipes=[...new Set(P.entries.filter(e=>!isSnack(e)).map(e=>e.recipeId))].map(rec).filter(Boolean);
+  const recipes=[...new Set(P.entries.filter(e=>!isSnack(e)).map(e=>e.recipeId))].map(rec).filter(r=>r&&!r.outing);
   if(P.entries.some(isSnack)) recipes.push({name:"snacks"});
   const needCost=costOf(Object.fromEntries(need.map(o=>[o.x.id,o.g]))), allCost=costOf(Object.fromEntries(items.map(o=>[o.x.id,o.g])));
   const costLine = allCost.priced ? `<div class="card" style="display:flex;align-items:center;gap:10px"><div class="grow"><b>Estimated cost</b><div class="sub">${needCost.missing.length?`${needCost.missing.length} item${needCost.missing.length===1?"":"s"} without a price. `:""}Based on the amount used, not whole packages.</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700">${money(needCost.total)}</div><div class="sub">to buy · week ${money(allCost.total)}</div></div></div>` : "";
@@ -1004,11 +1037,11 @@ function renderIngList(){
   setHeader("Ingredients", `<button class="btn small">+ New</button>`, ()=>go({tab:"ingredients",id:"new"}));
   const q=query.ingredients.toLowerCase();
   const list=db.ingredients.filter(x=>ingMatch(x,q)).sort(favFirst);
-  main.innerHTML=`<input class="search" id="q" placeholder="Search ingredients" value="${esc(query.ingredients)}" autocomplete="off">
+  main.innerHTML=`<div style="display:flex;gap:8px"><input class="search" id="q" placeholder="Search ingredients" value="${esc(query.ingredients)}" autocomplete="off"><button class="btn soft" id="ilp" style="margin-bottom:12px;flex:none">📋 Paste</button></div>
     ${list.length?`<div class="list">${list.map(x=>`<button class="item" data-id="${x.id}"><div class="grow"><div class="name">${ingHtml(x)}</div>
       <div class="sub">per ${esc(servingText(x))}: ${short(add(zero(),x.per,x.serving.grams))}${x.price?` · ${esc(priceText(x))}`:""}</div></div><span class="chev">›</span></button>`).join("")}</div>`
     : `<div class="empty">${db.ingredients.length?"No matches.":"No ingredients yet. Tap <b>+ New</b> to scan a nutrition label or type one in."}</div>`}`;
-  liveSearch("#q","ingredients",renderIngList);
+  liveSearch("#q","ingredients",renderIngList); $("#ilp").onclick=()=>openPaste({hint:"ingredient"});
   main.querySelectorAll(".item").forEach(b=>b.onclick=()=>go({tab:"ingredients",id:b.dataset.id}));
 }
 function renderIngEdit(){
@@ -1022,8 +1055,8 @@ function renderIngEdit(){
   const pcW = x.gPerPiece && sv.unit!=="piece" ? +x.gPerPiece.toFixed(1) : "";
   const usedIn=isNew?[]:db.recipes.filter(r=>r.items.some(it=>it.kind==="ing"&&it.id===x.id));
   main.innerHTML=`
-  <div class="scanbox"><b>Fill in automatically</b><div class="sub">Scan the barcode to look the product up (needs internet), or take a photo of the nutrition label (works offline). Check the numbers before saving.</div>
-    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="scanBc">▥ Scan barcode</button><button class="btn" id="scan">📷 Scan label</button></div>
+  <div class="scanbox"><b>Fill in automatically</b><div class="sub">Scan the barcode to look the product up (needs internet), take a photo of the nutrition label (works offline), or paste values an AI estimated. Check the numbers before saving.</div>
+    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="scanBc">▥ Barcode</button><button class="btn" id="scan">📷 Label</button><button class="btn" id="ipaste">📋 Paste</button></div>
     <input type="file" id="scanFile" accept="image/*" hidden><input type="file" id="bcFile" accept="image/*" hidden>
     <div id="bcManual" hidden class="actions" style="flex-wrap:nowrap"><input id="bcCode" inputmode="numeric" placeholder="Type the barcode number"><button class="btn small" id="bcGo">Look up</button></div>
     <div id="scanStatus" class="hint"></div><input type="hidden" id="bcVal" value="${esc(x.barcode||"")}"></div>
@@ -1066,6 +1099,15 @@ function renderIngEdit(){
   $("#su").onchange=syncUnit; syncUnit();
   main.querySelectorAll("#quick button").forEach(b=>b.onclick=()=>{ const [q,u]=b.dataset.s.split(","); $("#sq").value=q; $("#su").value=u; syncUnit(); });
   $("#scan").onclick=()=>$("#scanFile").click();
+  $("#ipaste").onclick=()=>openPaste({hint:"ingredient", one:d=>{
+    if(d.type==="outing"){ $("#scanStatus").textContent="That's an outing, not an ingredient. Add it under Recipes → New → Outing."; return; }
+    if(d.name) $("#nm").value=d.name; if(d.brand!=null) $("#br").value=d.brand;
+    $("#sq").value=d.qty; $("#su").value=d.unit; $("#su").onchange(); $("#sg").value = UNITS[d.unit].t!=="m" && d.grams ? +(+d.grams).toFixed(1) : "";
+    for(const k of MAC) $("#"+k).value = d[k]!=null ? +(+d[k]).toFixed(k==="kcal"?0:2) : "";
+    if(d.cupG && d.unit!=="cup") $("#cw").value=d.cupG; if(d.pieceG && d.unit!=="piece") $("#pw").value=d.pieceG;
+    if(d.cupG||d.pieceG) main.querySelector("details").open=true;
+    if(d.notes && !$("#inotes").value.trim()) $("#inotes").value=d.notes;
+    $("#scanStatus").innerHTML="Filled in from what you pasted. <b>Check the numbers, then Save.</b>"; }});
   $("#scanFile").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) scanLabel(f); };
   $("#scanBc").onclick=()=>$("#bcFile").click();
   $("#bcFile").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) scanBarcode(f, x.id); };
@@ -1249,21 +1291,72 @@ function parseLabel(raw){
    Recipes
    ========================================================= */
 function renderRecList(){
-  setHeader("Recipes", `<button class="btn small">+ New</button>`, ()=>{
-    const r={id:uid(),name:"New recipe",servings:1,finalWeight:"",items:[]};
-    db.recipes.push(r); save(); go({tab:"recipes",id:r.id,fresh:true}); });
+  setHeader("Recipes", `<button class="btn small">+ New</button>`, openNewRecipe);
   const q=query.recipes.toLowerCase();
-  const list=db.recipes.filter(x=>x.name.toLowerCase().includes(q)).sort(favFirst);
+  const list=db.recipes.filter(x=>(x.name+" "+(x.place||"")).toLowerCase().includes(q)).sort(favFirst);
   main.innerHTML=`<input class="search" id="q" placeholder="Search recipes" value="${esc(query.recipes)}" autocomplete="off">
     ${list.length?`<div class="list">${list.map(r=>{ const t=totals(r.id), s=Number(r.servings)||1;
-      return `<button class="item" data-id="${r.id}"><div class="grow"><div class="name">${r.fav?"★ ":""}${esc(r.name)}</div>
-      <div class="sub">${s!==1?`per serving (makes ${fmt(s,2)}): `:"whole recipe: "}${short(add(zero(),t.total,1/s))}</div></div><span class="chev">›</span></button>`; }).join("")}</div>`
+      return `<button class="item" data-id="${r.id}"><div class="grow"><div class="name">${r.fav?"★ ":""}${r.outing?"🍽️ ":""}${esc(r.name)}${r.place?` <span class="brand">${esc(r.place)}</span>`:""}</div>
+      <div class="sub">${r.outing?"eating out, per serving: ":s!==1?`per serving (makes ${fmt(s,2)}): `:"whole recipe: "}${short(add(zero(),t.total,1/s))}</div></div><span class="chev">›</span></button>`; }).join("")}</div>`
     : `<div class="empty">${db.recipes.length?"No matches.":"No recipes yet. Add a few ingredients first, then tap <b>+ New</b>."}</div>`}`;
   liveSearch("#q","recipes",renderRecList);
   main.querySelectorAll(".item").forEach(b=>b.onclick=()=>go({tab:"recipes",id:b.dataset.id}));
 }
+function newOuting(d={}){ return {id:uid(), name:d.name||"New outing", place:d.place||undefined, servings:1, finalWeight:"", items:[],
+  outing:{kcal:+d.kcal||0, protein:+d.protein||0, carbs:+d.carbs||0, fat:+d.fat||0}, notes:d.notes||undefined}; }
+function openNewRecipe(){
+  const body=openDlg("New", `<div class="newpick">
+    <button id="nwR"><span class="ico">🍲</span><span><b>Recipe</b><div class="sub">Built from your ingredients and sub-recipes</div></span></button>
+    <button id="nwO"><span class="ico">🍽️</span><span><b>Outing</b><div class="sub">A restaurant meal: type in the macros they give you</div></span></button>
+    <button id="nwP"><span class="ico">📋</span><span><b>Paste from AI</b><div class="sub">Paste outings or ingredients in the format from Settings</div></span></button></div>`);
+  body.querySelector("#nwR").onclick=()=>{ $("#dlg").close(); const r={id:uid(),name:"New recipe",servings:1,finalWeight:"",items:[]};
+    db.recipes.push(r); save(); go({tab:"recipes",id:r.id,fresh:true}); };
+  body.querySelector("#nwO").onclick=()=>{ $("#dlg").close(); const r=newOuting(); db.recipes.push(r); save(); go({tab:"recipes",id:r.id,fresh:true}); };
+  body.querySelector("#nwP").onclick=()=>openPaste({hint:"outing"});
+}
+const OUT_LBL={kcal:"Calories (kcal)",protein:"Protein (g)",carbs:"Carbs (g)",fat:"Fat (g)"};
+function renderOuting(r){
+  setHeader("Outing", `<button class="btn ghost">‹ Done</button>`, ()=>go({tab:"recipes"}));
+  const o=r.outing, v=k=>o[k]?+(+o[k]).toFixed(1):"";
+  const usedBy=db.recipes.filter(x=>x.id!==r.id&&x.items.some(it=>it.kind==="rec"&&it.id===r.id));
+  main.innerHTML=`
+  <div class="scanbox"><b>Got the numbers from an AI?</b><div class="sub">Paste its answer (the outing format in Settings) and the fields fill in.</div>
+    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="opaste">📋 Paste values</button></div></div>
+  <div class="card">
+    <div class="grid2"><label class="f"><span>Meal</span><input id="nm" value="${esc(r.name)}" autocomplete="off" placeholder="e.g. Burrito bowl"></label>
+    <label class="f"><span>Restaurant (optional)</span><input id="pl" value="${esc(r.place||"")}" autocomplete="off" placeholder="e.g. Chipotle"></label></div>
+    <span class="sub">Macros for one serving, as the restaurant lists them</span>
+    <div class="grid2" style="margin-top:4px">${MAC.map(k=>`<label class="f"><span>${OUT_LBL[k]}</span><input id="o_${k}" inputmode="decimal" value="${v(k)}"></label>`).join("")}</div>
+    <p class="hint" style="margin-top:-6px">When you share a meal, add it to your plan as ½ serving. Changes save as you type.</p>
+  </div>
+  <div class="card"><div id="mb">${macroBlock(o)}</div><p class="hint" id="okc"></p>
+    <div class="actions"><span></span>${favBtn(r)}<button class="btn soft small" id="plan">+ Add to meal plan</button></div></div>
+  ${photoNotesCard(r,{placeholder:"What you ordered, swaps, where it's from…"})}
+  ${usedBy.length?`<div class="card"><h3>Used as a sub-recipe in</h3>${usedBy.map(x=>esc(x.name)).join(", ")}</div>`:""}
+  <div class="actions"><button class="btn ghost" id="dup">Duplicate</button><button class="btn danger" id="del">Delete outing</button></div>
+  <div id="err" class="err"></div>`;
+  const chk=()=>{ const c=o.protein*4+o.carbs*4+o.fat*9; $("#okc").textContent = o.kcal && c && Math.abs(c-o.kcal)/o.kcal>0.25 ? `Heads up: the macros add up to about ${fmt(c)} kcal, not ${fmt(o.kcal)}. Worth a double check.` : ""; };
+  const upd=()=>{ $("#mb").innerHTML=macroBlock(o); chk(); };
+  MAC.forEach(k=>{ $("#o_"+k).oninput=e=>{ const n=parseQty(e.target.value); o[k]=n>=0?n:0; save(); upd(); }; });
+  const nm=$("#nm"); nm.oninput=()=>{ r.name=nm.value; save(); };
+  nm.onblur=()=>{ if(!r.name.trim()){ r.name="Untitled outing"; nm.value=r.name; save(); } };
+  $("#pl").oninput=e=>{ r.place=e.target.value.trim()||undefined; save(); };
+  if(route.fresh){ route.fresh=false; nm.select(); }
+  chk();
+  $("#opaste").onclick=()=>openPaste({hint:"outing", one:d=>{ if(d.name) r.name=d.name; if(d.place) r.place=d.place; MAC.forEach(k=>{ if(d[k]!=null) o[k]=d[k]; });
+    if(d.notes&&!r.notes) r.notes=d.notes; save(); renderOuting(r); toast("Filled in. Check the numbers"); }});
+  $("#plan").onclick=()=>openPlanDialog(r.id); bindFav(r, ()=>renderOuting(r)); bindPhotoNotes(r, ()=>renderOuting(r));
+  $("#dup").onclick=()=>{ const c=JSON.parse(JSON.stringify(r)); c.id=uid(); c.name=r.name+" (copy)"; delete c.photos; db.recipes.push(c); save(); toast("Duplicated"); go({tab:"recipes",id:c.id}); };
+  $("#del").onclick=()=>{
+    if(usedBy.length) return $("#err").textContent=`It's part of ${usedBy.map(x=>x.name).join(", ")}. Remove it there first.`;
+    const planned=db.plan.entries.some(e=>e.recipeId===r.id);
+    if(!confirm(`Delete ${r.name}?${planned?" It will also be removed from your meal plan.":""}`)) return;
+    (r.photos||[]).forEach(delPhoto); db.recipes=db.recipes.filter(x=>x.id!==r.id); db.plan.entries=db.plan.entries.filter(e=>e.recipeId!==r.id); save(); go({tab:"recipes"});
+  };
+}
 function renderRecipe(){
   const r=rec(route.id); if(!r) return go({tab:"recipes"});
+  if(r.outing) return renderOuting(r);
   setHeader("Recipe", `<button class="btn ghost">‹ Done</button>`, ()=>go({tab:"recipes"}));
   const t=totals(r.id);
   const usedBy=db.recipes.filter(o=>o.id!==r.id&&o.items.some(it=>it.kind==="rec"&&it.id===r.id));
@@ -1370,6 +1463,203 @@ $("#pickSearch").oninput=drawPicker;
 document.querySelectorAll("#pickSeg button").forEach(b=>b.onclick=()=>{ pick.kind=b.dataset.k; drawPicker(); });
 
 /* =========================================================
+   Paste from AI: a dictionary (JSON, Python dict, or "key: value" lines) of ingredients or outings
+   ========================================================= */
+// Reads JSON and the looser things AI chats write: single quotes, unquoted keys, True/None, trailing commas, comments, code fences.
+function looseParse(txt){
+  txt=String(txt||"").replace(/^﻿/,"").replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/```[a-zA-Z]*\n?/g,"").trim();
+  const a=txt.search(/[\[{]/);
+  if(a<0) return kvLines(txt);
+  const body=txt.slice(a);
+  try{ return JSON.parse(body); }catch(e){}
+  let i=0; const s=body;
+  const ws=()=>{ for(;;){ while(i<s.length && /\s/.test(s[i])) i++;
+    if(s[i]==="#" || (s[i]==="/"&&s[i+1]==="/")){ while(i<s.length&&s[i]!=="\n") i++; continue; }
+    if(s[i]==="/"&&s[i+1]==="*"){ const e=s.indexOf("*/",i+2); i=e<0?s.length:e+2; continue; } break; } };
+  const str=()=>{ const q=s[i++]; let out=""; while(i<s.length&&s[i]!==q){ if(s[i]==="\\"){ i++; const c=s[i++]; out+= c==="n"?"\n":c==="t"?"\t":c==="u"?String.fromCharCode(parseInt(s.substr(i,4),16))+((i+=4),""):c; } else out+=s[i++]; } i++; return out; };
+  const bare=stop=>{ const st=i; while(i<s.length && !stop.includes(s[i])) i++; return s.slice(st,i).trim(); };
+  const word=w=>{ const l=w.toLowerCase(); if(l==="true") return true; if(l==="false") return false; if(l==="none"||l==="null"||l==="nan"||l==="undefined") return null;
+    return /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(w) ? +w : w; };
+  const val=()=>{ ws(); const c=s[i];
+    if(c==="{"){ i++; const o={}; for(;;){ ws(); if(s[i]==="}"){ i++; return o; } if(i>=s.length) return o; if(s[i]===","){ i++; continue; }
+        const k = (s[i]==='"'||s[i]==="'") ? str() : bare(":=,}\n"); ws(); if(s[i]===":"||s[i]==="=") i++; o[k]=val(); } }
+    if(c==="["||c==="("){ const end=c==="["?"]":")"; i++; const a=[]; for(;;){ ws(); if(s[i]===end){ i++; return a; } if(i>=s.length) return a; if(s[i]===","){ i++; continue; } a.push(val()); } }
+    if(c==='"'||c==="'") return str();
+    return word(bare(",}]\n")); };
+  try{ return val(); }catch(e){ return null; }
+}
+// "Name: Greek yogurt" lines; a blank line starts the next item
+function kvLines(t){ const items=[]; let cur={};
+  for(const line of t.split(/\n/)){ const m=line.replace(/^[\s\-*•]+/,"").match(/^([^:=]{1,40})[:=]\s*(.*)$/);
+    if(!m){ if(!line.trim() && Object.keys(cur).length){ items.push(cur); cur={}; } continue; }
+    cur[m[1].trim()]=m[2].trim(); }
+  if(Object.keys(cur).length) items.push(cur); return items.length===1?items[0]:items; }
+// 450, "450 kcal", "~12g", "10-14" (middle of a range)
+function pnum(v){ if(v==null||v==="") return null; if(typeof v==="number") return isFinite(v)?v:null;
+  const t=String(v).replace(/,/g,""); const r=t.match(/(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)/); if(r) return (+r[1]+ +r[2])/2;
+  const m=t.match(/\d+(?:\.\d+)?/); return m?+m[0]:null; }
+const keyOf=k=>String(k).toLowerCase().replace(/[^a-z]/g,"");
+const ALIAS={kcal:["kcal","calories","calorie","cal","cals","energy","energykcal","caloriesKcal".toLowerCase()],
+  protein:["protein","proteins","proteing","prot"], carbs:["carbs","carb","carbohydrates","carbohydrate","totalcarbs","totalcarbohydrates","carbsg","totalcarbohydrate"],
+  fat:["fat","fats","fatg","totalfat","lipids"], name:["name","item","food","meal","dish","ingredient","title","product"],
+  brand:["brand","maker","manufacturer"], place:["restaurant","place","where","chain","store","location"],
+  type:["type","kind","category"], amount:["amount","qty","quantity","servingamount","servingqty","servingsize","per","serving","basis","per100"],
+  unit:["unit","units","servingunit"], grams:["grams","g","weight","weightg","servinggrams","gramsperserving","servingweight","servingweightg"],
+  cup:["cupgrams","gramspercup","cupweight","cupg","onecupgrams"], piece:["piecegrams","gramsperpiece","pieceweight","pieceg","eachgrams"], notes:["notes","note","comment","comments","assumptions"]};
+function field(o, f){ for(const [k,v] of Object.entries(o)){ const kk=keyOf(k); if(ALIAS[f].includes(kk) || ALIAS[f].includes(kk.replace(/g$/,"")) && f!=="name") return v; } return undefined; }
+function normUnit(u){ const w=String(u||"").toLowerCase().replace(/\./g,"").trim(); if(!w) return null;
+  const map={g:"g",gram:"g",grams:"g",gr:"g",kg:"kg",kilogram:"kg",kilograms:"kg",mg:"mg",oz:"oz",ounce:"oz",ounces:"oz",lb:"lb",lbs:"lb",pound:"lb",pounds:"lb",
+    cup:"cup",cups:"cup",c:"cup",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",tbs:"tbsp",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",
+    floz:"floz","fl oz":"floz","fluid ounce":"floz","fluid ounces":"floz",ml:"ml",milliliter:"ml",milliliters:"ml",millilitre:"ml",l:"l",liter:"l",liters:"l",litre:"l",
+    pint:"pint",pints:"pint",quart:"quart",quarts:"quart",gallon:"gallon",gallons:"gallon"};
+  return map[w] || (UNITS[w]?w:"piece"); }
+// "1 cup (240 g)", "100g", "2 slices"
+function parseAmount(t){ const s=String(t).trim(); const m=s.match(/^(?:per\s+)?([\d\s.\/½¼¾⅓⅔⅛]+)?\s*([a-zA-Z][a-zA-Z .]*?)?\s*(?:\(\s*~?\s*(\d+(?:\.\d+)?)\s*(g|ml)\s*\))?$/i);
+  if(!m) return null; const q=(m[1]||"1").trim(); if(!(parseQty(q)>0)) return null; return {qty:q, unit:normUnit(m[2]||"g"), grams:m[3]?+m[3]:null}; }
+// One pasted object -> normalized item, or null when it has no numbers
+function normItem(o, hint){
+  if(!o||typeof o!=="object"||Array.isArray(o)) return null;
+  const d={}; for(const k of MAC){ const n=pnum(field(o,k)); if(n!=null) d[k]=n; }
+  if(!Object.keys(d).length) return null;
+  const t=keyOf(field(o,"type")||"");
+  const place=field(o,"place");
+  d.type = /out|rest|meal|dish|order/.test(t) ? "outing" : /ing|food|item|prod/.test(t) ? "ingredient" : place!=null&&place!=="" ? "outing" : hint||"ingredient";
+  d.name=String(field(o,"name")||o._key||"").trim(); const nt=field(o,"notes"); if(nt) d.notes=String(nt);
+  if(d.type==="outing"){ if(place) d.place=String(place).trim(); return d; }
+  const br=field(o,"brand"); if(br) d.brand=String(br).trim();
+  let amt=field(o,"amount"), unit=field(o,"unit"), grams=pnum(field(o,"grams"));
+  let a = amt!=null ? (typeof amt==="number" ? {qty:String(amt), unit:null, grams:null} : parseAmount(amt)) : null;
+  if(!a) a={qty:"100", unit:"g", grams:null};
+  if(unit) a.unit=normUnit(unit); if(!a.unit) a.unit="g";
+  if(grams && a.unit!=="g" && UNITS[a.unit].t!=="m") a.grams=grams;
+  if(UNITS[a.unit].t==="m"){ a.grams=parseQty(a.qty)*UNITS[a.unit].f; }
+  Object.assign(d,{qty:a.qty, unit:a.unit, grams:a.grams});
+  const cw=pnum(field(o,"cup")), pw=pnum(field(o,"piece")); if(cw) d.cupG=cw; if(pw) d.pieceG=pw;
+  if(a.unit==="piece" && !d.grams && d.pieceG) d.grams=parseQty(a.qty)*d.pieceG;
+  return d;
+}
+// Finds every item in whatever shape was pasted: one dict, a list, {"ingredients":[…],"outings":[…]}, or {"Oats":{…},"Milk":{…}}
+function collectItems(v, hint, out=[]){
+  if(Array.isArray(v)){ v.forEach(x=>collectItems(x,hint,out)); return out; }
+  if(!v||typeof v!=="object") return out;
+  const it=normItem(v,hint); if(it){ out.push(it); return out; }
+  for(const [k,x] of Object.entries(v)){ if(!x||typeof x!=="object") continue; const kk=keyOf(k);
+    const h = /outing|restaurant|meal|eatingout/.test(kk) ? "outing" : /ingredient|food|grocer/.test(kk) ? "ingredient" : hint;
+    if(!Array.isArray(x) && !field(x,"name") && h===hint && !/ingredient|outing|item|food|meal/.test(kk)) collectItems({...x,_key:k},h,out); else collectItems(x,h,out); }
+  return out;
+}
+const parsePaste=(txt,hint)=>{ const v=looseParse(txt); return v==null?[]:collectItems(v,hint); };
+// Normalized ingredient -> fields the app stores (same math as the ingredient form)
+function ingFromItem(d){
+  const U=UNITS[d.unit]; const q=parseQty(d.qty); if(!(q>0)) return {err:"amount"};
+  let grams = U.t==="m" ? q*U.f : d.grams || (U.t==="v" ? q*U.f : null);
+  if(!(grams>0)) return {err:"needs the grams for one "+(U.t==="p"?"piece":"serving")};
+  const per=zero(); for(const k of MAC) per[k]=(d[k]||0)/grams;
+  let gPerMl=null, gPerPiece=null;
+  if(U.t==="v") gPerMl=grams/(q*U.f); else if(d.cupG) gPerMl=d.cupG/CUP;
+  if(d.unit==="piece") gPerPiece=grams/q; else if(d.pieceG) gPerPiece=d.pieceG;
+  return {per, serving:{qty:String(d.qty), unit:d.unit, grams}, gPerMl, gPerPiece};
+}
+const sameIng=d=>db.ingredients.find(x=>x.name.toLowerCase()===d.name.toLowerCase()&&(x.brand||"").toLowerCase()===(d.brand||"").toLowerCase());
+const sameOut=d=>db.recipes.find(x=>x.outing&&x.name.toLowerCase()===d.name.toLowerCase()&&(x.place||"").toLowerCase()===(d.place||"").toLowerCase());
+function itemShort(d){ return d.type==="outing" ? `per serving: ${short(d)}` : `per ${esc(d.qty)} ${esc(unitLabel(d.unit,parseQty(d.qty)))}${d.grams&&UNITS[d.unit].t!=="m"?` (${fmt(d.grams)} g)`:""}: ${short(d)}`; }
+// opts.hint: "ingredient"|"outing" when the text doesn't say; opts.one(d): fill a form with the first item instead of saving
+function openPaste(opts={}){
+  const d2=$("#dlg2"); $("#dlg2Title").textContent=opts.one?"Paste values":"Paste from AI";
+  const body=$("#dlg2Body");
+  body.innerHTML=`<p class="sub" style="margin:0 0 8px">Paste the AI's answer (the formats are in <b>Settings → Paste from AI</b>). Lists of several items work too${opts.one?", but only the first is used here":""}.</p>
+    <textarea id="pzT" placeholder='{"type": "${opts.hint==="outing"?"outing":"ingredient"}", "name": "…", "kcal": 0, "protein": 0, "carbs": 0, "fat": 0}' style="min-height:130px;font-size:14px" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="actions" style="justify-content:flex-start"><button class="btn soft small" id="pzClip">📋 Paste from clipboard</button><button class="btn ghost small" id="pzClr">Clear</button></div>
+    <div id="pzPrev" style="margin-top:8px"></div><div class="err" id="pzErr"></div>
+    <div class="actions"><span></span><button class="btn" id="pzGo" disabled>${opts.one?"Fill in":"Add"}</button></div>`;
+  if(!d2.open) d2.showModal();
+  let items=[];
+  const prev=()=>{ const t=$("#pzT").value; $("#pzErr").textContent=""; items=t.trim()?parsePaste(t,opts.hint):[];
+    if(opts.one && opts.hint){ const m=items.filter(d=>d.type===opts.hint); if(m.length) items=m; }
+    const rows=items.map(d=>{ let st="", ok=true;
+      if(d.type==="ingredient"){ const r=ingFromItem(d); if(r.err){ ok=false; st=`Skipped: ${r.err}.`; } }
+      if(!d.name && !opts.one){ ok=false; st="Skipped: no name."; }
+      if(ok && !opts.one){ const ex=d.type==="outing"?sameOut(d):sameIng(d); st = ex?"Updates the one you have":"New"; }
+      d._ok=ok; return `<div class="pv ${ok?"":"skip"}"><span class="ico">${d.type==="outing"?"🍽️":"🥕"}</span><div class="grow"><b>${esc(d.name||"(no name)")}</b>${d.brand||d.place?` <span class="brand">${esc(d.brand||d.place)}</span>`:""}
+        <div class="sub">${itemShort(d)}</div>${st?`<div class="sub" style="color:${ok?"var(--accent)":"var(--warn)"}">${st}</div>`:""}</div></div>`; });
+    if(opts.one) items=items.slice(0,1);
+    $("#pzPrev").innerHTML = !t.trim() ? "" : rows.length ? `<div class="card" style="margin:0;padding:4px 12px">${(opts.one?rows.slice(0,1):rows).join("")}</div>`
+      : `<p class="warn">Couldn't find any calories or macros in that. Check it has numbers like "kcal": 450, "protein": 30.</p>`;
+    const n=items.filter(d=>d._ok).length; const b=$("#pzGo"); b.disabled=!n;
+    if(!opts.one) b.textContent = n ? `Add ${n} item${n===1?"":"s"}` : "Add"; };
+  $("#pzT").oninput=prev;
+  $("#pzClr").onclick=()=>{ $("#pzT").value=""; prev(); $("#pzT").focus(); };
+  $("#pzClip").onclick=async()=>{ try{ const t=await navigator.clipboard.readText(); if(!t) throw 0; $("#pzT").value=t; prev(); }
+    catch(e){ $("#pzErr").textContent="Couldn't read the clipboard here. Tap and hold in the box above, then tap Paste."; $("#pzT").focus(); } };
+  $("#pzGo").onclick=()=>{ const ok=items.filter(d=>d._ok); if(!ok.length) return;
+    if(opts.one){ d2.close(); opts.one(ok[0]); return; }
+    let nI=0, nO=0;
+    for(const d of ok){
+      if(d.type==="outing"){ const ex=sameOut(d); if(ex){ ex.outing={kcal:d.kcal||0,protein:d.protein||0,carbs:d.carbs||0,fat:d.fat||0}; if(d.notes&&!ex.notes) ex.notes=d.notes; } else db.recipes.push(newOuting(d)); nO++; }
+      else { const f=ingFromItem(d), ex=sameIng(d); if(ex) Object.assign(ex,f); else db.ingredients.push({id:uid(), name:d.name, brand:d.brand||undefined, notes:d.notes||undefined, ...f}); nI++; } }
+    save(); d2.close(); if($("#dlg").open) $("#dlg").close();
+    toast(`Added ${[nI?`${nI} ingredient${nI===1?"":"s"}`:"", nO?`${nO} outing${nO===1?"":"s"}`:""].filter(Boolean).join(" and ")}`);
+    go({tab: nO&&!nI ? "recipes" : nI&&!nO ? "ingredients" : route.tab}); };
+  setTimeout(()=>$("#pzT").focus(),50);
+}
+// Templates to copy into an AI chat; the reply comes back in a shape the paste reader understands
+const AI_TPL={
+ingredient:`Estimate the nutrition for the food(s) I list below. Reply ONLY with a JSON list in exactly this format, one object per food, numbers without units:
+
+[
+  {
+    "type": "ingredient",
+    "name": "Greek yogurt, plain 2%",
+    "brand": "Fage",
+    "amount": 100,
+    "unit": "g",
+    "grams": 100,
+    "kcal": 73,
+    "protein": 9.9,
+    "carbs": 3.9,
+    "fat": 2,
+    "cup_grams": 245,
+    "piece_grams": null
+  }
+]
+
+Rules: "unit" is one of g, oz, cup, tbsp, tsp, ml, piece. "grams" is what that amount weighs. "cup_grams" and "piece_grams" are optional (null if they don't apply). Use "brand": "" when it's generic.
+
+Foods: `,
+outing:`Estimate the calories and macros for the restaurant meal(s) I list below. Use the restaurant's published nutrition when you know it. Reply ONLY with a JSON list in exactly this format, one object per meal, numbers without units:
+
+[
+  {
+    "type": "outing",
+    "name": "Chicken burrito bowl",
+    "restaurant": "Chipotle",
+    "kcal": 665,
+    "protein": 51,
+    "carbs": 62,
+    "fat": 23,
+    "notes": "white rice, black beans, fajita veggies, salsa, cheese"
+  }
+]
+
+The numbers are for one serving, as ordered. Put anything you assumed in "notes".
+
+Meals: `};
+function aiFormatsCard(){
+  return `<div class="card"><h3>Paste from AI</h3>
+    <p class="sub" style="margin:0 0 8px">Copy a format, paste it into an AI chat and add what you ate. Copy its reply, then tap <b>Paste &amp; add</b> here, or <b>📋 Paste</b> on an ingredient, an outing or Add food.</p>
+    ${[["ingredient","🥕 Ingredients"],["outing","🍽️ Outings (restaurant meals)"]].map(([k,l])=>`<details><summary>${l}</summary><pre class="tpl" id="tpl_${k}">${esc(AI_TPL[k])}</pre></details>
+      <div class="actions" style="justify-content:flex-start;margin:0 0 10px"><button class="btn soft small" data-copy="${k}">Copy ${k==="outing"?"outing":"ingredient"} format</button></div>`).join("")}
+    <div class="actions" style="justify-content:flex-start"><button class="btn small" id="pzAdd">📋 Paste &amp; add</button></div></div>`;
+}
+function bindAiFormats(){
+  main.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{ const t=AI_TPL[b.dataset.copy];
+    try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into your AI chat"); }
+    catch(e){ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;top:0;opacity:0"; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); toast("Copied. Paste it into your AI chat"); }catch(_){ toast("Couldn't copy. Open the format and select the text"); } ta.remove(); } });
+  $("#pzAdd").onclick=()=>openPaste({});
+}
+
+/* =========================================================
    Backup
    ========================================================= */
 function setTheme(t){ pref.theme=t; savePref(); if(t==="dark") document.documentElement.dataset.theme="dark"; else delete document.documentElement.dataset.theme;
@@ -1379,8 +1669,9 @@ function renderSettings(){
   const last=getNum("-backup"), dark=pref.theme==="dark";
   main.innerHTML=`${backupBanner()}<div class="card"><h3>Appearance</h3>
     <div class="seg" id="thm" style="margin:0"><button data-t="light" class="${dark?"":"on"}">☀️ Light</button><button data-t="dark" class="${dark?"on":""}">🌙 Dark</button></div></div>
+    ${aiFormatsCard()}
     <div class="card"><h3>Your data</h3>
-    <p>${db.ingredients.length} ingredients · ${db.recipes.length} recipes · ${db.plan.entries.length} planned meals.</p>
+    <p>${db.ingredients.length} ingredients · ${db.recipes.filter(r=>!r.outing).length} recipes · ${db.recipes.filter(r=>r.outing).length} outings · ${db.plan.entries.length} planned meals.</p>
     <p class="sub">Last backup: <b>${last?new Date(last).toLocaleString():"never"}</b></p>
     <div class="actions" style="justify-content:flex-start">
       <button class="btn" id="exp">Back up now</button><button class="btn ghost" id="imp">Restore from backup</button>${(()=>{ try{ return localStorage.getItem(KEY+"-undo")?`<button class="btn ghost" id="undoRs">Undo last restore</button>`:""; }catch(e){ return ""; } })()}</div>
@@ -1392,7 +1683,7 @@ function renderSettings(){
     <p class="hint" id="pst"></p></div>`;
   main.querySelectorAll("#thm button").forEach(b=>b.onclick=()=>{ setTheme(b.dataset.t); renderSettings(); });
   $("#exp").onclick=async()=>{ if(await doExport()) renderSettings(); }; bindBackupBits();
-  $("#imp").onclick=()=>pickRestore();
+  $("#imp").onclick=()=>pickRestore(); bindAiFormats();
   if($("#undoRs")) $("#undoRs").onclick=()=>{ try{ const u=JSON.parse(localStorage.getItem(KEY+"-undo")); if(!confirm(`Go back to the data from before the last restore (${u.ingredients.length} ingredients, ${u.recipes.length} recipes)?`)) return;
     db=migrate(u); save(); localStorage.removeItem(KEY+"-undo"); toast("Restore undone"); renderSettings(); }catch(e){ toast("Nothing to undo"); } };
   if(navigator.storage&&navigator.storage.persisted) navigator.storage.persisted().then(p=>{ const el=$("#pst"); if(el) el.textContent=p?"Storage is marked as protected on this device.":""; }).catch(()=>{});
