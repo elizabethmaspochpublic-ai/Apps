@@ -855,7 +855,7 @@ game({
   id: 'mines', name: 'Minesweeper', meta: '1 player', solo: true,
   options: [{ key: 'level', label: 'Difficulty', def: 'easy', choices: [{ v: 'easy', label: 'Easy · 9×9' }, { v: 'medium', label: 'Medium · 16×16' }, { v: 'hard', label: 'Hard · 16×30' }] }],
   icon: '<svg viewBox="0 0 60 60"><g fill="var(--surface)" stroke="var(--line)"><rect x="6" y="6" width="16" height="16" rx="2"/><rect x="22" y="6" width="16" height="16" rx="2"/><rect x="38" y="6" width="16" height="16" rx="2" fill="var(--felt-soft)"/><rect x="6" y="22" width="16" height="16" rx="2"/><rect x="22" y="22" width="16" height="16" rx="2" fill="var(--felt-soft)"/><rect x="38" y="22" width="16" height="16" rx="2" fill="var(--felt-soft)"/><rect x="6" y="38" width="16" height="16" rx="2" fill="var(--felt-soft)"/><rect x="22" y="38" width="16" height="16" rx="2" fill="var(--felt-soft)"/><rect x="38" y="38" width="16" height="16" rx="2" fill="var(--felt-soft)"/></g><text x="30" y="35" font-size="12" font-weight="800" text-anchor="middle" fill="var(--p2)" font-family="sans-serif">1</text><text x="46" y="35" font-size="12" font-weight="800" text-anchor="middle" fill="var(--p4)" font-family="sans-serif">2</text><path d="M12 19V9l7 3-7 3" fill="var(--p1)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="30" cy="14" r="4" fill="var(--ink)"/></svg>',
-  rules: '<p>Clear every square that does not hide a mine. Your first tap is always safe.</p><ul><li>A number tells how many mines touch that square, including diagonals.</li><li>Switch to <b>Flag</b> mode, long-press, or right-click to mark a mine.</li><li>Tap a number whose mines are all flagged to clear its other neighbours at once.</li></ul>',
+  rules: '<p>Clear every square that does not hide a mine. Your first tap is always safe.</p><ul><li>A number tells how many mines touch that square, including diagonals.</li><li>Tap the round <b>Dig/Flag</b> switch at the bottom-right (it follows you when you zoom in), long-press, or right-click to mark a mine.</li><li>Tap a number whose mines are all flagged to clear its other neighbours at once.</li></ul>',
   start(root, api) {
     const L = { easy: [9, 9, 10], medium: [16, 16, 40], hard: [16, 30, 99] }[api.opts.level] || [9, 9, 10];
     const [W, H, M] = L, T = W * H;
@@ -870,15 +870,36 @@ game({
       .ms button.wrong{background:var(--wood-soft)}
       .ms svg{width:70%;height:70%}
       .ms .n1{color:var(--p2)}.ms .n2{color:var(--p4)}.ms .n3{color:var(--p1)}.ms .n4{color:var(--p5)}.ms .n5{color:var(--wood)}.ms .n6{color:#1a9aa0}.ms .n7{color:var(--ink)}.ms .n8{color:var(--muted)}
-      .ms-scroll{max-width:100%;overflow:auto}`));
+      .ms-scroll{max-width:100%;overflow:auto;padding-bottom:84px}
+      .ms-fab{position:fixed;left:0;top:0;z-index:55;transform-origin:0 0;display:flex;align-items:center;gap:8px;height:64px;min-width:112px;padding:0 18px;border:0;border-radius:32px;background:var(--felt);color:var(--felt-ink);font-weight:800;font-size:19px;line-height:1;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,255,255,.25);touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform}
+      .ms-fab.flag{background:var(--wood);color:#fff}
+      .ms-fab svg{width:28px;height:28px;flex:none}
+      .ms-fab:active{filter:brightness(.9)}`));
     const FLAG = '<svg viewBox="0 0 20 20"><path d="M6 18V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 3l9 3.5L7 10z" fill="var(--p1)"/></svg>';
     const MINE = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.5" fill="var(--ink)"/><path d="M10 1.5v17M1.5 10h17M4 4l12 12M16 4L4 16" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="8" r="1.4" fill="#fff"/></svg>';
     const grid = h('div', { class: 'ms' });
-    const modeBtn = h('button', { class: 'btn', onclick: () => { flagMode = !flagMode; paintMode(); } });
+    const DIG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l4 4M15 5l-7 7"/><path d="M8.5 9.5l2 2-3.5 5.5c-1 1.2-3 1.2-4 0s-1.2-3 0-4z" fill="currentColor"/></svg>';
+    // Floating Dig/Flag switch: pinned to the bottom-right of what's on screen, even when pinch-zoomed or scrolled
+    const fab = h('button', { class: 'ms-fab', onclick: e => { e.stopPropagation(); flagMode = !flagMode; paintMode(); } });
+    document.body.append(fab); api.onCleanup(() => fab.remove());
+    const vv = window.visualViewport;
+    function placeFab() {
+      const s = vv ? vv.scale || 1 : 1, w = fab.offsetWidth, hh = fab.offsetHeight, m = 16;
+      const vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight, ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0;
+      const x = ox + vw - (w + m) / s, y = oy + vh - (hh + m + 28) / s;
+      fab.style.transform = `translate(${x}px,${y}px) scale(${1 / s})`;
+    }
+    if (vv) { api.listen(vv, 'resize', placeFab); api.listen(vv, 'scroll', placeFab); }
+    api.listen(window, 'resize', placeFab);
     const best = api.getBest(api.opts.level);
-    root.append(h('div', { class: 'row' }, modeBtn, h('span', { class: 'muted' }, best != null ? 'Best ' + fmtTime(best) : 'Long-press to flag')), h('div', { class: 'ms-scroll' }, grid));
-    function paintMode() { modeBtn.className = 'btn' + (flagMode ? ' wood' : ''); modeBtn.innerHTML = ''; modeBtn.append(flagMode ? 'Mode: Flag' : 'Mode: Dig'); }
-    paintMode();
+    root.append(h('div', { class: 'row' }, h('span', { class: 'muted' }, (best != null ? 'Best ' + fmtTime(best) + ' · ' : '') + 'Dig/Flag switch is bottom-right · long-press also flags')), h('div', { class: 'ms-scroll' }, grid));
+    function paintMode() {
+      fab.className = 'ms-fab' + (flagMode ? ' flag' : '');
+      fab.innerHTML = (flagMode ? FLAG : DIG) + '<span>' + (flagMode ? 'Flag' : 'Dig') + '</span>';
+      fab.setAttribute('aria-label', flagMode ? 'Flag mode, tap to switch to dig' : 'Dig mode, tap to switch to flag');
+      placeFab();
+    }
+    paintMode(); requestAnimationFrame(placeFab);
     const cells = [];
     for (let i = 0; i < T; i++) {
       const b = h('button', { 'aria-label': 'Hidden square' });
@@ -1910,10 +1931,10 @@ game({
     const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
     const grid = h('div', { class: 'ttt' });
     root.append(grid, h('style', {}, `
-      .ttt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(92vw,420px,62vh);aspect-ratio:1;margin-top:8px}
-      .ttt button{border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;padding:18%}
+      .ttt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;width:min(92vw,420px,62vh);height:min(92vw,420px,62vh);flex:none;margin-top:8px}
+      .ttt button{position:relative;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);padding:0;margin:0;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;font-size:0;line-height:0}
       .ttt button.win{background:var(--felt-soft)}
-      .ttt svg{width:100%;height:100%;overflow:visible}
+      .ttt svg{position:absolute;left:18%;top:18%;width:64%;height:64%;overflow:visible;display:block}
       .ttt .mk{animation:pop .18s ease-out}
       @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}`));
     const mark = v => v === 0
