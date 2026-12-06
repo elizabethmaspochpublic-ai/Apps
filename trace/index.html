@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Trace"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>Trace</title>
+<style>
+/* VOICE calm tool, gets out of the way of the drawing
+   IDEA a light box / camera lucida: the paper is the picture
+   PICTURE the live camera feed, full screen, with the chosen image floating on it
+   COLOUR near-black glass controls, one warm accent for active states
+   LAYOUT feed fills the screen; one control bar at the bottom, a lock always reachable */
+:root{--glass:rgba(17,17,17,.78);--ink:#f4f1ea;--dim:#a9a49a;--acc:#ffb547}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#stage{position:fixed;inset:0;touch-action:none;overflow:hidden}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#ov{position:absolute;left:50%;top:50%;transform-origin:0 0;pointer-events:none;will-change:transform}
+#ov img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+#ov.gray img{filter:grayscale(1) contrast(1.4)}
+#ov.flip img{transform:scaleX(-1)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:8px;transition:transform .2s}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+button,.pick{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);font:inherit;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+button:focus-visible,.pick:focus-within,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#1a1206;border-color:var(--acc)}
+.pick{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:600}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.op{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;margin:0 auto}
+.op label{color:var(--dim);white-space:nowrap}
+.op output{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lockFab{position:fixed;top:calc(12px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.locked .bar{transform:translateY(110%)}
+body.locked #lockFab{background:var(--acc);color:#1a1206;border-color:var(--acc)}
+#msg{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#111}
+#msg.show{display:grid}
+#msg div{max-width:30em}
+#msg h1{font-size:28px;line-height:1.1;margin:0 0 12px}
+#msg p{color:var(--dim);margin:0 0 16px}
+#hint{position:fixed;top:calc(14px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:130px;color:var(--ink);text-shadow:0 1px 3px #000;font-size:14px;pointer-events:none;transition:opacity .4s}
+.hide-sm{display:inline}.sm{display:none}
+@media(max-width:460px){.hide-sm{display:none}.sm{display:inline}.pick svg{display:none}button{padding:0 11px}.row{gap:6px}}
+@media(prefers-reduced-motion:reduce){.bar,#hint{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="ov"><img id="pic" alt=""></div>
+</div>
+
+<p id="hint">Choose an image, then drag to move, pinch to resize and twist to rotate.</p>
+
+<button id="lockFab" aria-pressed="false" aria-label="Lock image in place" title="Lock">
+  <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V7a4 4 0 0 1 8 0"/></svg>
+  <span id="lockTxt">Lock</span>
+</button>
+
+<div class="bar" id="bar">
+  <div class="op">
+    <label for="opacity">Image</label>
+    <input id="opacity" type="range" min="0" max="100" value="50">
+    <output id="opv" for="opacity">50%</output>
+  </div>
+  <div class="row">
+    <label class="pick"><input id="file" type="file" accept="image/*">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span class="hide-sm">Choose image</span><span class="sm">Image</span></label>
+    <button id="fit" title="Fit image to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="hide-sm">Fit</span></button>
+    <button id="flip" aria-pressed="false" title="Mirror image"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/></svg><span class="hide-sm">Mirror</span></button>
+    <button id="gray" aria-pressed="false" title="Black and white, higher contrast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span class="hide-sm">B&amp;W</span></button>
+    <button id="torch" aria-pressed="false" title="Flashlight" hidden><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+    <button id="full" title="Full screen"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+  </div>
+</div>
+
+<div id="msg" role="alert"><div>
+  <h1 id="msgT">Camera needed</h1>
+  <p id="msgP"></p>
+  <button id="retry">Try again</button>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cam = $('cam'), ov = $('ov'), pic = $('pic'), stage = $('stage');
+const st = {x:0, y:0, s:1, r:0};          // image centre offset from screen centre, scale, rotation (rad)
+let locked = false, track = null, wake = null, natW = 0, natH = 0;
+
+/* ---------- camera ---------- */
+async function startCam(){
+  $('msg').classList.remove('show');
+  if(!navigator.mediaDevices?.getUserMedia){
+    return fail('This browser can’t open the camera here.', 'Open this page over https in Safari or Chrome. Camera access isn’t allowed inside embedded previews.');
+  }
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}});
+    cam.srcObject = s; track = s.getVideoTracks()[0];
+    await cam.play().catch(()=>{});
+    const caps = track.getCapabilities?.() || {};
+    $('torch').hidden = !caps.torch;
+  }catch(e){
+    fail('Camera blocked', e.name === 'NotAllowedError'
+      ? 'Allow camera access for this site in your browser settings, then tap Try again.'
+      : 'The camera couldn’t start (' + e.name + '). Close other apps using it and tap Try again.');
+  }
+}
+function fail(t, p){ $('msgT').textContent = t; $('msgP').textContent = p; $('msg').classList.add('show'); }
+$('retry').onclick = startCam;
+
+$('torch').onclick = async e => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  try{ await track.applyConstraints({advanced:[{torch:on}]}); e.currentTarget.setAttribute('aria-pressed', on); }catch{}
+};
+
+/* ---------- keep screen awake ---------- */
+async function keepAwake(){
+  try{ if('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); }catch{}
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ keepAwake(); if(cam.paused) cam.play().catch(()=>{}); } });
+
+/* ---------- overlay ---------- */
+function render(){
+  ov.style.transform = `translate(${st.x}px,${st.y}px) rotate(${st.r}rad) scale(${st.s}) translate(${-natW/2}px,${-natH/2}px)`;
+}
+function fit(){
+  if(!natW) return;
+  const w = innerWidth, h = innerHeight - $('bar').offsetHeight;
+  st.s = Math.min(w*0.9/natW, h*0.9/natH); st.r = 0; st.x = 0; st.y = -$('bar').offsetHeight/2;
+  render(); save();
+}
+function setOpacity(v){ ov.style.opacity = v/100; $('opv').textContent = v + '%'; }
+$('opacity').oninput = e => { setOpacity(e.target.value); save(); };
+$('fit').onclick = fit;
+function toggle(btn, cls){
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', on); ov.classList.toggle(cls, on); save();
+}
+$('flip').onclick = e => toggle(e.currentTarget, 'flip');
+$('gray').onclick = e => toggle(e.currentTarget, 'gray');
+
+function loadImage(blob, keepPos){
+  const url = URL.createObjectURL(blob);
+  pic.onload = () => {
+    natW = pic.naturalWidth; natH = pic.naturalHeight;
+    pic.width = natW; pic.height = natH;
+    if(keepPos) render(); else fit();
+    $('hint').style.opacity = 0;
+  };
+  pic.src = url;
+}
+$('file').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  loadImage(f, false); putImg(f); e.target.value = '';
+};
+
+/* ---------- gestures: drag, pinch, rotate ---------- */
+const pts = new Map(); let prev = null;
+function snap(){
+  const p = [...pts.values()];
+  if(p.length === 1) return {cx:p[0].x, cy:p[0].y, d:0, a:0, n:1};
+  const [a, b] = p;
+  return {cx:(a.x+b.x)/2, cy:(a.y+b.y)/2, d:Math.hypot(b.x-a.x, b.y-a.y), a:Math.atan2(b.y-a.y, b.x-a.x), n:2};
+}
+stage.addEventListener('pointerdown', e => {
+  if(locked || !natW) return;
+  stage.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY}); prev = snap();
+});
+stage.addEventListener('pointermove', e => {
+  if(!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  const cur = snap();
+  if(cur.n !== prev.n){ prev = cur; return; }
+  const ox = innerWidth/2, oy = innerHeight/2;
+  let px = st.x + ox - prev.cx, py = st.y + oy - prev.cy;   // image centre relative to gesture centre
+  if(cur.n === 2 && prev.d > 0){
+    const ds = cur.d / prev.d, dr = cur.a - prev.a, c = Math.cos(dr), s = Math.sin(dr);
+    [px, py] = [(px*c - py*s)*ds, (px*s + py*c)*ds];
+    st.s = Math.min(Math.max(st.s*ds, 0.02), 50); st.r += dr;
+  }
+  st.x = cur.cx + px - ox; st.y = cur.cy + py - oy;
+  prev = cur; render();
+});
+const up = e => { if(pts.delete(e.pointerId)){ prev = pts.size ? snap() : null; save(); } };
+stage.addEventListener('pointerup', up);
+stage.addEventListener('pointercancel', up);
+stage.addEventListener('wheel', e => {               // desktop: wheel zooms, shift+wheel rotates
+  if(locked || !natW) return; e.preventDefault();
+  if(e.shiftKey) st.r += e.deltaY * 0.002; else st.s *= Math.exp(-e.deltaY * 0.0015);
+  render(); save();
+}, {passive:false});
+document.addEventListener('gesturestart', e => e.preventDefault()); // stop iOS page zoom
+
+/* ---------- lock ---------- */
+function setLock(on){
+  locked = on; pts.clear(); prev = null;
+  document.body.classList.toggle('locked', on);
+  $('lockFab').setAttribute('aria-pressed', on);
+  $('lockTxt').textContent = on ? 'Locked' : 'Lock';
+  $('shackle').setAttribute('d', on ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 8 0');
+  keepAwake();
+}
+$('lockFab').onclick = () => setLock(!locked);
+
+$('full').onclick = async () => {
+  try{ document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); }catch{}
+  keepAwake();
+};
+
+/* ---------- remember image and placement on this device ---------- */
+function save(){
+  try{ localStorage.setItem('trace-state', JSON.stringify({...st, o:$('opacity').value,
+    flip:ov.classList.contains('flip'), gray:ov.classList.contains('gray')})); }catch{}
+}
+function db(){ return new Promise((res, rej) => { const q = indexedDB.open('trace', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onsuccess = () => res(q.result); q.onerror = rej; }); }
+async function putImg(b){ try{ const d = await db(); d.transaction('img','readwrite').objectStore('img').put(b, 'last'); }catch{} }
+async function getImg(){ try{ const d = await db(); return await new Promise(r => { const q = d.transaction('img').objectStore('img').get('last'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); }catch{ return null; } }
+
+async function restore(){
+  let s = null; try{ s = JSON.parse(localStorage.getItem('trace-state')); }catch{}
+  setOpacity(s?.o ?? 50); $('opacity').value = s?.o ?? 50;
+  if(s){ Object.assign(st, {x:s.x, y:s.y, s:s.s, r:s.r});
+    if(s.flip){ ov.classList.add('flip'); $('flip').setAttribute('aria-pressed', true); }
+    if(s.gray){ ov.classList.add('gray'); $('gray').setAttribute('aria-pressed', true); } }
+  const b = await getImg(); if(b) loadImage(b, !!s);
+}
+
+addEventListener('resize', render);
+restore(); startCam(); keepAwake();
+if('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('pointerdown', keepAwake, {once:true}); // some browsers need a tap first
+}
+</script>
+</body>
+</html>
