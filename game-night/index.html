@@ -138,7 +138,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
 .stage.cpu-turn>*{pointer-events:none}
 .rules-btn span{font-size:14px}
 @media (max-width:360px){.rules-btn span{display:none}}
-.pass-rules{background:transparent;color:inherit;border-color:currentColor;opacity:.8}
+.pass-rules{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;background:transparent;color:inherit;border-color:currentColor;opacity:.8;font-size:14px;min-height:40px;padding:6px 12px}
+.pass-rules svg{width:18px;height:18px}
+.pass-card{width:100%}
+.pass-go{width:100%;min-height:64px;font-size:19px;margin-top:10px}
 .skin-list{display:flex;flex-direction:column;gap:8px}
 .skin-opt{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:56px}
 .skin-opt[aria-checked="true"]{box-shadow:0 0 0 3px var(--felt);border-color:var(--felt)}
@@ -437,14 +440,19 @@ function modal({ title, body, actions = [{ label: 'OK', value: true, primary: tr
 }
 function passScreen(player, note) {
   return new Promise(res => {
-    const rulesBtn = session && session.g.rules ? h('button', { class: 'btn pass-rules', onclick: showRules }, 'Rules') : null;
-    const ov = h('div', { class: 'overlay pass' },
+    // Taps that land in the first moment after the screen appears are leftovers from the
+    // previous player's last tap, so the confirm button ignores them.
+    const shownAt = Date.now();
+    const go = () => { if (Date.now() - shownAt < 500) return; ov.remove(); res(); };
+    // Rules sits in the top corner, well away from the big confirm button.
+    const rulesBtn = session && session.g.rules ? h('button', { class: 'btn pass-rules', 'aria-label': 'Rules', onclick: e => { e.stopPropagation(); showRules(); } }, h('span', { html: ICON.help }), 'Rules') : null;
+    const ov = h('div', { class: 'overlay pass' }, rulesBtn,
       h('div', { class: 'pass-card' },
         h('div', { html: ICON.device }),
         h('div', { class: 'pass-eyebrow' }, 'Hand the device to'),
         h('div', { class: 'pass-name', style: { color: player.color } }, player.name),
         note ? h('p', {}, note) : null,
-        h('button', { class: 'btn primary big', onclick: () => { ov.remove(); res(); } }, `I'm ${player.name}, show me`), rulesBtn));
+        h('button', { class: 'btn primary big pass-go', onclick: go }, `I'm ${player.name}, show me`)));
     ov._close = () => { ov.remove(); res(); };
     document.body.append(ov);
   });
@@ -2275,7 +2283,7 @@ game({
   icon: '<svg viewBox="0 0 70 50"><g font-family="sans-serif" font-weight="800" font-size="13" text-anchor="middle">' +
     [[6, '#d23c3c', 7], [22, '#d23c3c', 8], [38, '#d23c3c', 9]].map(([x, c, v]) => `<rect x="${x}" y="8" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="${x + 7}" y="23" fill="${c}">${v}</text>`).join('') +
     `<rect x="44" y="24" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="51" y="39" fill="#2563b0">4</text><rect x="28" y="24" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="35" y="39" fill="#c98a00">4</text><rect x="12" y="24" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="19" y="39" fill="#222">4</text></g></svg>`,
-  rules: '<p>Be the first to play every tile from your rack.</p><ul><li>The table holds <b>sets</b>: a <b>run</b> of 3+ numbers in a row in one colour (5-6-7 red), or a <b>group</b> of 3–4 of the same number in different colours (8 red, 8 blue, 8 black).</li><li>Your first play must be 30 points or more, using only tiles from your rack. A joker counts as the tile it replaces.</li><li>After that you can add tiles to any set and rearrange the whole table, as long as every set is valid when you end your turn.</li><li>If you cannot or will not play, draw a tile instead.</li><li>To play: tap tiles to select them, then tap <b>New set</b> or a set\'s <b>Add here</b> button.</li></ul>',
+  rules: '<p>Be the first to play every tile from your rack.</p><ul><li>The table holds <b>sets</b>: a <b>run</b> of 3+ numbers in a row in one colour (5-6-7 red), or a <b>group</b> of 3–4 of the same number in different colours (8 red, 8 blue, 8 black).</li><li>Your first play must be 30 points or more, using only tiles from your rack. A joker counts as the tile it replaces.</li><li>After that you can add tiles to any set and rearrange the whole table, as long as every set is valid when you end your turn.</li><li>If you cannot or will not play, draw a tile instead.</li><li>To play: tap tiles to select them, then tap <b>New set</b> or a set\'s <b>Add here</b> button. You can also drag a tile from your rack onto a set or onto empty table space.</li><li>Drag tiles along your rack to put them in any order. The tile you drew last turn is marked <b>NEW</b>.</li></ul>',
   start(root, api) {
     const P = api.players, n = P.length;
     const TC = ['#d23c3c', '#2563b0', '#c98a00', '#222222'], CN = ['red', 'blue', 'orange', 'black'];
@@ -2287,6 +2295,8 @@ game({
     let table = [], melded = P.map(() => false);
     let turn = 0, selected = new Set(), hidden = true, done = false, passes = 0;
     let snap = null;
+    const lastDrawn = P.map(() => null); // tile each player drew on their last turn, highlighted on their next turn
+    let dragEndedAt = 0;
     const takeSnap = () => { snap = { table: table.map(s => s.slice()), rack: racks[turn].slice() }; };
     const startRackSet = () => new Set(snap.rack);
     const startTableSet = () => new Set(snap.table.flat());
@@ -2326,6 +2336,14 @@ game({
       .tl.jk{font-size:17px}
       .tl small{position:absolute;bottom:2px;left:0;right:0;height:3px;margin:0 7px;border-radius:2px}
       .tr-rack{background:var(--wood);border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:5px;min-height:66px;align-content:flex-start;box-shadow:inset 0 -6px 0 var(--wood-dark)}
+      .tr-rack .tl{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      .tl.drawn{box-shadow:0 0 0 3px #ffc61a,0 2px 0 #c9bfa8;animation:trPulse 1.4s ease-in-out 3}
+      .tl.drawn::before{content:"NEW";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#ffc61a;color:#222;font:800 9px/1 system-ui,sans-serif;padding:2px 4px;border-radius:4px;letter-spacing:.04em}
+      .tl.drawn.sel{box-shadow:0 0 0 3px var(--wood),0 0 0 6px #ffc61a,0 5px 0 #c9bfa8}
+      @keyframes trPulse{50%{transform:translateY(-4px)}}
+      .tl.dragging{opacity:.3}
+      .tl.ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none;margin:0;transform:none;box-shadow:0 8px 18px rgba(0,0,0,.35);animation:none}
+      .tr-set.drop,.tr-table.drop{box-shadow:0 0 0 3px #ffc61a}
       .tr-rack .hide{color:var(--wood-ink,#fff);font-weight:800;margin:auto}
       .tr-ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
       .tr-ctl .btn{padding:8px 12px;min-height:42px;font-size:14px}
@@ -2341,7 +2359,7 @@ game({
     root.append(h('div', { class: 'tr' }, tableEl, msg, h('div', { class: 'tr-ctl' }, bNew, bBack, bReset, bDraw, bEnd), rackEl, h('div', { class: 'tr-ctl' }, bSortC, bSortN)));
     function tileEl(id, extra) {
       const t = T[id];
-      const el = h('button', { class: 'tl' + (t.j ? ' jk' : '') + (selected.has(id) ? ' sel' : '') + (extra || ''), style: { color: t.j ? '#8a5bc4' : TC[t.c] }, 'aria-label': t.j ? 'Joker' : `${CN[t.c]} ${t.n}`, onclick: e => { e.stopPropagation(); toggle(id); } }, t.j ? '★' : String(t.n));
+      const el = h('button', { class: 'tl' + (t.j ? ' jk' : '') + (selected.has(id) ? ' sel' : '') + (extra || ''), style: { color: t.j ? '#8a5bc4' : TC[t.c] }, 'aria-label': t.j ? 'Joker' : `${CN[t.c]} ${t.n}`, onclick: e => { e.stopPropagation(); if (Date.now() - dragEndedAt < 350) return; toggle(id); } }, t.j ? '★' : String(t.n));
       if (!t.j) el.append(h('small', { style: { background: TC[t.c] } }));
       return el;
     }
@@ -2352,14 +2370,14 @@ game({
       table.forEach((set, k) => {
         const a = analyze(set);
         const isNew = set.some(id => fresh.has(id));
-        const el = h('div', { class: 'tr-set' + (a.ok ? '' : ' bad') + (isNew ? ' new' : '') });
+        const el = h('div', { class: 'tr-set' + (a.ok ? '' : ' bad') + (isNew ? ' new' : ''), 'data-k': k });
         a.order.forEach(id => el.append(tileEl(id, (fresh.has(id) ? ' fresh' : '') + (locked.has(id) ? ' lock' : ''))));
         if (selected.size && !hidden && !done) el.append(h('button', { class: 'tr-add', onclick: () => moveTo(k) }, 'Add here'));
         tableEl.append(el);
       });
       rackEl.innerHTML = '';
       if (hidden) rackEl.append(h('span', { class: 'hide' }, 'Rack hidden'));
-      else racks[turn].forEach(id => rackEl.append(tileEl(id)));
+      else racks[turn].forEach(id => rackEl.append(rackTile(id)));
       const played = playedCount();
       bNew.disabled = !selected.size || hidden || done;
       bBack.disabled = !selected.size || hidden || done;
@@ -2369,6 +2387,61 @@ game({
       bEnd.disabled = played === 0 || hidden || done;
       bSortC.disabled = bSortN.disabled = hidden || done;
       if (!done) api.status(`${P[turn].name}'s turn`, P[turn], `${pool.length} in pool · ${racks[turn].length} on rack`);
+    }
+    function rackTile(id) {
+      const el = tileEl(id, lastDrawn[turn] === id ? ' drawn' : '');
+      el.dataset.id = id;
+      el.addEventListener('pointerdown', e => startDrag(e, id, el));
+      return el;
+    }
+    // Drag a rack tile: along the rack to reorder it, or onto a table set / empty table to play it.
+    function startDrag(e, id, el) {
+      if (hidden || done || P[turn].cpu || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+      let ghost = null, ox = 0, oy = 0, target = null;
+      const clearTarget = () => { if (target) target.classList.remove('drop'); target = null; };
+      const move = ev => {
+        if (ev.pointerId !== pid) return;
+        const x = ev.clientX, y = ev.clientY;
+        if (!ghost) {
+          if (Math.hypot(x - sx, y - sy) < 8) return;
+          const r = el.getBoundingClientRect(); ox = sx - r.left; oy = sy - r.top;
+          ghost = el.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('sel');
+          ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+          document.body.append(ghost); el.classList.add('dragging'); msg.textContent = '';
+        }
+        ev.preventDefault();
+        ghost.style.transform = `translate(${x - ox}px,${y - oy}px) scale(1.12)`;
+        const rr = rackEl.getBoundingClientRect();
+        clearTarget();
+        if (x > rr.left - 30 && x < rr.right + 30 && y > rr.top - 30 && y < rr.bottom + 30) {
+          // live reorder: put the tile before the first tile the finger is ahead of
+          const others = [...rackEl.children].filter(c => c !== el && c.dataset.id != null);
+          const before = others.find(c => { const r = c.getBoundingClientRect(); return y < r.top || (y <= r.bottom && x < r.left + r.width / 2); });
+          if (before) { if (el.nextSibling !== before) rackEl.insertBefore(el, before); }
+          else if (rackEl.lastChild !== el) rackEl.append(el);
+        } else {
+          const hit = document.elementFromPoint(x, y);
+          target = hit && (hit.closest('.tr-set') || hit.closest('.tr-table'));
+          if (target) target.classList.add('drop');
+        }
+      };
+      const end = ev => {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+        if (!ghost) return;
+        ghost.remove(); el.classList.remove('dragging'); dragEndedAt = Date.now();
+        const drop = ev.type === 'pointerup' ? target : null; clearTarget();
+        if (drop) {
+          if (!selected.has(id)) { selected.clear(); selected.add(id); }
+          moveTo(drop.classList.contains('tr-set') ? +drop.dataset.k : -1);
+          render();
+        } else {
+          if (ev.type === 'pointerup') racks[turn] = [...rackEl.children].filter(c => c.dataset.id != null).map(c => +c.dataset.id);
+          render();
+        }
+      };
+      window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     }
     function tableChanged() { return snap && JSON.stringify(table) !== JSON.stringify(snap.table); }
     function playedCount() { if (!snap) return 0; const fr = startRackSet(); return table.flat().filter(id => fr.has(id)).length; }
@@ -2408,8 +2481,8 @@ game({
     function draw() {
       if (playedCount() || tableChanged()) return;
       selected.clear();
-      if (pool.length) { racks[turn].push(pool.pop()); passes = 0; api.toast(`${P[turn].name} drew a tile`); }
-      else passes++;
+      if (pool.length) { const t = pool.pop(); racks[turn].push(t); lastDrawn[turn] = t; passes = 0; api.toast(`${P[turn].name} drew a tile`); }
+      else { passes++; lastDrawn[turn] = null; }
       if (!pool.length && passes >= n) return finishStalled();
       next();
     }
@@ -2424,7 +2497,7 @@ game({
         if (pts < 30) { msg.textContent = `Your first play needs 30 points. This one is ${pts}.`; return; }
         melded[turn] = true;
       }
-      passes = 0; selected.clear();
+      passes = 0; selected.clear(); lastDrawn[turn] = null;
       if (!racks[turn].length) {
         done = true; render();
         const w = P[turn]; api.status(`${w.name} wins!`, w);
