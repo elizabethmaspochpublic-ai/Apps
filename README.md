@@ -13,3 +13,10 @@ Twenty-six board, card, dice and puzzle games on one device: play solo, pass the
 Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen**.
 
 Editing: the app is built from separate source files into `game-night/index.html`. `words.txt` is the word list used by Word Tiles; `sw.js` caches everything for offline play (its cache name changes with each build, so phones pick up updates the next time they open the app online).
+
+## Trace (`trace/`)
+Shows the rear camera full screen with a chosen image on top (50% opacity by default) so you can trace it onto paper. Drag, pinch and twist to place the image, Lock to hold it still, plus mirror, black-and-white, flashlight and keep-screen-awake. The chosen image stays on the device.
+
+Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen**.
+
+Editing: everything is in `trace/index.html`; bump the cache name in `trace/sw.js` when you change it.
