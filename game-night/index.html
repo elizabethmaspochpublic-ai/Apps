@@ -2283,7 +2283,7 @@ game({
   icon: '<svg viewBox="0 0 70 50"><g font-family="sans-serif" font-weight="800" font-size="13" text-anchor="middle">' +
     [[6, '#d23c3c', 7], [22, '#d23c3c', 8], [38, '#d23c3c', 9]].map(([x, c, v]) => `<rect x="${x}" y="8" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="${x + 7}" y="23" fill="${c}">${v}</text>`).join('') +
     `<rect x="44" y="24" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="51" y="39" fill="#2563b0">4</text><rect x="28" y="24" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="35" y="39" fill="#c98a00">4</text><rect x="12" y="24" width="14" height="20" rx="2.5" fill="#fbf6ea" stroke="#c9bfa8"/><text x="19" y="39" fill="#222">4</text></g></svg>`,
-  rules: '<p>Be the first to play every tile from your rack.</p><ul><li>The table holds <b>sets</b>: a <b>run</b> of 3+ numbers in a row in one colour (5-6-7 red), or a <b>group</b> of 3–4 of the same number in different colours (8 red, 8 blue, 8 black).</li><li>Your first play must be 30 points or more, using only tiles from your rack. A joker counts as the tile it replaces.</li><li>After that you can add tiles to any set and rearrange the whole table, as long as every set is valid when you end your turn.</li><li>If you cannot or will not play, draw a tile instead.</li><li>To play: tap tiles to select them, then tap <b>New set</b> or a set\'s <b>Add here</b> button. You can also drag a tile from your rack onto a set or onto empty table space.</li><li>Drag tiles along your rack to put them in any order. The tile you drew last turn is marked <b>NEW</b>.</li></ul>',
+  rules: '<p>Be the first to play every tile from your rack.</p><ul><li>The table holds <b>sets</b>: a <b>run</b> of 3+ numbers in a row in one colour (5-6-7 red), or a <b>group</b> of 3–4 of the same number in different colours (8 red, 8 blue, 8 black).</li><li>Your first play must be 30 points or more, using only tiles from your rack. A joker counts as the tile it replaces.</li><li>After that you can add tiles to any set and rearrange the whole table, as long as every set is valid when you end your turn.</li><li>If you cannot or will not play, draw a tile instead.</li><li>To play: tap tiles to select them, then tap <b>New set</b> or a set\'s <b>Add here</b> button. You can also drag a tile from your rack onto a set or onto empty table space.</li><li>The row above the table shows how many tiles each player has left. A count turns red at 3 or fewer.</li><li>Drag tiles along your rack to put them in any order. The tile you drew last turn is marked <b>NEW</b>.</li></ul>',
   start(root, api) {
     const P = api.players, n = P.length;
     const TC = ['#d23c3c', '#2563b0', '#c98a00', '#222222'], CN = ['red', 'blue', 'orange', 'black'];
@@ -2347,8 +2347,14 @@ game({
       .tr-rack .hide{color:var(--wood-ink,#fff);font-weight:800;margin:auto}
       .tr-ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
       .tr-ctl .btn{padding:8px 12px;min-height:42px;font-size:14px}
+      .tr-counts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:13px;font-weight:700}
+      .tr-cnt{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface-2,rgba(0,0,0,.06));color:var(--muted);opacity:.85}
+      .tr-cnt i{width:9px;height:9px;border-radius:50%;flex:none}
+      .tr-cnt b{color:var(--ink);font-variant-numeric:tabular-nums}
+      .tr-cnt.now{opacity:1;box-shadow:0 0 0 1.5px currentColor}
+      .tr-cnt.low b{color:var(--danger)}
       .tr-msg{text-align:center;font-weight:700;color:var(--danger);min-height:1.2em;font-size:14px}`));
-    const tableEl = h('div', { class: 'tr-table' }), rackEl = h('div', { class: 'tr-rack' }), msg = h('div', { class: 'tr-msg', 'aria-live': 'polite' });
+    const countsEl = h('div', { class: 'tr-counts', 'aria-label': 'Tiles left on each rack' }), tableEl = h('div', { class: 'tr-table' }), rackEl = h('div', { class: 'tr-rack' }), msg = h('div', { class: 'tr-msg', 'aria-live': 'polite' });
     const bNew = h('button', { class: 'btn', onclick: () => moveTo(-1) }, 'New set');
     const bBack = h('button', { class: 'btn', onclick: toRack }, 'Back to rack');
     const bSortC = h('button', { class: 'btn', onclick: () => sortRack('c') }, 'Sort 7-8-9');
@@ -2356,7 +2362,7 @@ game({
     const bReset = h('button', { class: 'btn', onclick: reset }, 'Undo turn');
     const bDraw = h('button', { class: 'btn wood', onclick: draw }, 'Draw tile');
     const bEnd = h('button', { class: 'btn primary', onclick: endTurn }, 'End turn');
-    root.append(h('div', { class: 'tr' }, tableEl, msg, h('div', { class: 'tr-ctl' }, bNew, bBack, bReset, bDraw, bEnd), rackEl, h('div', { class: 'tr-ctl' }, bSortC, bSortN)));
+    root.append(h('div', { class: 'tr' }, countsEl, tableEl, msg, h('div', { class: 'tr-ctl' }, bNew, bBack, bReset, bDraw, bEnd), rackEl, h('div', { class: 'tr-ctl' }, bSortC, bSortN)));
     function tileEl(id, extra) {
       const t = T[id];
       const el = h('button', { class: 'tl' + (t.j ? ' jk' : '') + (selected.has(id) ? ' sel' : '') + (extra || ''), style: { color: t.j ? '#8a5bc4' : TC[t.c] }, 'aria-label': t.j ? 'Joker' : `${CN[t.c]} ${t.n}`, onclick: e => { e.stopPropagation(); if (Date.now() - dragEndedAt < 350) return; toggle(id); } }, t.j ? '★' : String(t.n));
@@ -2365,6 +2371,8 @@ game({
     }
     function render() {
       const fresh = snap ? startRackSet() : new Set(), locked = snap && !melded[turn] ? startTableSet() : new Set();
+      countsEl.innerHTML = '';
+      P.forEach((p, i) => { const c = racks[i].length; countsEl.append(h('span', { class: 'tr-cnt' + (i === turn && !done ? ' now' : '') + (c <= 3 ? ' low' : ''), title: `${p.name}: ${c} tiles` }, h('i', { style: { background: p.color } }), p.name + ' ', h('b', {}, String(c)))); });
       tableEl.innerHTML = '';
       if (!table.length) tableEl.append(h('div', { class: 'empty' }, 'The table is empty. Sets you play appear here.'));
       table.forEach((set, k) => {
