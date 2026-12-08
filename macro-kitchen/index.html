@@ -1600,32 +1600,37 @@ function itemShort(d){ return d.type==="outing" ? `per serving: ${short(d)}` : `
 function openPaste(opts={}){
   const d2=$("#dlg2"); $("#dlg2Title").textContent=opts.one?"Paste values":"Paste from AI";
   const body=$("#dlg2Body");
-  body.innerHTML=`<p class="sub" style="margin:0 0 8px">Paste the AI's answer (the formats are in <b>Settings → Paste from AI</b>). Lists of several items work too${opts.one?", but only the first is used here":""}.</p>
-    <textarea id="pzT" placeholder='{"type": "${opts.hint==="outing"?"outing":"ingredient"}", "name": "…", "kcal": 0, "protein": 0, "carbs": 0, "fat": 0}' style="min-height:130px;font-size:14px" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  body.innerHTML=`<p class="sub" style="margin:0 0 8px">Paste the AI's answer (the formats are in <b>Settings → Paste from AI</b>). A list of several ingredients or outings adds them all at once.</p>
+    <textarea id="pzT" placeholder='[{"type": "${opts.hint==="outing"?"outing":"ingredient"}", "name": "…", "kcal": 0, "protein": 0, "carbs": 0, "fat": 0}, …]' style="min-height:130px;font-size:14px" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <div class="actions" style="justify-content:flex-start"><button class="btn soft small" id="pzClip">📋 Paste from clipboard</button><button class="btn ghost small" id="pzClr">Clear</button></div>
     <div id="pzPrev" style="margin-top:8px"></div><div class="err" id="pzErr"></div>
-    <div class="actions"><span></span><button class="btn" id="pzGo" disabled>${opts.one?"Fill in":"Add"}</button></div>`;
+    <div class="actions"><button class="btn ghost small" id="pzOne" hidden>Fill in just the first</button><span></span><button class="btn" id="pzGo" disabled>${opts.one?"Fill in":"Add"}</button></div>`;
   if(!d2.open) d2.showModal();
-  let items=[];
+  let items=[], many=false;
+  // On a single form (opts.one), one item fills the form; several items are added all at once like the plain Paste
   const prev=()=>{ const t=$("#pzT").value; $("#pzErr").textContent=""; items=t.trim()?parsePaste(t,opts.hint):[];
-    if(opts.one && opts.hint){ const m=items.filter(d=>d.type===opts.hint); if(m.length) items=m; }
+    many = !opts.one || items.length>1;
+    $("#dlg2Title").textContent = many?"Paste from AI":"Paste values";
     const rows=items.map(d=>{ let st="", ok=true;
       if(d.type==="ingredient"){ const r=ingFromItem(d); if(r.err){ ok=false; st=`Skipped: ${r.err}.`; } }
-      if(!d.name && !opts.one){ ok=false; st="Skipped: no name."; }
-      if(ok && !opts.one){ const ex=d.type==="outing"?sameOut(d):sameIng(d); st = ex?"Updates the one you have":"New"; }
+      if(!d.name && many){ ok=false; st="Skipped: no name."; }
+      if(ok && many){ const ex=d.type==="outing"?sameOut(d):sameIng(d); st = ex?"Updates the one you have":"New"; }
       d._ok=ok; return `<div class="pv ${ok?"":"skip"}"><span class="ico">${d.type==="outing"?"🍽️":"🥕"}</span><div class="grow"><b>${esc(d.name||"(no name)")}</b>${d.brand||d.place?` <span class="brand">${esc(d.brand||d.place)}</span>`:""}
         <div class="sub">${itemShort(d)}</div>${st?`<div class="sub" style="color:${ok?"var(--accent)":"var(--warn)"}">${st}</div>`:""}</div></div>`; });
-    if(opts.one) items=items.slice(0,1);
-    $("#pzPrev").innerHTML = !t.trim() ? "" : rows.length ? `<div class="card" style="margin:0;padding:4px 12px">${(opts.one?rows.slice(0,1):rows).join("")}</div>`
+    $("#pzPrev").innerHTML = !t.trim() ? "" : rows.length ? `<div class="card" style="margin:0;padding:4px 12px">${rows.join("")}</div>`
       : `<p class="warn">Couldn't find any calories or macros in that. Check it has numbers like "kcal": 450, "protein": 30.</p>`;
     const n=items.filter(d=>d._ok).length; const b=$("#pzGo"); b.disabled=!n;
-    if(!opts.one) b.textContent = n ? `Add ${n} item${n===1?"":"s"}` : "Add"; };
+    b.textContent = !many ? "Fill in" : n ? `Add ${n===items.length&&n>1?"all ":""}${n} item${n===1?"":"s"}` : "Add";
+    const first=items.find(d=>d.type===(opts.hint||d.type)&&ingOkForForm(d));
+    $("#pzOne").hidden = !(opts.one && many && first); };
+  const ingOkForForm=d=>d.type!=="ingredient"||!ingFromItem(d).err;
   $("#pzT").oninput=prev;
   $("#pzClr").onclick=()=>{ $("#pzT").value=""; prev(); $("#pzT").focus(); };
   $("#pzClip").onclick=async()=>{ try{ const t=await navigator.clipboard.readText(); if(!t) throw 0; $("#pzT").value=t; prev(); }
     catch(e){ $("#pzErr").textContent="Couldn't read the clipboard here. Tap and hold in the box above, then tap Paste."; $("#pzT").focus(); } };
+  $("#pzOne").onclick=()=>{ const d=items.find(d=>d.type===(opts.hint||d.type)&&ingOkForForm(d)); if(d){ d2.close(); opts.one(d); } };
   $("#pzGo").onclick=()=>{ const ok=items.filter(d=>d._ok); if(!ok.length) return;
-    if(opts.one){ d2.close(); opts.one(ok[0]); return; }
+    if(!many){ d2.close(); opts.one(ok[0]); return; }
     let nI=0, nO=0;
     for(const d of ok){
       if(d.type==="outing"){ const ex=sameOut(d); if(ex){ ex.outing={kcal:d.kcal||0,protein:d.protein||0,carbs:d.carbs||0,fat:d.fat||0}; if(d.notes&&!ex.notes) ex.notes=d.notes; } else db.recipes.push(newOuting(d)); nO++; }
@@ -1637,7 +1642,7 @@ function openPaste(opts={}){
 }
 // Templates to copy into an AI chat; the reply comes back in a shape the paste reader understands
 const AI_TPL={
-ingredient:`Estimate the nutrition for the food(s) I list below. Reply ONLY with a JSON list in exactly this format, one object per food, numbers without units:
+ingredient:`Estimate the nutrition for the food(s) I list below. Reply ONLY with one JSON list in exactly this format, with one object per food (put every food in the same list), numbers without units:
 
 [
   {
@@ -1659,7 +1664,7 @@ ingredient:`Estimate the nutrition for the food(s) I list below. Reply ONLY with
 Rules: "unit" is one of g, oz, cup, tbsp, tsp, ml, piece. "grams" is what that amount weighs. "cup_grams" and "piece_grams" are optional (null if they don't apply). Use "brand": "" when it's generic.
 
 Foods: `,
-outing:`Estimate the calories and macros for the restaurant meal(s) I list below. Use the restaurant's published nutrition when you know it. Reply ONLY with a JSON list in exactly this format, one object per meal, numbers without units:
+outing:`Estimate the calories and macros for the restaurant meal(s) I list below. Use the restaurant's published nutrition when you know it. Reply ONLY with one JSON list in exactly this format, with one object per meal (put every meal in the same list), numbers without units:
 
 [
   {
@@ -1679,7 +1684,7 @@ The numbers are for one serving, as ordered. Put anything you assumed in "notes"
 Meals: `};
 function aiFormatsCard(){
   return `<div class="card"><h3>Paste from AI</h3>
-    <p class="sub" style="margin:0 0 8px">Copy a format, paste it into an AI chat and add what you ate. Copy its reply, then tap <b>Paste &amp; add</b> here, or <b>📋 Paste</b> on an ingredient, an outing or Add food.</p>
+    <p class="sub" style="margin:0 0 8px">Copy a format, paste it into an AI chat and add what you ate. Copy its reply, then tap <b>Paste &amp; add</b> here, or <b>📋 Paste</b> on an ingredient, an outing or Add food. A list of many items adds them all at once, and ingredients and outings can be mixed in one list.</p>
     ${[["ingredient","🥕 Ingredients"],["outing","🍽️ Outings (restaurant meals)"]].map(([k,l])=>`<details><summary>${l}</summary><pre class="tpl" id="tpl_${k}">${esc(AI_TPL[k])}</pre></details>
       <div class="actions" style="justify-content:flex-start;margin:0 0 10px"><button class="btn soft small" data-copy="${k}">Copy ${k==="outing"?"outing":"ingredient"} format</button></div>`).join("")}
     <div class="actions" style="justify-content:flex-start"><button class="btn small" id="pzAdd">📋 Paste &amp; add</button></div></div>`;
