@@ -42,8 +42,10 @@ body.locked #lockFab{background:var(--acc);color:#1a1206;border-color:var(--acc)
 #msg h1{font-size:28px;line-height:1.1;margin:0 0 12px}
 #msg p{color:var(--dim);margin:0 0 16px}
 #hint{position:fixed;top:calc(14px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:130px;color:var(--ink);text-shadow:0 1px 3px #000;font-size:14px;pointer-events:none;transition:opacity .4s}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(92vw,30em);padding:10px 14px;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.show{opacity:1}
 .hide-sm{display:inline}.sm{display:none}
-@media(max-width:460px){.hide-sm{display:none}.sm{display:inline}.pick svg{display:none}button{padding:0 11px}.row{gap:6px}}
+@media(max-width:460px){.hide-sm{display:none}.sm{display:inline}.pick svg{display:none}button{padding:0 9px;min-width:42px}.row{gap:5px}}
 @media(prefers-reduced-motion:reduce){.bar,#hint{transition:none}}
 </style>
 </head>
@@ -72,10 +74,13 @@ body.locked #lockFab{background:var(--acc);color:#1a1206;border-color:var(--acc)
     <button id="fit" title="Fit image to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="hide-sm">Fit</span></button>
     <button id="flip" aria-pressed="false" title="Mirror image"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/></svg><span class="hide-sm">Mirror</span></button>
     <button id="gray" aria-pressed="false" title="Black and white, higher contrast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span class="hide-sm">B&amp;W</span></button>
+    <button id="lens" title="Switch camera lens" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button id="torch" aria-pressed="false" title="Flashlight" hidden><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
     <button id="full" title="Full screen"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
   </div>
 </div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="msg" role="alert"><div>
   <h1 id="msgT">Camera needed</h1>
@@ -88,26 +93,66 @@ body.locked #lockFab{background:var(--acc);color:#1a1206;border-color:var(--acc)
 const $ = id => document.getElementById(id);
 const cam = $('cam'), ov = $('ov'), pic = $('pic'), stage = $('stage');
 const st = {x:0, y:0, s:1, r:0};          // image centre offset from screen centre, scale, rotation (rad)
-let locked = false, track = null, wake = null, natW = 0, natH = 0;
+let lockedShape = null, locked = false, track = null, wake = null, natW = 0, natH = 0;
 
 /* ---------- camera ---------- */
+const LS = k => { try{ return localStorage.getItem(k); }catch{ return null; } };
+let cams = [], camId = LS('trace-cam');
+const isBack = l => /back|rear|environment|後|arrière|trasera|rück/i.test(l);
+// iPhones expose "virtual" multi-lens cameras (Dual, Triple, Dual Wide) that hop between lenses
+// as the paper gets close, which makes the picture jump. Prefer a single physical lens.
+const isVirtual = l => /dual|triple/i.test(l);
+const lensRank = l => isVirtual(l) ? 3 : /ultra|tele/i.test(l) ? 2 : 0;
+async function open(constraint){
+  if(cam.srcObject) cam.srcObject.getTracks().forEach(t => t.stop());
+  const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{...constraint, width:{ideal:1920}, height:{ideal:1080}}});
+  cam.srcObject = s; track = s.getVideoTracks()[0];
+  await cam.play().catch(()=>{});
+}
 async function startCam(){
   $('msg').classList.remove('show');
   if(!navigator.mediaDevices?.getUserMedia){
     return fail('This browser can’t open the camera here.', 'Open this page over https in Safari or Chrome. Camera access isn’t allowed inside embedded previews.');
   }
   try{
-    const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}});
-    cam.srcObject = s; track = s.getVideoTracks()[0];
-    await cam.play().catch(()=>{});
+    await open(camId ? {deviceId:{exact:camId}} : {facingMode:{ideal:'environment'}}).catch(() => open({facingMode:{ideal:'environment'}}));
+    const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    cams = all.filter(d => isBack(d.label)); if(!cams.length) cams = all;
+    cams.sort((a, b) => lensRank(a.label) - lensRank(b.label));
+    const cur = track.getSettings().deviceId;
+    if(!camId && cams.length > 1 && cams[0].deviceId !== cur){ await open({deviceId:{exact:cams[0].deviceId}}); }
+    camId = track.getSettings().deviceId || camId;
+    $('lens').hidden = cams.length < 2;
     const caps = track.getCapabilities?.() || {};
-    $('torch').hidden = !caps.torch;
+    $('torch').hidden = !caps.torch; $('torch').setAttribute('aria-pressed', false);
+    if(locked) holdCamera(true);
   }catch(e){
     fail('Camera blocked', e.name === 'NotAllowedError'
       ? 'Allow camera access for this site in your browser settings, then tap Try again.'
       : 'The camera couldn’t start (' + e.name + '). Close other apps using it and tap Try again.');
   }
 }
+$('lens').onclick = async () => {
+  if(cams.length < 2) return;
+  const i = cams.findIndex(c => c.deviceId === camId);
+  camId = cams[(i + 1) % cams.length].deviceId;
+  try{ localStorage.setItem('trace-cam', camId); }catch{}
+  await startCam();
+  toast((cams.find(c => c.deviceId === camId)?.label || 'Next camera').replace(/camera/i, 'camera'));
+};
+// While locked, stop the camera refocusing and re-exposing (where the browser allows it).
+async function holdCamera(on){
+  if(!track?.getCapabilities) return;
+  const caps = track.getCapabilities(), set = track.getSettings(), adv = {};
+  for(const k of ['focusMode', 'exposureMode', 'whiteBalanceMode']){
+    const m = caps[k] || [];
+    if(on && m.includes('manual')) adv[k] = 'manual';
+    else if(!on && m.includes('continuous')) adv[k] = 'continuous';
+  }
+  if(on && adv.focusMode === 'manual' && set.focusDistance != null) adv.focusDistance = set.focusDistance;
+  if(Object.keys(adv).length) try{ await track.applyConstraints({advanced:[adv]}); }catch{}
+}
+let tt; function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 4000); }
 function fail(t, p){ $('msgT').textContent = t; $('msgP').textContent = p; $('msg').classList.add('show'); }
 $('retry').onclick = startCam;
 
@@ -202,6 +247,9 @@ function setLock(on){
   $('lockFab').setAttribute('aria-pressed', on);
   $('lockTxt').textContent = on ? 'Locked' : 'Lock';
   $('shackle').setAttribute('d', on ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 8 0');
+  holdCamera(on);
+  try{ on ? screen.orientation?.lock?.(screen.orientation.type).catch(()=>{}) : screen.orientation?.unlock?.(); }catch{}
+  lockedShape = innerWidth > innerHeight;
   keepAwake();
 }
 $('lockFab').onclick = () => setLock(!locked);
@@ -230,7 +278,12 @@ async function restore(){
   const b = await getImg(); if(b) loadImage(b, !!s);
 }
 
-addEventListener('resize', render);
+if(!document.fullscreenEnabled) $('full').hidden = true;  // iPhone Safari can't go full screen
+addEventListener('resize', () => {
+  render();
+  if(locked && (innerWidth > innerHeight) !== lockedShape){ lockedShape = innerWidth > innerHeight;
+    toast('The screen rotated, which moves the picture. Turn on rotation lock (iPhone: Control Center) and keep the phone tilted slightly.'); }
+});
 restore(); startCam(); keepAwake();
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('pointerdown', keepAwake, {once:true}); // some browsers need a tap first
