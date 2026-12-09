@@ -285,7 +285,9 @@ addEventListener('resize', () => {
     toast('The screen rotated, which moves the picture. Turn on rotation lock (iPhone: Control Center) and keep the phone tilted slightly.'); }
 });
 restore(); startCam(); keepAwake();
-if('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+  if(!LS('trace-offline')){ toast('Trace is saved on this device and now works offline.'); try{ localStorage.setItem('trace-offline', '1'); }catch{} }
+}).catch(()=>{});
 document.addEventListener('pointerdown', keepAwake, {once:true}); // some browsers need a tap first
 }
 </script>
