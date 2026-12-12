@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Game Night"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Game Night</title>
+<meta name="claude:search" content="A pass-and-play game collection for one phone: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes and more, with switchable looks. A game night arcade or parlor games app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f6f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -468,7 +469,7 @@ let filter = 'all', query = '';
 const favs = new Set(store.get('favs', [])); // favourite games, saved on this device
 function toggleFav(g) { favs.has(g.id) ? favs.delete(g.id) : favs.add(g.id); store.set('favs', [...favs]); renderHome(); }
 // extra search words (other names people use) on top of AKA
-const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten' };
+const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand' };
 const norm = t => (t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const squash = t => norm(t).replace(/ /g, '');
 function matches(g, q) {
@@ -5104,6 +5105,458 @@ game({
     }
     function resign0(p) { done = true; render(); const w = P[1 - p]; api.status(`${w.name} wins`, w); api.over(`${w.name} wins`, `${P[p].name} resigned.`); }
     render(); kick();
+  }
+});
+/* ---------- shared helpers for card games played against the house ---------- */
+const House = (() => {
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  document.head.append(h('style', {}, `
+    .hz{display:flex;flex-direction:column;gap:10px;align-items:center;width:min(100%,720px)}
+    .hz .pc-felt{border-radius:28px;padding:12px 10px 14px;gap:6px}
+    .hz-dl{font-family:var(--font-display);font-weight:800;font-size:16px}
+    .hz-dl small{font-family:var(--font-body);font-weight:700;opacity:.9;margin-left:8px;font-size:13.5px}
+    .hz-cards{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:calc(var(--cw,50px) * 1.42)}
+    .hz-fine{font-size:12px;font-weight:700;opacity:.8;text-align:center}
+    .hz-act{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%}
+    .hz-act:empty{display:none}
+    .hz-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}
+    .hz-row .btn{min-width:88px}
+    .hz-turn{display:flex;gap:7px;align-items:center;font-weight:800;font-size:15px}
+    .hz-turn i{width:11px;height:11px;border-radius:50%}
+    .hz-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;width:100%}
+    .hz-seat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 6px;display:flex;flex-direction:column;gap:4px;align-items:center;color:var(--ink);min-width:0}
+    .hz-seat.cur{box-shadow:0 0 0 3px var(--cur)}
+    .hz-seat.out{opacity:.5}
+    .hz-who{display:flex;gap:6px;align-items:center;font-weight:800;font-size:14px;max-width:100%}
+    .hz-who i{width:10px;height:10px;border-radius:50%;flex:none}
+    .hz-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .hz-chips{font-size:12.5px;color:var(--muted);font-weight:700}
+    .hz-hand{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px;border-radius:10px;--cw:36px;max-width:100%}
+    .hz-hand.cur{background:var(--cell-hi);box-shadow:0 0 0 2px var(--cur)}
+    .hz-note{font-size:12.5px;font-weight:800;text-align:center}
+    .hz-note.win{color:var(--good)}.hz-note.lose{color:var(--danger)}
+    .hz-bet{display:flex;flex-direction:column;align-items:center;gap:9px;background:var(--wood);color:var(--wood-ink,#fff);border-radius:14px;padding:12px;box-shadow:inset 0 -5px 0 var(--wood-dark);width:100%}
+    .hz-bet .btn:not(.primary){color:var(--ink)}
+    .hz-amt{font-family:var(--font-display);font-size:30px;font-weight:800;line-height:1}
+    .hz-chip{width:50px;height:50px;border-radius:50%;border:3px dashed #fff;font-weight:800;font-size:14px;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.25);flex:none;padding:0}
+    .hz-chip:disabled{opacity:.4}`));
+  const options = [
+    { key: 'players', label: 'Number of players', def: 1, choices: [1, 2, 3, 4, 5, 6].map(v => ({ v, label: String(v) })) },
+    { key: 'chips', label: 'Starting chips', def: 1000, choices: [{ v: 500, label: '500' }, { v: 1000, label: '1,000' }, { v: 2000, label: '2,000' }] },
+    { key: 'rounds', label: 'Length', def: 10, choices: [{ v: 10, label: '10 rounds' }, { v: 20, label: '20 rounds' }, { v: 0, label: 'Until I cash out' }] }];
+  function seat(p, chips, kids, o = {}) {
+    return h('div', { class: 'hz-seat' + (o.cur ? ' cur' : '') + (o.out ? ' out' : ''), style: { '--cur': p.color } },
+      h('div', { class: 'hz-who' }, h('i', { style: { background: p.color } }), h('span', {}, p.name)), h('div', { class: 'hz-chips' }, fmt(chips) + ' chips'), kids);
+  }
+  const turnLine = (p, text) => h('div', { class: 'hz-turn' }, h('i', { style: { background: p.color } }), text);
+  function betPicker(p, chips, def, onBet) {
+    const min = Math.min(10, chips);
+    let amt = Math.max(min, Math.min(def || 50, chips));
+    const amtEl = h('div', { class: 'hz-amt' }), go = h('button', { class: 'btn primary big', onclick: () => onBet(amt) });
+    const upd = () => { amtEl.textContent = fmt(amt); go.textContent = 'Bet ' + fmt(amt) + (amt === chips ? ' (all in)' : ''); };
+    const chipRow = h('div', { class: 'hz-row' });
+    [[10, 'var(--p1)'], [25, 'var(--p2)'], [100, 'var(--p3)'], [500, 'var(--p4)']].forEach(([v, c]) =>
+      chipRow.append(h('button', { class: 'hz-chip', style: { background: c }, 'aria-label': 'Add ' + v, onclick: () => { amt = Math.min(chips, amt + v); upd(); } }, '+' + v)));
+    const tools = h('div', { class: 'hz-row' },
+      h('button', { class: 'btn', onclick: () => { amt = min; upd(); } }, 'Minimum'),
+      h('button', { class: 'btn', onclick: () => { amt = Math.max(min, Math.floor(chips / 20) * 10); upd(); } }, 'Half'),
+      h('button', { class: 'btn', onclick: () => { amt = chips; upd(); } }, 'All in'));
+    upd();
+    return h('div', { class: 'hz-bet' }, h('div', { style: { fontWeight: 800 } }, `${p.name}, place your bet (you have ${fmt(chips)})`), amtEl, chipRow, tools, go);
+  }
+  function cpuBet(chips, level) {
+    const b = level === 0 ? [10, 20, 50, 100][rint(4)] : Math.max(10, Math.round(chips * .05 / 10) * 10);
+    return Math.min(chips, b);
+  }
+  // asks each player with chips for a bet; computers bet on their own
+  async function collectBets(api, P, chips, last, act, sub) {
+    const bets = P.map(() => 0);
+    for (let i = 0; i < P.length; i++) {
+      if (chips[i] <= 0) continue;
+      if (P[i].cpu) { bets[i] = cpuBet(chips[i], api.level); continue; }
+      api.turnOf(P[i]);
+      api.status(`${P[i].name}, place your bet`, P[i], sub);
+      bets[i] = await new Promise(res => { act.innerHTML = ''; act.append(betPicker(P[i], chips[i], last[i], res)); });
+      if (!api.alive()) return null;
+    }
+    act.innerHTML = '';
+    return bets;
+  }
+  // after a round: Next round (and Cash out when there is no round limit)
+  function waitNext(api, act, canStop) {
+    act.innerHTML = '';
+    api.turnOf(null);
+    if (!api.humans().length) return api.think(1800).then(() => 'next');
+    return new Promise(res => act.append(h('div', { class: 'hz-row' },
+      canStop ? h('button', { class: 'btn', onclick: () => res('stop') }, 'Cash out') : null,
+      h('button', { class: 'btn primary big', onclick: () => res('next') }, 'Next round'))));
+  }
+  function finish(api, P, chips, start, rounds, act) {
+    act.innerHTML = '';
+    api.turnOf(null);
+    if (P.length === 1) {
+      const c = chips[0], r = api.best('chips', c);
+      const title = c <= 0 ? 'Out of chips' : `You finished with ${fmt(c)} chips`;
+      const diff = c > start ? `You're up ${fmt(c - start)}.` : c < start ? `You're down ${fmt(start - c)}.` : 'You broke even.';
+      const best = r.prev == null ? '' : r.better ? ' That\'s your best finish yet!' : ` Your best is ${fmt(r.prev)}.`;
+      api.status(title, P[0]);
+      return api.over(title, `You started with ${fmt(start)} and played ${rounds} round${rounds === 1 ? '' : 's'}. ${diff}${best}`);
+    }
+    const order = P.map((_, i) => i).sort((a, b) => chips[b] - chips[a]);
+    const top = order.filter(i => chips[i] === chips[order[0]]);
+    const title = top.length > 1 ? 'It\'s a tie!' : `${P[top[0]].name} wins!`;
+    api.status(title, top.length > 1 ? null : P[top[0]]);
+    api.over(title, `After ${rounds} round${rounds === 1 ? '' : 's'}: ` + order.map(i => `${P[i].name} ${fmt(chips[i])}`).join(', ') + '.');
+  }
+  return { fmt, options, seat, turnLine, collectBets, waitNext, finish };
+})();
+
+/* ---------- Blackjack ---------- */
+game({
+  id: 'blackjack', name: 'Blackjack', meta: '1–6 players', solo: true, multi: true, ai: true,
+  options: House.options,
+  icon: '<svg viewBox="0 0 64 50"><rect x="8" y="7" width="24" height="34" rx="3" fill="#fffdf8" stroke="#cfc7b8" transform="rotate(-10 20 24)"/><text x="19" y="30" font-size="16" font-weight="800" text-anchor="middle" fill="#1f1f24" font-family="sans-serif" transform="rotate(-10 20 24)">A♠</text><rect x="28" y="7" width="24" height="34" rx="3" fill="#fffdf8" stroke="#cfc7b8" transform="rotate(8 40 24)"/><text x="40" y="30" font-size="16" font-weight="800" text-anchor="middle" fill="#c8312a" font-family="sans-serif" transform="rotate(8 40 24)">K♥</text><circle cx="52" cy="40" r="9" fill="var(--p3)" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 2.5"/><text x="52" y="44" font-size="10" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">21</text></svg>',
+  rules: '<p>Everyone plays against the dealer. Get closer to 21 than the dealer without going over.</p><ul><li>Number cards count their number, jacks, queens and kings count 10, and an ace counts 11 or 1, whichever is better. A hand with an ace counted as 11 is called <b>soft</b>.</li><li>Place a bet, then everyone gets two cards face up. The dealer gets one card up and one face down.</li><li><b>Hit</b> to take another card, <b>Stand</b> to stop. Going over 21 is a <b>bust</b> and loses right away.</li><li><b>Double</b>: on your first two cards, double your bet and take exactly one more card.</li><li><b>Split</b>: with two cards of the same value, split them into two hands with a bet on each. You can split up to four hands. Split aces get one card each.</li><li>An ace plus a 10-value card as your first two cards is a <b>blackjack</b> and pays 3 to 2. When the dealer shows an ace or a 10, they check for blackjack first.</li><li>The dealer must hit until 17 or more and stands on all 17s. Beat the dealer to win your bet back doubled. A tie is a <b>push</b> and you get your bet back.</li><li>The game uses a six-deck shoe. Play a set number of rounds, or until you cash out. With more players, whoever has the most chips at the end wins.</li></ul>',
+  start(root, api) {
+    const P = api.players, n = P.length, START = +api.opts.chips || 1000, ROUNDS = +api.opts.rounds || 0, fmt = House.fmt;
+    const chips = P.map(() => START), last = P.map(() => 0);
+    let shoe = [], roundNo = 0, dealer = [], holeHidden = true, hands = P.map(() => []), cur = null, log = '';
+    const felt = h('div', { class: 'pc-felt' }), logEl = h('div', { class: 'pc-log', 'aria-live': 'polite' }), act = h('div', { class: 'hz-act' }), seats = h('div', { class: 'hz-seats' });
+    root.append(h('div', { class: 'hz' }, felt, logEl, act, seats));
+    const newShoe = () => { let s = []; for (let d = 0; d < 6; d++) s = s.concat(Cards.deck(true)); return shuffle(s); };
+    const draw = () => shoe.pop();
+    const val = c => c.r === 14 ? 11 : Math.min(c.r, 10);
+    function score(cs) { let t = 0, a = 0; for (const c of cs) { t += val(c); if (c.r === 14) a++; } while (t > 21 && a) { t -= 10; a--; } return { t, soft: a > 0 }; }
+    const isBJ = hd => !hd.split && hd.cards.length === 2 && score(hd.cards).t === 21;
+    const handTxt = hd => { const s = score(hd.cards); return isBJ(hd) ? 'Blackjack' : s.t > 21 ? 'Bust ' + s.t : (s.soft && s.t < 21 ? 'Soft ' : '') + s.t; };
+    const sub = () => `Round ${roundNo}${ROUNDS ? ' of ' + ROUNDS : ''}`;
+    function render() {
+      felt.innerHTML = '';
+      const ds = score(dealer);
+      const shown = !dealer.length ? '' : holeHidden ? 'shows ' + val(dealer[0]) : dealer.length === 2 && ds.t === 21 ? 'Blackjack' : ds.t > 21 ? 'Bust ' + ds.t : String(ds.t);
+      felt.append(h('div', { class: 'hz-dl' }, 'Dealer', h('small', {}, shown)),
+        h('div', { class: 'hz-cards', style: { '--cw': '54px' } }, dealer.length ? dealer.map((c, k) => Cards.el(c, { back: k === 1 && holeHidden })) : [Cards.el(null, { cls: 'dim' })]),
+        h('div', { class: 'hz-fine' }, 'Dealer stands on all 17s · Blackjack pays 3 to 2'));
+      logEl.innerHTML = log;
+      seats.innerHTML = '';
+      P.forEach((p, i) => {
+        const kids = hands[i].map((hd, k) => h('div', { class: 'hz-hand' + (cur && cur.i === i && cur.k === k ? ' cur' : ''), style: { '--cur': p.color } },
+          h('div', { class: 'pc-fan' }, hd.cards.map(c => Cards.el(c))),
+          h('div', { class: 'hz-note' + (hd.res ? (hd.net > 0 ? ' win' : hd.net < 0 ? ' lose' : '') : '') }, hd.res || `${handTxt(hd)} · bet ${fmt(hd.bet)}`)));
+        if (!hands[i].length) kids.push(h('div', { class: 'hz-note' }, chips[i] <= 0 ? 'Out of chips' : ' '));
+        seats.append(House.seat(p, chips[i], kids, { cur: cur && cur.i === i, out: chips[i] <= 0 && !hands[i].length }));
+      });
+    }
+    // basic strategy for a six-deck shoe, dealer stands on soft 17
+    function strategy(hd, full, canD, canS) {
+      const u = val(dealer[0]), { t, soft } = score(hd.cards);
+      if (canS) {
+        const pr = val(hd.cards[0]);
+        let sp = pr === 11 || pr === 8;
+        if (full && !sp) sp = pr === 9 ? u <= 9 && u !== 7 : pr === 7 ? u <= 7 : pr === 6 ? u <= 6 : pr === 4 ? u === 5 || u === 6 : pr <= 3 ? u <= 7 : false;
+        if (sp) return 'split';
+      }
+      if (soft) {
+        if (t >= 19) return 'stand';
+        if (t === 18) return canD && full && u >= 3 && u <= 6 ? 'double' : u >= 9 ? 'hit' : 'stand';
+        const lo = { 13: 5, 14: 5, 15: 4, 16: 4, 17: 3 }[t] || 7;
+        return canD && full && u >= lo && u <= 6 ? 'double' : 'hit';
+      }
+      if (t >= 17) return 'stand';
+      if (t >= 13) return u <= 6 ? 'stand' : 'hit';
+      if (t === 12) return u >= 4 && u <= 6 ? 'stand' : 'hit';
+      if (t === 11) return canD && u <= 10 ? 'double' : 'hit';
+      if (t === 10) return canD && u <= 9 ? 'double' : 'hit';
+      if (t === 9) return canD && full && u >= 3 && u <= 6 ? 'double' : 'hit';
+      return 'hit';
+    }
+    function aiPick(hd, canD, canS) {
+      if (api.level === 0) return score(hd.cards).t < 17 ? 'hit' : 'stand';
+      return strategy(hd, api.level === 2, canD, canS);
+    }
+    function choose(i, k) {
+      const hd = hands[i][k], two = hd.cards.length === 2;
+      const canD = two && chips[i] >= hd.bet;
+      const canS = two && val(hd.cards[0]) === val(hd.cards[1]) && hands[i].length < 4 && chips[i] >= hd.bet;
+      api.status(`${P[i].name}: ${handTxt(hd)}`, P[i], hands[i].length > 1 ? `Hand ${k + 1} of ${hands[i].length}` : `Dealer shows ${val(dealer[0])}`);
+      act.innerHTML = '';
+      return new Promise(res => {
+        if (P[i].cpu) { act.append(House.turnLine(P[i], `${P[i].name} is thinking…`)); api.turnOf(P[i], () => res(aiPick(hd, canD, canS)), 900); return; }
+        api.turnOf(P[i]);
+        const b = (label, a, cls) => h('button', { class: 'btn ' + (cls || ''), onclick: () => res(a) }, label);
+        act.append(House.turnLine(P[i], `${P[i].name}${hands[i].length > 1 ? ` (hand ${k + 1})` : ''}: ${handTxt(hd)}`),
+          h('div', { class: 'hz-row' }, b('Hit', 'hit', 'primary big'), b('Stand', 'stand', 'wood big'), canD ? b('Double', 'double', 'big') : null, canS ? b('Split', 'split', 'big') : null));
+      });
+    }
+    function doAct(i, k, a) {
+      const hd = hands[i][k], nm = P[i].name;
+      if (a === 'stand') { hd.done = true; log = `${nm} stands on ${score(hd.cards).t}.`; }
+      else if (a === 'hit') { hd.cards.push(draw()); const t = score(hd.cards).t; log = t > 21 ? `${nm} hits and busts with ${t}.` : `${nm} hits: ${t}.`; }
+      else if (a === 'double') { chips[i] -= hd.bet; hd.bet *= 2; hd.cards.push(draw()); hd.done = true; const t = score(hd.cards).t; log = `${nm} doubles down and gets ${t}${t > 21 ? ', bust' : ''}.`; }
+      else if (a === 'split') { chips[i] -= hd.bet; const c2 = hd.cards.pop(); hd.split = true; hands[i].splice(k + 1, 0, { cards: [c2], bet: hd.bet, split: true }); log = `${nm} splits ${Cards.PLURAL[hd.cards[0].r]}.`; }
+    }
+    async function round() {
+      roundNo++; hands = P.map(() => []); dealer = []; holeHidden = true; cur = null;
+      if (shoe.length < 80) { shoe = newShoe(); log = 'The dealer shuffles a fresh six-deck shoe. Place your bets.'; } else log = `Round ${roundNo}. Place your bets.`;
+      render();
+      const bets = await House.collectBets(api, P, chips, last, act, sub());
+      if (!bets || !api.alive()) return;
+      P.forEach((_, i) => { if (bets[i]) { last[i] = bets[i]; chips[i] -= bets[i]; hands[i] = [{ cards: [], bet: bets[i] }]; } });
+      const live = P.map((_, i) => i).filter(i => hands[i].length);
+      for (let k = 0; k < 2; k++) { live.forEach(i => hands[i][0].cards.push(draw())); dealer.push(draw()); }
+      log = 'Cards are dealt.';
+      api.turnOf(null); api.status('Dealing', null, sub()); render();
+      await api.think(500); if (!api.alive()) return;
+      const up = val(dealer[0]);
+      if (up >= 10) {
+        if (score(dealer).t === 21) { holeHidden = false; log = 'The dealer checks the hidden card and has blackjack.'; render(); await api.think(900); return api.alive() && settle(); }
+        log = 'The dealer checks for blackjack. No blackjack.';
+      }
+      for (const i of live) {
+        for (let k = 0; k < hands[i].length; k++) {
+          const hd = hands[i][k];
+          while (!hd.done) {
+            if (hd.cards.length === 1) hd.cards.push(draw());
+            if (isBJ(hd)) { hd.done = true; log = `${P[i].name} has blackjack!`; break; }
+            if (score(hd.cards).t >= 21 || (hd.split && hd.cards[0].r === 14)) { hd.done = true; break; }
+            cur = { i, k }; render();
+            const a = await choose(i, k);
+            if (!api.alive()) return;
+            doAct(i, k, a);
+          }
+          cur = { i, k }; render();
+        }
+      }
+      cur = null; act.innerHTML = ''; api.turnOf(null);
+      const need = live.some(i => hands[i].some(hd => score(hd.cards).t <= 21 && !isBJ(hd)));
+      holeHidden = false; log = 'The dealer turns over the hidden card.';
+      api.status('Dealer\'s turn', null, sub()); render();
+      await api.think(800); if (!api.alive()) return;
+      while (need && score(dealer).t < 17) { dealer.push(draw()); log = `The dealer hits: ${score(dealer).t}.`; render(); await api.think(700); if (!api.alive()) return; }
+      settle();
+    }
+    async function settle() {
+      cur = null; holeHidden = false;
+      const d = score(dealer).t, dBJ = dealer.length === 2 && d === 21;
+      const nets = P.map(() => null);
+      P.forEach((p, i) => hands[i].forEach(hd => {
+        const t = score(hd.cards).t, bj = isBJ(hd); let pay = 0;
+        if (t > 21) hd.res = 'Bust';
+        else if (bj && !dBJ) { pay = hd.bet + Math.floor(hd.bet * 1.5); hd.res = 'Blackjack!'; }
+        else if (dBJ) { if (bj) { pay = hd.bet; hd.res = 'Push'; } else hd.res = 'Dealer blackjack'; }
+        else if (d > 21 || t > d) { pay = hd.bet * 2; hd.res = 'Win'; }
+        else if (t === d) { pay = hd.bet; hd.res = 'Push'; }
+        else hd.res = 'Lose';
+        chips[i] += pay; hd.net = pay - hd.bet;
+        if (hd.net) hd.res += ` ${hd.net > 0 ? '+' : '−'}${fmt(Math.abs(hd.net))}`;
+        nets[i] = (nets[i] || 0) + hd.net;
+      }));
+      const parts = P.map((p, i) => nets[i] == null ? null : `${p.name} ${nets[i] > 0 ? 'wins ' + fmt(nets[i]) : nets[i] < 0 ? 'loses ' + fmt(-nets[i]) : 'pushes'}`).filter(Boolean);
+      log = (d > 21 ? `Dealer busts with ${d}. ` : `Dealer has ${dBJ ? 'blackjack' : d}. `) + parts.join(', ') + '.';
+      render();
+      api.status(n === 1 ? (nets[0] > 0 ? `You win ${fmt(nets[0])}` : nets[0] < 0 ? `You lose ${fmt(-nets[0])}` : 'Push') : 'Round over', null, sub());
+      if ((ROUNDS && roundNo >= ROUNDS) || chips.every(c => c <= 0)) { await api.think(900); return api.alive() && House.finish(api, P, chips, START, roundNo, act); }
+      const v = await House.waitNext(api, act, !ROUNDS);
+      if (!api.alive()) return;
+      if (v === 'stop') return House.finish(api, P, chips, START, roundNo, act);
+      round();
+    }
+    render();
+    round();
+  }
+});
+/* ---------- Pai Gow Poker ---------- */
+const PaiGow = (() => {
+  const B5 = Math.pow(15, 5);
+  const NAT = []; for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) NAT.push({ s, r });
+  // 5-card value; the joker counts as an ace, or completes a straight or flush
+  function v5(cs) {
+    const j = cs.findIndex(c => c.joker);
+    if (j < 0) return PokerEval.eval5(cs);
+    const rest = cs.filter((_, k) => k !== j);
+    if (rest.filter(c => c.r === 14).length === 4) return 9 * B5; // five aces
+    let best = -1;
+    for (const sub of NAT) {
+      const v = PokerEval.eval5(rest.concat(sub)), cat = Math.floor(v / B5);
+      if (sub.r === 14 || cat === 4 || cat === 5 || cat === 8) best = Math.max(best, v);
+    }
+    return best;
+  }
+  const r2 = c => c.joker ? 14 : c.r;
+  function v2(cs) { const r = cs.map(r2).sort((a, b) => b - a); return r[0] === r[1] ? 1000 + r[0] : r[0] * 15 + r[1]; }
+  // the 5-card hand must rank higher than the 2-card hand
+  function legal(hv, lv) {
+    const cat = Math.floor(hv / B5), t0 = Math.floor(hv / Math.pow(15, 4)) % 15, t1 = Math.floor(hv / Math.pow(15, 3)) % 15;
+    if (cat >= 2) return true;
+    if (cat === 1) return lv < 1000 || t0 >= lv - 1000;
+    if (lv >= 1000) return false;
+    const l0 = Math.floor(lv / 15), l1 = lv % 15;
+    return t0 > l0 || (t0 === l0 && t1 >= l1);
+  }
+  const RN = r => Cards.RANKS[r];
+  function name5(v) {
+    const cat = Math.floor(v / B5), t0 = Math.floor(v / Math.pow(15, 4)) % 15, t1 = Math.floor(v / Math.pow(15, 3)) % 15, PL = Cards.PLURAL;
+    return cat === 9 ? 'Five aces' : cat === 0 ? `${RN(t0)} high` : cat === 1 ? `Pair of ${PL[t0]}` : cat === 2 ? `Two pair, ${PL[t0]} and ${PL[t1]}` : cat === 3 ? `Three ${PL[t0]}` : cat === 7 ? `Four ${PL[t0]}` : PokerEval.NAMES[cat];
+  }
+  function name2(v) { return v >= 1000 ? `Pair of ${Cards.PLURAL[v - 1000]}` : `${RN(Math.floor(v / 15))}-${RN(v % 15)} high`; }
+  // every way to pick 2 of the 7 cards for the low hand
+  function splits(seven) {
+    const out = [];
+    for (let a = 0; a < 7; a++) for (let b = a + 1; b < 7; b++) {
+      const lo = [seven[a], seven[b]], hi = seven.filter((_, k) => k !== a && k !== b);
+      const hv = v5(hi), lv = v2(lo);
+      if (legal(hv, lv)) out.push({ lo, hi, hv, lv });
+    }
+    return out;
+  }
+  // what the house's hands look like, sampled once, to judge how strong a hand is
+  let dist = null;
+  const below = (arr, v) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo / arr.length; };
+  const naive = ss => ss.reduce((b, s) => !b || s.hv > b.hv || (s.hv === b.hv && s.lv > b.lv) ? s : b, null);
+  const smart = ss => ss.reduce((b, s) => { s.sc = below(dist.hi, s.hv) + below(dist.lo, s.lv); return !b || s.sc > b.sc ? s : b; }, null);
+  function deck() { const d = Cards.deck(true); d.push({ id: 'joker' + rint(1e9), s: 4, r: 15, joker: true }); return shuffle(d); }
+  function sample(pick, n) {
+    const hi = [], lo = [];
+    for (let k = 0; k < n; k++) { const d = deck(); const s = pick(splits(d.slice(0, 7))); hi.push(s.hv); lo.push(s.lv); }
+    return { hi: hi.sort((a, b) => a - b), lo: lo.sort((a, b) => a - b) };
+  }
+  function ensureDist() { if (!dist) { dist = sample(naive, 700); dist = sample(smart, 1400); } }
+  function best(seven, simple) { const ss = splits(seven); if (simple) return naive(ss); ensureDist(); return smart(ss); }
+  return { v5, v2, legal, name5, name2, best, deck };
+})();
+
+game({
+  id: 'paigow', name: 'Pai Gow Poker', meta: '1–6 players', solo: true, multi: true, ai: true,
+  options: House.options,
+  icon: '<svg viewBox="0 0 64 50"><g transform="rotate(-6 24 26)"><rect x="4" y="12" width="17" height="25" rx="2.5" fill="#fffdf8" stroke="#cfc7b8"/><rect x="11" y="10" width="17" height="25" rx="2.5" fill="#fffdf8" stroke="#cfc7b8"/><rect x="18" y="8" width="17" height="25" rx="2.5" fill="#fffdf8" stroke="#cfc7b8"/><text x="26.5" y="25" font-size="11" font-weight="800" text-anchor="middle" fill="#1f1f24" font-family="sans-serif">K♣</text></g><rect x="38" y="16" width="17" height="25" rx="2.5" fill="#fffdf8" stroke="#cfc7b8" transform="rotate(8 46 28)"/><rect x="44" y="14" width="17" height="25" rx="2.5" fill="var(--p4)" stroke="#fff" stroke-width="1.5" transform="rotate(14 52 26)"/><text x="52.5" y="31" font-size="13" text-anchor="middle" fill="#fff" font-family="sans-serif" transform="rotate(14 52 26)">★</text></svg>',
+  rules: '<p>Everyone plays against the dealer. You get seven cards and split them into two poker hands: a <b>high hand</b> of five cards and a <b>low hand</b> of two cards.</p><ul><li>Your five-card hand must rank higher than your two-card hand. The app won\'t let you set them the wrong way round.</li><li>Five-card hands rank like poker: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card. In the two-card hand only pairs and high cards count.</li><li>The deck has one <b>joker</b>. It counts as an ace, or as any card that completes a straight, flush or straight flush.</li><li>Tap two cards to move them to your low hand. <b>Dealer\'s way</b> sets your hands for you the way the house would.</li><li>The dealer sets their hands too, then each of your hands is compared with the dealer\'s matching hand. Win both and you win your bet, minus a 5% house commission. Win one and lose one and it\'s a <b>push</b>: you keep your bet. Lose both and you lose your bet.</li><li>When a hand exactly ties the dealer\'s, the dealer wins that hand.</li><li>Play a set number of rounds, or until you cash out. With more players, whoever has the most chips at the end wins.</li></ul>',
+  start(root, api) {
+    const P = api.players, n = P.length, START = +api.opts.chips || 1000, ROUNDS = +api.opts.rounds || 0, fmt = House.fmt;
+    const chips = P.map(() => START), last = P.map(() => 0);
+    let roundNo = 0, seats7 = P.map(() => null), sets = P.map(() => null), bets = P.map(() => 0), res = P.map(() => null), dealer = null, dealerSet = null, cur = -1, log = '';
+    root.append(h('style', {}, `
+      .pg-joker{background:linear-gradient(150deg,#fffdf8 55%,#f3e6c4)}
+      .pg-joker .pc-c{color:#7a3fb0}.pg-joker .pc-s{color:#7a3fb0}
+      .pg-set{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--wood);color:var(--wood-ink,#fff);border-radius:14px;padding:12px 8px;box-shadow:inset 0 -5px 0 var(--wood-dark);width:100%}
+      .pg-zone{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+      .pg-zone .lbl{font-size:13px;font-weight:800}
+      .pg-zone .hz-cards{--cw:min(13vw,54px);gap:5px}
+      .pg-slot{width:var(--cw,50px);height:calc(var(--cw,50px) * 1.42);border-radius:7px;border:2px dashed rgba(255,255,255,.55);flex:none}
+      .pg-set .btn:not(.primary){color:var(--ink)}
+      .pg-warn{font-size:13px;font-weight:800;min-height:1.2em;text-align:center}
+      .pg-two{display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+      .pg-two .hz-hand{padding:3px}
+      .pg-vs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}`));
+    const felt = h('div', { class: 'pc-felt' }), logEl = h('div', { class: 'pc-log', 'aria-live': 'polite' }), act = h('div', { class: 'hz-act' }), seatsEl = h('div', { class: 'hz-seats' });
+    root.append(h('div', { class: 'hz' }, felt, logEl, act, seatsEl));
+    const sub = () => `Round ${roundNo}${ROUNDS ? ' of ' + ROUNDS : ''}`;
+    const sortCards = cs => cs.slice().sort((a, b) => (b.joker ? 15 : b.r) - (a.joker ? 15 : a.r) || a.s - b.s);
+    function cardEl(c, o = {}) {
+      if (!c || !c.joker || o.back) return Cards.el(c, o);
+      return h('button', { class: 'pc-card pg-joker' + (o.sel ? ' sel' : '') + (o.cls ? ' ' + o.cls : ''), 'aria-label': 'Joker', onclick: o.onclick, disabled: o.onclick ? null : true },
+        h('span', { class: 'pc-c' }, 'J', h('i', {}, '★')), h('span', { class: 'pc-s' }, '★'));
+    }
+    const fan = cs => h('div', { class: 'pc-fan' }, cs.map(c => cardEl(c)));
+    const setView = (s, cw) => h('div', { class: 'pg-two', style: { '--cw': cw } },
+      h('div', { class: 'hz-hand' }, fan(sortCards(s.hi)), h('div', { class: 'hz-note' }, PaiGow.name5(s.hv))),
+      h('div', { class: 'hz-hand' }, fan(sortCards(s.lo)), h('div', { class: 'hz-note' }, PaiGow.name2(s.lv))));
+    function render() {
+      felt.innerHTML = '';
+      felt.append(h('div', { class: 'hz-dl' }, 'Dealer', h('small', {}, dealerSet ? '' : dealer ? 'waiting for players' : '')));
+      if (dealerSet) felt.append(setView(dealerSet, '40px'));
+      else felt.append(h('div', { class: 'hz-cards', style: { '--cw': '34px' } }, (dealer || [null]).map(() => Cards.el(null, { cls: dealer ? '' : 'dim' }))));
+      felt.append(h('div', { class: 'hz-fine' }, 'Ties go to the dealer · 5% commission on wins'));
+      logEl.innerHTML = log;
+      seatsEl.innerHTML = '';
+      P.forEach((p, i) => {
+        const kids = [];
+        if (sets[i]) kids.push(setView(sets[i], '30px'));
+        else if (seats7[i]) kids.push(h('div', { class: 'hz-hand' }, h('div', { class: 'pc-fan', style: { '--cw': '30px' } }, seats7[i].map(() => Cards.el(null))), h('div', { class: 'hz-note' }, i === cur ? 'Setting hands…' : 'Waiting')));
+        if (bets[i]) kids.push(h('div', { class: 'hz-note' + (res[i] ? (res[i].net > 0 ? ' win' : res[i].net < 0 ? ' lose' : '') : '') }, res[i] ? res[i].text : `Bet ${fmt(bets[i])}`));
+        else kids.push(h('div', { class: 'hz-note' }, chips[i] <= 0 ? 'Out of chips' : ' '));
+        seatsEl.append(House.seat(p, chips[i], kids, { cur: i === cur, out: chips[i] <= 0 && !bets[i] }));
+      });
+    }
+    // a person sets their hands: tap cards to move them between the two hands
+    function humanSet(i) {
+      const seven = sortCards(seats7[i]);
+      let low = [];
+      return new Promise(done => {
+        const draw = () => {
+          act.innerHTML = '';
+          const hi = seven.filter(c => !low.includes(c));
+          const tap = c => () => { if (low.includes(c)) low = low.filter(x => x !== c); else if (low.length < 2) low = low.concat(c); else low = [low[1], c]; draw(); };
+          const hv = low.length === 2 ? PaiGow.v5(hi) : null, lv = low.length === 2 ? PaiGow.v2(low) : null;
+          const ok = low.length === 2 && PaiGow.legal(hv, lv);
+          const box = h('div', { class: 'pg-set' },
+            House.turnLine(P[i], `${P[i].name}, set your hands (bet ${fmt(bets[i])})`),
+            h('div', { class: 'pg-zone' }, h('div', { class: 'lbl' }, 'High hand · 5 cards' + (hv != null ? ': ' + PaiGow.name5(hv) : '')), h('div', { class: 'hz-cards' }, hi.map(c => cardEl(c, { onclick: tap(c) })))),
+            h('div', { class: 'pg-zone' }, h('div', { class: 'lbl' }, 'Low hand · 2 cards' + (lv != null ? ': ' + PaiGow.name2(lv) : '')), h('div', { class: 'hz-cards' }, low.map(c => cardEl(c, { onclick: tap(c) })), Array.from({ length: 2 - low.length }, () => h('div', { class: 'pg-slot' })))),
+            h('div', { class: 'pg-warn' }, low.length < 2 ? `Tap ${2 - low.length === 2 ? 'two cards' : 'one more card'} to move ${2 - low.length === 2 ? 'them' : 'it'} to the low hand.` : ok ? ' ' : 'Your 5-card hand has to rank higher than your 2-card hand.'),
+            h('div', { class: 'hz-row' },
+              h('button', { class: 'btn', onclick: () => { low = PaiGow.best(seats7[i]).lo.slice(); draw(); } }, 'Dealer\'s way'),
+              h('button', { class: 'btn primary big', disabled: ok ? null : true, onclick: () => { act.innerHTML = ''; done({ hi, lo: low, hv, lv }); } }, 'Set hands')));
+          act.append(box);
+        };
+        draw();
+      });
+    }
+    function cmp(a, b) { return a > b ? 1 : -1; } // ties go to the dealer
+    async function round() {
+      roundNo++; seats7 = P.map(() => null); sets = P.map(() => null); res = P.map(() => null); dealer = null; dealerSet = null; cur = -1; bets = P.map(() => 0);
+      log = `Round ${roundNo}. Place your bets.`;
+      render();
+      const b = await House.collectBets(api, P, chips, last, act, sub());
+      if (!b || !api.alive()) return;
+      bets = b;
+      const d = PaiGow.deck();
+      P.forEach((_, i) => { if (bets[i]) { last[i] = bets[i]; chips[i] -= bets[i]; seats7[i] = d.splice(0, 7); } });
+      dealer = d.splice(0, 7);
+      log = 'Seven cards each. Split them into a 5-card hand and a 2-card hand.';
+      render();
+      for (let i = 0; i < n; i++) {
+        if (!seats7[i]) continue;
+        cur = i; render();
+        api.status(`${P[i].name}: set your hands`, P[i], sub());
+        if (P[i].cpu) {
+          act.innerHTML = ''; act.append(House.turnLine(P[i], `${P[i].name} is setting hands…`));
+          await new Promise(r => api.turnOf(P[i], r, 900));
+          if (!api.alive()) return;
+          sets[i] = PaiGow.best(seats7[i], api.level === 0);
+          act.innerHTML = '';
+        } else {
+          api.turnOf(P[i]);
+          sets[i] = await humanSet(i);
+          if (!api.alive()) return;
+        }
+        log = `${P[i].name} set ${PaiGow.name5(sets[i].hv)} / ${PaiGow.name2(sets[i].lv)}.`;
+      }
+      cur = -1; api.turnOf(null);
+      api.status('Dealer sets hands', null, sub());
+      log = 'The dealer turns over their cards and sets them the house way.'; render();
+      await api.think(900); if (!api.alive()) return;
+      dealerSet = PaiGow.best(dealer);
+      const parts = [];
+      P.forEach((p, i) => {
+        if (!sets[i]) return;
+        const w = cmp(sets[i].hv, dealerSet.hv) + cmp(sets[i].lv, dealerSet.lv);
+        let net = 0, text;
+        if (w === 2) { net = bets[i] - Math.ceil(bets[i] * .05); chips[i] += bets[i] + net; text = `Wins both · +${fmt(net)}`; parts.push(`${p.name} wins ${fmt(net)}`); }
+        else if (w === 0) { chips[i] += bets[i]; text = 'Push'; parts.push(`${p.name} pushes`); }
+        else { net = -bets[i]; text = `Loses both · −${fmt(bets[i])}`; parts.push(`${p.name} loses ${fmt(bets[i])}`); }
+        res[i] = { net, text };
+      });
+      log = `Dealer: ${PaiGow.name5(dealerSet.hv)} / ${PaiGow.name2(dealerSet.lv)}. ${parts.join(', ')}.`;
+      render();
+      api.status(n === 1 ? (res[0].net > 0 ? `You win ${fmt(res[0].net)}` : res[0].net < 0 ? `You lose ${fmt(-res[0].net)}` : 'Push') : 'Round over', null, sub());
+      if ((ROUNDS && roundNo >= ROUNDS) || chips.every(c => c <= 0)) { await api.think(900); return api.alive() && House.finish(api, P, chips, START, roundNo, act); }
+      const v = await House.waitNext(api, act, !ROUNDS);
+      if (!api.alive()) return;
+      if (v === 'stop') return House.finish(api, P, chips, START, roundNo, act);
+      round();
+    }
+    render();
+    round();
   }
 });
 /* ---------- boot ---------- */
