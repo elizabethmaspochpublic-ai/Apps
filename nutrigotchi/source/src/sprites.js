@@ -1,0 +1,428 @@
+/* =========================================================
+   Pixel art. Every creature here is original to Nutrigotchi.
+   Sprite cells:  .  empty      o  outline (screen ink)
+                  b  body       s  body shade      w  shine/white
+                  a  accent     c  cheek           e  eye (blinks)
+                  m  mouth anchor (drawn as body; the mouth is drawn on top by mood)
+   Rows in one sprite share a width; sprites are bottom-aligned and centered.
+   ========================================================= */
+const SPECIES = {
+  puddo: { name:"Puddo", body:"#f49ac1", accent:"#ff6f9f", hint:"It jiggles like jelly when you hold it.",
+    baby:[
+      "...ooooo...",
+      "..obbbbbo..",
+      ".obwbbbbbo.",
+      "obbebbbebbo",
+      "obcbbmbbcbo",
+      "obbbbbbbbbo",
+      ".ossssssso.",
+      "..ooooooo.."],
+    junior:[
+      "....ooooo....",
+      "..oobbbbboo..",
+      ".obbwbbbbbbo.",
+      "obbwbbbbbbbbo",
+      "obbbebbbebbbo",
+      "obbbebbbebbbo",
+      "obcbbbmbbbcbo",
+      "obbbbbbbbbbbo",
+      ".osbbbbbbbso.",
+      "..ossssssso..",
+      "...oo...oo..."],
+    adult:[
+      ".....ooooo.....",
+      "...oobbbbboo...",
+      "..obbbbbbbbbo..",
+      ".obbwbbbbbbbbo.",
+      ".obwbbbbbbbbbo.",
+      "obbbbebbbebbbbo",
+      "obbbbebbbebbbbo",
+      "obbcbbbbbbbcbbo",
+      "obbbbbbmbbbbbbo",
+      "obbbbbbbbbbbbbo",
+      "osbbbbbbbbbbbso",
+      ".ossbbbbbbbsso.",
+      "..ooosssssooo..",
+      "...ooo...ooo..."] },
+  sprout: { name:"Sprout", body:"#c4e08f", accent:"#3fae5a", hint:"Something leafy rustles inside.",
+    baby:[
+      "...aa.aa...",
+      "....aoa....",
+      "...ooooo...",
+      "..obbbbbo..",
+      ".obwbbbbbo.",
+      ".obebbbebo.",
+      ".obcbmbcbo.",
+      ".obbbbbbbo.",
+      ".ossssssso.",
+      "..ooooooo.."],
+    junior:[
+      "....aa.aa....",
+      ".....aoa.....",
+      "....ooooo....",
+      "...obbbbbo...",
+      "..obwbbbbbo..",
+      "..obbbbbbbo..",
+      "..obebbbebo..",
+      "..obebbbebo..",
+      "..obcbmbcbo..",
+      "..obbbbbbbo..",
+      "..osbbbbbso..",
+      "...ossssso...",
+      "...oo...oo..."],
+    adult:[
+      "...aaa...aaa...",
+      "..aaaaa.aaaaa..",
+      "....aaaoaaa....",
+      ".......o.......",
+      ".....ooooo.....",
+      "...oobbbbboo...",
+      "..obwbbbbbbbo..",
+      "..obbbbbbbbbo..",
+      "..obbebbbebbo..",
+      "..obbebbbebbo..",
+      ".oobcbbmbbcboo.",
+      "..obbbbbbbbbo..",
+      "..osbbbbbbbso..",
+      "...ossssssso...",
+      "....oo...oo...."] },
+  gillby: { name:"Gillby", body:"#ffbf9b", accent:"#ff6f91", hint:"It feels cool and a little damp.",
+    baby:[
+      "....ooooo....",
+      "a..obbbbbo..a",
+      ".aobwbbbbboa.",
+      "aaobebbbeboaa",
+      ".aobcbmbcboa.",
+      "..obbbbbbbo..",
+      "..ossssssso..",
+      "...oo...oo..."],
+    junior:[
+      ".....ooooo.....",
+      "a..oobbbbboo..a",
+      "aaobwbbbbbbboaa",
+      ".aobbbbbbbbboa.",
+      "aaobbebbbebboaa",
+      "..obbebbbebbo..",
+      "..obcbbmbbcbo..",
+      "..obbbbbbbbbo..",
+      "..osbbbbbbbso..",
+      "...oosssssoo...",
+      "...oo.....oo..."],
+    adult:[
+      "....ooooooo....",
+      "a..obbbbbbbo..a",
+      "aaobwbbbbbbboaa",
+      ".aobbbbbbbbboa.",
+      "aaobbebbbebboaa",
+      "a.obbebbbebbo.a",
+      "..obcbbmbbcbo..",
+      ".oobbbbbbbbboo.",
+      "..obbbbbbbbbo..",
+      "..osbbbbbbbso..",
+      "..obsssssssbo..",
+      "...ossssssso...",
+      "...oo.....oo..."] },
+  toastie: { name:"Toastie", body:"#f6d38a", accent:"#c98a3c", shade:"#c98a3c", hint:"It smells like warm bread.",
+    baby:[
+      "..ooo.ooo..",
+      ".osssossso.",
+      "osbbbbbbbso",
+      "osbebbbebso",
+      "osbcbmbcbso",
+      "osbbbbbbbso",
+      "ossssssssso",
+      ".ooooooooo."],
+    junior:[
+      "...ooo.ooo...",
+      "..osssossso..",
+      ".osbbbbbbbso.",
+      "osbwbbbbbbbso",
+      "osbbebbbebbso",
+      "osbbebbbebbso",
+      "osbcbbmbbcbso",
+      "osbbbbbbbbbso",
+      "ossssssssssso",
+      ".ooooooooooo.",
+      "..oo.....oo.."],
+    adult:[
+      "...oooo.oooo...",
+      "..ossssosssso..",
+      ".osbbbbbbbbbso.",
+      "osbwbbbbbbbbbso",
+      "osbbbbbbbbbbbso",
+      "osbbbebbbebbbso",
+      "osbbbebbbebbbso",
+      "osbbcbbmbbcbbso",
+      "osbbbbbbbbbbbso",
+      "osbbbbbbbbbbbso",
+      "ossssssssssssso",
+      ".ooooooooooooo.",
+      "..oo.......oo..",
+      "..oo.......oo.."] },
+  puff: { name:"Puff", body:"#f7f5f2", accent:"#a99cc8", shade:"#d9d3e6", hint:"It's soft, and it floats a little.",
+    baby:[
+      ".oo.ooo.oo.",
+      "obbobbbobbo",
+      "obbbbbbbbbo",
+      "obaaaaaaabo",
+      "obaeaaaeabo",
+      "obacamacabo",
+      "osbbbbbbbso",
+      ".ooooooooo.",
+      "..o.....o.."],
+    junior:[
+      ".oo.ooooo.oo.",
+      "obbobbbbbobbo",
+      "obbbbbbbbbbbo",
+      "obbaaaaaaabbo",
+      "obbaeaaaeabbo",
+      "obbaeaaaeabbo",
+      "obbacamacabbo",
+      "obbbaaaaabbbo",
+      "osbbbbbbbbbso",
+      ".ossssssssso.",
+      "..oo.....oo.."],
+    adult:[
+      ".oo.ooo.ooo.oo.",
+      "obbobbbobbbobbo",
+      "obbbbbbbbbbbbbo",
+      "obbbaaaaaaabbbo",
+      "obbaaaaaaaaabbo",
+      "obbaaeaaaeaabbo",
+      "obbaaeaaaeaabbo",
+      "obbacaamaacabbo",
+      "obbbaaaaaaabbbo",
+      "obbbbbbbbbbbbbo",
+      "osbbbbbbbbbbbso",
+      ".ossssssssssso.",
+      "..oo.......oo..",
+      "..oo.......oo.."] },
+  zib: { name:"Zib", body:"#8fd3f4", accent:"#ffd166", hint:"It hums, and sometimes it beeps.",
+    baby:[
+      ".....a.....",
+      ".....o.....",
+      "...ooooo...",
+      "..obbbbbo..",
+      ".obwbbbbbo.",
+      ".obebbbebo.",
+      ".obbbmbbbo.",
+      ".osbbbbbso.",
+      "..ooooooo..",
+      "..o..o..o.."],
+    junior:[
+      "..a.......a..",
+      "...o.....o...",
+      "....ooooo....",
+      "..oobbbbboo..",
+      ".obbwbbbbbbo.",
+      "obbbbbbbbbbbo",
+      "obbeebbbeebbo",
+      "obbeebbbeebbo",
+      "obbcbbmbbcbbo",
+      ".obbbbbbbbbo.",
+      "..ossssssso..",
+      "..o.o...o.o.."],
+    adult:[
+      "..a.........a..",
+      "...o.......o...",
+      "....o.....o....",
+      ".....ooooo.....",
+      "...oobbbbboo...",
+      "..obbwbbbbbbo..",
+      ".obbbbbbbbbbbo.",
+      "obbbeebbbeebbbo",
+      "obbbeebbbeebbbo",
+      "obbcbbbmbbbcbbo",
+      ".obbbbbbbbbbbo.",
+      "..osbbbbbbbso..",
+      "...ossssssso...",
+      "..o.o.....o.o.."] },
+  mumu: { name:"Mumu", body:"#f3e6cf", accent:"#e5533d", hint:"It smells earthy, like a forest floor.",
+    baby:[
+      "...ooooo...",
+      "..oaaaaao..",
+      ".oaawaaaao.",
+      "oaaaaaawaao",
+      "ooooooooooo",
+      ".obebbbebo.",
+      ".obcbmbcbo.",
+      ".obbbbbbbo.",
+      "..ossssso..",
+      "..oo...oo.."],
+    junior:[
+      "....ooooo....",
+      "..ooaaaaaoo..",
+      ".oawaaaaaaao.",
+      "oaaaaaaawaaao",
+      "oaawaaaaaaaao",
+      "ooooooooooooo",
+      "..obebbbebo..",
+      "..obebbbebo..",
+      "..obcbmbcbo..",
+      "..obbbbbbbo..",
+      "..ossssssso..",
+      "..oo.....oo.."],
+    adult:[
+      ".....ooooo.....",
+      "...ooaaaaaoo...",
+      "..oaawaaaaaao..",
+      ".oaaaaaaaawaao.",
+      "oaawaaaaaawwaao",
+      "oaaaaaaaaaaaaao",
+      "ooooooooooooooo",
+      "..obbbbbbbbbo..",
+      "..obbebbbebbo..",
+      "..obbebbbebbo..",
+      "..obcbbmbbcbo..",
+      "..obbbbbbbbbo..",
+      "..ossssssssso..",
+      "...oo.....oo..."] },
+  bunbun: { name:"Bunbun", body:"#d9c3a5", accent:"#ff9fb2", hint:"Something inside keeps hopping.",
+    baby:[
+      "..oo...oo..",
+      ".oao...oao.",
+      ".oao...oao.",
+      "..ooooooo..",
+      ".obbbbbbbo.",
+      ".obebbbebo.",
+      ".obcbmbcbo.",
+      ".obbbbbbbo.",
+      "..ooooooo.."],
+    junior:[
+      "...oo...oo...",
+      "..oao...oao..",
+      "..oao...oao..",
+      "..oao...oao..",
+      "..ooooooooo..",
+      ".obwbbbbbbbo.",
+      "obbbebbbebbbo",
+      "obbbebbbebbbo",
+      "obbcbbmbbcbbo",
+      ".obbbbbbbbbo.",
+      "..ossssssso..",
+      "..oo.....oo.."],
+    adult:[
+      "...oo.....oo...",
+      "..oao.....oao..",
+      "..oao.....oao..",
+      "..oao.....oao..",
+      "..oaao...oaao..",
+      "...ooooooooo...",
+      "..obbbbbbbbbo..",
+      ".obwbbbbbbbbbo.",
+      "obbbbebbbebbbbo",
+      "obbbbebbbebbbbo",
+      "obbcbbbmbbbcbbo",
+      ".obbbbbbbbbbbo.",
+      "..ossssssssso..",
+      "..oo.......oo.."] }
+};
+const SPECIES_IDS = Object.keys(SPECIES);
+
+const EGG = [
+  "....oooo....",
+  "...obbbbo...",
+  "..obbbbbbo..",
+  "..obwbbbbo..",
+  ".obwbbbbbbo.",
+  ".obbbbbbbbo.",
+  "obbbbbbbbbbo",
+  "obbbbbbbbbbo",
+  "obbbbbbbbbbo",
+  "osbbbbbbbbso",
+  ".osbbbbbbso.",
+  "..osssssso..",
+  "...oooooo..."];
+const EGG_PATTERNS = {
+  spots:(x,y)=>(x%4===1&&y%4===2)||((x+2)%4===1&&(y+2)%4===2),
+  stripes:(x,y)=>y%4===1,
+  zigzag:(x,y)=>(y+Math.abs((x%4)-2))%5===0,
+  band:(x,y)=>y===7||y===8,
+  freckles:(x,y)=>((x*7+y*13)%11)===0
+};
+const GRAVE = [
+  "...ooooo...",
+  "..obbbbbo..",
+  ".obbbbbbbo.",
+  ".obbbobbbo.",
+  ".obbooobbo.",
+  ".obbbobbbo.",
+  ".obbbbbbbo.",
+  ".osbbbbbso.",
+  "ggggggggggg"];
+const GHOST = [
+  "..ooo..",
+  ".owwwo.",
+  "owewewo",
+  "owwwwwo",
+  "owwwwwo",
+  "o.o.o.o"];
+const SMALL = {
+  poop:["..n..",".nnn.","nnnnn"],
+  heart:[".r.r.","rrrrr",".rrr.","..r.."],
+  food:["..g..",".rrr.","rrrrr","rrwrr",".rrr."],
+  drop:[".u.","uuu","uuu",".u."],
+  z:["ooo","..o",".o.","ooo"],
+  note:[".oo","o.o","o..","oo."],
+  star:["..y..","yyyyy",".yyy.","y...y"]
+};
+// Hats for adult careers. Drawn above the head (dy < 0) or over it.
+const CAREERS = {
+  astronaut:{name:"Astronaut", why:"nailed almost every day", desc:"Floats calmly above every craving.", hat:null},
+  chef:{name:"Chef", why:"cooked lots of your own recipes", desc:"Runs a tiny, spotless kitchen.",
+    hat:["..wwwww..",".wwwwwww.",".wwwwwww.","..wwwww..","..ooooo.."], dy:-4},
+  critic:{name:"Food Critic", why:"tried lots of restaurant outings", desc:"Writes very fair reviews.",
+    hat:["....o....","..ppppp..",".ppppppp.","ppppppppp"], dy:-3},
+  lifter:{name:"Powerlifter", why:"hit your protein goal again and again", desc:"Lifts twice its own weight, gently.",
+    band:"r"},
+  runner:{name:"Marathoner", why:"kept your carbs right on target", desc:"Always has a little more energy.",
+    hat:["..uuuuu....",".uuuuuuu...",".uuuuuuuuuu"], dy:-2},
+  timekeeper:{name:"Timekeeper", why:"landed on your calorie goal precisely", desc:"Never late, never early.",
+    hat:["..kkkkk..","..kkkkk..","..rrrrr..","kkkkkkkkk"], dy:-3},
+  yogi:{name:"Yoga Guru", why:"kept your fats beautifully balanced", desc:"Deep breaths, balanced plates.",
+    hat:[".p.p.","ppypp",".p.p."], dy:-1, dx:4},
+  explorer:{name:"Explorer", why:"ate a huge variety of foods", desc:"Has tasted things you can't pronounce.",
+    hat:["...nnnnn...","..nnnnnnn..","..ggggggg..","nnnnnnnnnnn"], dy:-3},
+  napper:{name:"Pro Napper", why:"took life one day at a time", desc:"A world-class expert in rest.",
+    hat:["......w",".....uu","...uuuu","..uuuuu",".uuuuuu"], dy:-4}
+};
+const FIXED = {w:"#ffffff", r:"#e8475f", p:"#8e5bd6", u:"#3f8fe0", k:"#262626", y:"#ffcc33", g:"#4caf50", n:"#8b5a2b"};
+const PIXEL_ICONS = {
+  pet:["..o.o..",".ooooo.","oo.o.oo","ooooooo","oo...oo",".ooooo."],
+  feed:["...o...","..o....",".ooooo.","ooooooo","ooooooo",".ooooo.","..ooo.."],
+  pantry:[".ooooo.","o.....o","ooooooo","o.o.o.o","ooooooo","o.o.o.o","ooooooo"],
+  family:["..ooo..",".ooooo.",".o.o.oo","ooooooo","oo.o.oo",".ooooo.","..ooo.."],
+  style:["o.o.o..","ooooo..","o.o.o..",".......","..o.o.o","..ooooo","..o.o.o"],
+  heart:[".oo.oo.","ooooooo","ooooooo",".ooooo.","..ooo..","...o..."],
+  play:["..ooo..",".o...o.","o.o.o.o","o.....o","o.ooo.o",".o...o.","..ooo.."],
+  clean:["....oo.","...oo..","..oo...",".ooo...","ooooo..","ooooo..",".ooo..."],
+  hand:["..o.o..",".o.o.o.",".o.o.o.",".ooooo.","ooooooo",".ooooo.","..ooo.."],
+  egg:["..ooo..",".ooooo.",".ooooo.","ooooooo","ooooooo",".ooooo.","..ooo.."]
+};
+// Turns a pixel map into a crisp inline SVG
+function pixelSvg(rows, colors, size){
+  const h=rows.length, w=Math.max(...rows.map(r=>r.length)); let rects="";
+  rows.forEach((r,y)=>[...r].forEach((c,x)=>{ const col=typeof colors==="function"?colors(c):colors[c]; if(c!=="."&&col) rects+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`; }));
+  return `<svg viewBox="0 0 ${w} ${h}"${size?` width="${size*w/h}" height="${size}"`:""} shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+/* ---------- colors ---------- */
+function hexToHsl(hex){ const n=parseInt(hex.slice(1),16); let r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0,s=0; const l=(mx+mn)/2;
+  if(mx!==mn){ const d=mx-mn; s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h*=60; }
+  return [h,s*100,l*100]; }
+function hsl(h,s,l){ h=((h%360)+360)%360; s=Math.max(0,Math.min(100,s))/100; l=Math.max(0,Math.min(100,l))/100;
+  const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));
+  return "#"+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""); }
+function shift(hex, dh, ds=0, dl=0){ const [h,s,l]=hexToHsl(hex); return hsl(h+dh, s+ds, l+dl); }
+// A creature's own colors: species colors turned by its hue
+function creatureColors(p, ink){
+  const S=SPECIES[p.species]; const h=p.hue||0;
+  const body = S.name==="Puff" ? S.body : shift(S.body,h);
+  const shade = S.shade ? (S.name==="Puff"?S.shade:shift(S.shade,h)) : shift(S.body,h,0,-14);
+  return {o:ink, b:body, s:shade, w:"#ffffff", a:shift(S.accent, S.name==="Puff"||S.name==="Toastie"?h:h/2), c:"#ff8fa3", e:ink, m:body, g:"#5fb35f", ...{}};
+}
+function eggColors(egg, ink){
+  const S=SPECIES[egg.species]; const base=shift(S.body, egg.hue||0, -5, 8);
+  return {o:ink, b:base, s:shift(base,0,0,-14), w:"#ffffff", a:shift(S.accent, egg.hue||0)};
+}
