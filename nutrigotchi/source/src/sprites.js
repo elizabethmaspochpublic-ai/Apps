@@ -364,7 +364,16 @@ const SMALL = {
   drop:[".u.","uuu","uuu",".u."],
   z:["ooo","..o",".o.","ooo"],
   note:[".oo","o.o","o..","oo."],
-  star:["..y..","yyyyy",".yyy.","y...y"]
+  star:["..y..","yyyyy",".yyy.","y...y"],
+  apple:[".g.",".n.","rrr","rrr",".r."],
+  carrot:["g.g",".g.","yyy",".y.",".y."],
+  donut:[".pp.","pnnp","pnnp",".pp."],
+  candy:["p.p.",".pp.",".pp.",".p.p"],
+  up:["..o..",".ooo.","o.o.o","..o..","..o.."],
+  left:["..o..",".o...","ooooo",".o...","..o.."],
+  right:["..o..","...o.","ooooo","...o.","..o.."],
+  x:["o...o",".o.o.","..o..",".o.o.","o...o"],
+  coin:[".yyy.","yynyy","yynyy","yynyy",".yyy."]
 };
 // Hats for adult careers. Drawn above the head (dy < 0) or over it.
 const CAREERS = {
@@ -397,6 +406,8 @@ const PIXEL_ICONS = {
   play:["..ooo..",".o...o.","o.o.o.o","o.....o","o.ooo.o",".o...o.","..ooo.."],
   clean:["....oo.","...oo..","..oo...",".ooo...","ooooo..","ooooo..",".ooo..."],
   hand:["..o.o..",".o.o.o.",".o.o.o.",".ooooo.","ooooooo",".ooooo.","..ooo.."],
+  token:["..ooo..",".o...o.","o..o..o","o..o..o","o..o..o",".o...o.","..ooo.."],
+  run:["....oo.","....oo.","..ooo..",".o.oo..","...o.o.","..o..o.","..o...."],
   egg:["..ooo..",".ooooo.",".ooooo.","ooooooo","ooooooo",".ooooo.","..ooo.."]
 };
 // Turns a pixel map into a crisp inline SVG

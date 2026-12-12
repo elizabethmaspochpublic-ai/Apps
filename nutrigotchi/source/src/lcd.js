@@ -71,7 +71,8 @@ function lcdTick(dt){
     if(LCD.stepT>spd){ LCD.stepT=0; LCD.bob=LCD.bob?0:1;
       if(Math.random()<.12) LCD.dir*=-1;
       LCD.x+=LCD.dir; const lim=10; if(LCD.x<lim){LCD.x=lim;LCD.dir=1;} if(LCD.x>LCD.W-lim){LCD.x=LCD.W-lim;LCD.dir=-1;} } }
-  else if(LCD.mode==="game"||LCD.mode==="eat"||LCD.mode==="hatch") { LCD.x+= (LCD.W/2-LCD.x)*Math.min(1,dt*6); }
+  else if(LCD.mode==="eat"||LCD.mode==="hatch") { LCD.x+= (LCD.W/2-LCD.x)*Math.min(1,dt*6); }
+  if(LCD.mode==="game"&&LCD.game&&GAMES[LCD.game.type].tick) GAMES[LCD.game.type].tick(LCD.game, dt);
   if(sc.sleeping && Math.random()<dt*.8) LCD.fx.push({k:"z",x:LCD.x+5,y:12,vy:-3,vx:2,life:2.2});
   LCD.fx.forEach(f=>{ f.y+=f.vy*dt; f.x+=(f.vx||0)*dt; f.life-=dt; }); LCD.fx=LCD.fx.filter(f=>f.life>0);
   LCD.wob+=dt;
@@ -89,13 +90,13 @@ function lcdDraw(){
     spr(GRAVE,7,bottom-GRAVE.length+1,{o:ink,b:"#b9b9b9",s:"#8f8f8f",g:"#5fb35f"});
     const gy=10+Math.round(Math.sin(LCD.t*2)*2); spr(GHOST,W-14,gy,{o:ink,w:"#ffffff",e:ink});
   }
+  else if(LCD.mode==="game"&&LCD.game){ GAMES[LCD.game.type].draw(LCD.game, sc, bottom, ink); }
   else {
     const asleep=sc.sleeping&&LCD.mode==="idle";
     let mouth = sc.mood==="happy"?"happy" : sc.mood==="sad"?"sad" : "flat", flip=LCD.dir<0, bob=asleep?0:LCD.bob, closed=asleep||LCD.blinking;
     if(LCD.mode==="eat"){ const k=LCD.modeT/LCD.modeLen; mouth = k>.35 ? (Math.floor(LCD.modeT*6)%2?"open":"flat") : "open"; flip=false; bob=0; }
     if(LCD.mode==="pet"){ mouth="happy"; closed=true; bob=Math.floor(LCD.modeT*6)%2; }
     if(LCD.mode==="grow"){ bob=0; closed=true; mouth="happy"; }
-    if(LCD.mode==="game"&&LCD.game){ const g=LCD.game; flip = g.phase==="show" ? g.turn<0 : false; mouth = g.phase==="show" ? (g.win?"happy":"sad") : "flat"; closed=false; bob=0; }
     if(LCD.mode==="hatch"){ mouth="happy"; }
     if(sc.critical){ mouth="sad"; }
     const showStage = LCD.mode==="grow" && LCD.modeT<LCD.modeLen*.6 && Math.floor(LCD.modeT*8)%2 ? sc.prevStage||sc.stage : sc.stage;
@@ -107,9 +108,6 @@ function lcdDraw(){
     for(let i=0;i<Math.max(0,sc.poops);i++) drawSmall("poop", LCD.W-7-i*6, bottom-2, ink);
     if(LCD.mode==="clean"){ const wx=Math.round(LCD.W*(1-LCD.modeT/LCD.modeLen)); for(let y=0;y<H;y++){ put(wx,y,ink); put(wx+1,y,ink); } }
     if(LCD.mode==="grow"){ for(let i=0;i<6;i++){ const a=LCD.t*3+i; drawSmall("star", LCD.x+Math.cos(a)*13-2, 15+Math.sin(a)*8-2, ink); } }
-    if(LCD.mode==="game"&&LCD.game){ const g=LCD.game;
-      if(g.phase==="wait"){ if(Math.floor(LCD.t*3)%2){ put(3,15,ink);put(2,16,ink);put(3,17,ink); put(W-4,15,ink);put(W-3,16,ink);put(W-4,17,ink); } }
-      else if(g.win) drawSmall("star", LCD.x-2, 4, ink); }
   }
   for(const f of LCD.fx) drawSmall(f.k, f.x, f.y, ink);
   // blit as a dot-matrix screen with faint unlit dots
@@ -117,10 +115,4 @@ function lcdDraw(){
   const ghost=mix(bg,ink,.07);
   ctx.fillStyle=bg; ctx.fillRect(0,0,W*S,H*S);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ ctx.fillStyle=FB[y*W+x]||ghost; ctx.fillRect(x*S,y*S,S-1,S-1); }
-}
-/* ---------- left-or-right game ---------- */
-function gameStart(onEnd){ LCD.game={round:1,wins:0,phase:"wait",onEnd}; lcdPlay("game",0); }
-function gameGuess(side){ const g=LCD.game; if(!g||g.phase!=="wait") return;
-  g.turn=Math.random()<.5?-1:1; g.win=g.turn===side; if(g.win) g.wins++; g.phase="show";
-  setTimeout(()=>{ if(!LCD.game) return; if(g.round>=5){ const w=g.wins; LCD.game=null; LCD.mode="idle"; g.onEnd&&g.onEnd(w); } else { g.round++; g.phase="wait"; } renderGameBar&&renderGameBar(); }, 900);
 }

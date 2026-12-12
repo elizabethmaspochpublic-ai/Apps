@@ -35,7 +35,7 @@ const unitsFor=x=>[...MASS, ...(x&&x.gPerMl?VOL:[]), ...(x&&x.gPerPiece?["piece"
 // Ingredient: {id,name,brand?,per:{kcal,protein,carbs,fat} per gram, serving:{qty,unit,grams}, gPerMl?, gPerPiece?, fav?}
 // Recipe: {id,name,servings,finalWeight,items:[{kind:'ing'|'rec',id,qty,unit}]}
 //   Outing: recipe with items:[] and outing:{kcal,protein,carbs,fat} for one serving, place?
-// days[YYYY-MM-DD]: {entries:[{id,kind:'ing'|'rec'|'quick',ref,qty,unit,name,m}], goals (copied when the day starts), care:{pet,play}, cleaned}
+// days[YYYY-MM-DD]: {workouts:[{id,kind,min,level,tokens}], entries:[{id,kind:'ing'|'rec'|'quick',ref,qty,unit,name,m}], goals (copied when the day starts), care:{pet,play}, cleaned}
 //   Each entry keeps its own macros (m), so later pantry edits never rewrite history.
 // pet: {id,name,species,hue,pattern,gen,laid,hatched,career,adultOn,dead,seen,parent}
 // family: retired and departed creatures, newest last
@@ -55,7 +55,7 @@ const today=()=>isoDay();
 const yesterday=()=>addDays(today(),-1);
 
 function blankDb(){ return {v:1, ingredients:[], recipes:[], goals:{kcal:2000,protein:120,carbs:225,fat:65}, days:{}, pet:null, family:[], pauses:[],
-  style:{scheme:"bubblegum", pattern:"dots", shell:null, accent:null, everywhere:false}, recent:[]}; }
+  style:{scheme:"bubblegum", pattern:"dots", shell:null, accent:null, everywhere:false}, recent:[], tokens:0, freeDay:null, best:{}}; }
 function loadDb(){ let d=null; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
   if(!d||!Array.isArray(d.ingredients)||!Array.isArray(d.recipes)) d=blankDb(); return migrate(d); }
 function migrate(d){ const b=blankDb(); for(const k in b) if(d[k]==null) d[k]=b[k];
@@ -112,6 +112,12 @@ function dayRec(iso,create){ let D=db.days[iso];
 function dayTotals(iso){ const m=zero(); const D=db.days[iso]; if(D) D.entries.forEach(e=>add(m,e.m)); return m; }
 const isPaused=iso=>db.pauses.some(p=>iso>=p.from && (!p.to||iso<=p.to));
 const pausedNow=()=>db.pauses.some(p=>!p.to);
+// Workouts earn tokens for minigames: 1 per 15 minutes (double when hard), at most 6 a day
+const WORKOUTS=["Walk","Run","Cycling","Strength","Yoga","Swim","Dance","Sports","Hike","Other"];
+const LEVELS=["","Easy","Moderate","Hard"];
+const TOKEN_CAP_DAY=6, TOKEN_MAX=30;
+const workoutTokens=(min,level)=>Math.max(1,Math.round(min/15))*(level===3?2:1);
+function grantFreeToken(){ if(!db.pet||!db.pet.hatched||db.pet.dead||db.freeDay===today()) return false; db.freeDay=today(); db.tokens=Math.min(TOKEN_MAX,(db.tokens||0)+1); save(); return true; }
 const poopsFor=iso=>{ const D=db.days[iso]; if(!D) return 0; return Math.min(3, Math.floor(D.entries.length/2)) - (D.cleaned||0); };
 
 /* =========================================================
@@ -129,7 +135,7 @@ function scoreDay(iso){
     protein: p>=.9?25 : p>=.7?14 : p>=.5?6 : 0,
     carbs: dcarb<=.2?15 : dcarb<=.4?8 : 0,
     fat: dfat<=.2?15 : dfat<=.4?8 : 0,
-    care: (D.care&&(D.care.pet||D.care.play))?5:0 };
+    care: ((D.care&&(D.care.pet||D.care.play))||(D.workouts&&D.workouts.length))?5:0 };
   let score=parts.kcal+parts.protein+parts.carbs+parts.fat+parts.care;
   const dirty = Math.min(3,Math.floor(D.entries.length/2)) > (D.cleaned||0);
   if(dirty) score=Math.max(0,score-5);

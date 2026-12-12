@@ -3,7 +3,7 @@ Run: python3 nutrigotchi/source/build.py
 The cache name comes from a hash of the built page, so every change reaches installed phones."""
 import hashlib, pathlib, re
 here = pathlib.Path(__file__).parent; root = here.parent; src = here / "src"
-JS = ["sprites.js", "data.js", "themes.js", "lcd.js", "app.js"]
+JS = ["sprites.js", "data.js", "themes.js", "lcd.js", "games.js", "app.js"]
 page = (src / "index.html").read_text()
 page = page.replace("/*CSS*/", (src / "style.css").read_text())
 page = page.replace("/*JS*/", "\n".join((src / f).read_text() for f in JS))

@@ -77,7 +77,8 @@ const starsFor=score=>"★".repeat(Math.round(score/20))+"☆".repeat(5-Math.rou
 let renderGameBar=null;
 function renderPet(){
   const p=db.pet, L=syncPet(), sc=petScene(L);
-  setHeader(p?p.name:"Nutrigotchi", p&&p.hatched&&!p.dead?`<button class="btn small ghost">Rename</button>`:"", ()=>renamePet());
+  setHeader(p?p.name:"Nutrigotchi", p&&!p.dead?`<button class="btn small ghost">✏️ Name</button>`:"", ()=>renamePet());
+  const freebie=grantFreeToken();
   const stageName = !p?"":!p.hatched?"Egg":p.dead?"RIP":STAGES[L.stage].name;
   const age = p&&p.hatched ? L.days.filter(d=>!d.paused).length+(p.dead?0:1) : 0;
   const status = !p ? `<span>NUTRIGOTCHI</span><span>NO EGG</span>` : `${p.hatched&&!p.dead?heartsHtml(L.hearts):"<span></span>"}<span>${stageName}${p.hatched&&!p.dead?` · DAY ${age}`:""}${pausedNow()?" · PAUSED":""}</span>`;
@@ -91,11 +92,19 @@ function renderPet(){
   <div id="petBody"></div>`;
   LCD.scene=sc; if(sc.state==="alive"&&LCD.mode==="hatch") LCD.mode="idle"; lcdMount($("#lcd"));
   $("#lcd").onclick=()=>{ if(alive&&LCD.mode==="idle") doPet(); };
+  // In Snack Catch, holding the left or right half of the screen moves too
+  $("#lcd").onpointerdown=e=>{ const g=LCD.game; if(!g||!GAMES[g.type].hold) return; const r=e.currentTarget.getBoundingClientRect(); GAMES[g.type].input(g, e.clientX<r.left+r.width/2?-1:1); };
+  $("#lcd").onpointerup=$("#lcd").onpointerleave=()=>{ const g=LCD.game; if(g&&GAMES[g.type].hold) GAMES[g.type].input(g,0); };
   renderGameBar=()=>{ const el=$("#dbtns"); if(!el) return;
-    if(LCD.game){ const g=LCD.game; el.innerHTML=`<button class="dbtn" data-g="-1"><i>${pixelSvg(["..o","oo.","..o"].map(r=>r),{o:"#fff"})}</i><b>Left</b></button>
-      <div class="center" style="align-self:center;font:800 12px var(--mono);color:var(--line)"><span style="background:var(--shell);padding:3px 6px;border-radius:3px">ROUND ${g.round}/5 · ★${g.wins}</span></div>
-      <button class="dbtn" data-g="1"><i>${pixelSvg(["o..",".oo","o.."],{o:"#fff"})}</i><b>Right</b></button>`;
-      el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>gameGuess(+b.dataset.g)); return; }
+    if(LCD.game){ const G=GAMES[LCD.game.type], ic=k=>pixelSvg(SMALL[k],{o:"#fff"});
+      el.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%"><span id="gInfo" style="font:800 12px var(--mono);color:var(--line);background:var(--shell);padding:3px 8px;border-radius:3px">${G.info(LCD.game)}</span>
+        <div style="display:flex;gap:14px;justify-content:center">${G.controls.map(([k,l,v])=>`<button class="dbtn" data-g="${v}"><i>${ic(k)}</i><b>${l}</b></button>`).join("")}<button class="dbtn" id="gQuit"><i>${ic("x")}</i><b>Quit</b></button></div></div>`;
+      el.querySelectorAll("[data-g]").forEach(b=>{ const v=+b.dataset.g;
+        if(G.hold){ const down=e=>{ e.preventDefault(); LCD.game&&G.input(LCD.game,v); }, up=()=>{ if(LCD.game&&LCD.game.hold===v) G.input(LCD.game,0); };
+          b.onpointerdown=down; b.onpointerup=up; b.onpointerleave=up; b.onpointercancel=up; b.oncontextmenu=e=>e.preventDefault(); }
+        else b.onclick=()=>LCD.game&&G.input(LCD.game,v); });
+      $("#gQuit").onclick=()=>{ const g=LCD.game; if(g) gameEnd(g, g.score, false); };
+      return; }
     if(!p || p.dead){ el.innerHTML=`<button class="btn" id="newEgg">${p?"Start a new egg":"Choose your first egg"}</button>`; $("#newEgg").onclick=()=>chooseEgg(null); return; }
     el.innerHTML=`<button class="dbtn" id="bFeed"><i>${icon("feed")}</i><b>Feed</b></button>
       <button class="dbtn" id="bPet" ${alive?"":"disabled"}><i>${icon("hand")}</i><b>Pet</b></button>
@@ -111,35 +120,67 @@ function renderPet(){
       <div class="actions"><button class="btn ghost" id="toStyle">Pick colors &amp; pattern</button><button class="btn" id="first">Choose your first egg</button></div></div>`; }
   else if(p.hatched&&!p.dead){
     const pr=progressTo(L), car=p.career&&CAREERS[p.career];
-    body+=`<div class="card"><h3><span class="grow">${esc(p.name)} the ${SPECIES[p.species].name}</span><span class="tag">Gen ${p.gen}</span></h3>
+    body+=`<div class="card"><h3><span class="grow">${esc(p.name)} the ${SPECIES[p.species].name}</span><button class="btn ghost small" id="rn2" aria-label="Rename">✏️</button><span class="tag">Gen ${p.gen}</span></h3>
       ${pr?`<div class="meter"><div class="top"><span>Growing into ${pr.next}</span><small>${pr.have} / ${pr.need}</small></div><div class="bar" style="--col:var(--accent)">${Array.from({length:pr.need},(_,i)=>`<i class="${i<pr.have?"on":""}"></i>`).join("")}</div></div>
         <p class="hint">Great days give 2 growth, good and so-so days give 1. Rough and missed days cost hearts.</p>`:""}
       ${car?`<p><b>Career: ${car.name}.</b> ${esc(p.name)} became a ${car.name} because you ${car.why}. ${car.desc}</p>
         <div class="actions"><button class="btn" id="lay">🥚 Lay eggs</button></div>`:""}
-      <div class="stats"><div class="stat"><b>${age}</b><small>days old</small></div><div class="stat"><b>${L.stats.great}</b><small>great days</small></div><div class="stat"><b>${L.hearts}/${MAX_HEARTS}</b><small>hearts</small></div></div></div>`;
+      <div class="stats"><div class="stat"><b>${age}</b><small>days old</small></div><div class="stat"><b>${L.stats.great}</b><small>great days</small></div><div class="stat"><b>${tokenSvg(16)} ${db.tokens||0}</b><small>game tokens</small></div></div></div>`;
   }
   if(p&&!p.dead){
     const t=scoreDay(today()), g=db.goals, m=dayTotals(today());
     body+=`<div class="card"><h3><span class="grow">Today</span>${t.missed?"":`<span class="tag">${t.score} pts so far</span>`}</h3>
       ${MAC.map(k=>meter(k,m[k],g[k])).join("")}
-      <div class="actions"><button class="btn ghost small" id="goals">Edit goals</button><button class="btn small" id="feed2">+ Log food</button></div></div>`;
+      ${(()=>{ const W=(db.days[today()]||{}).workouts||[]; return W.length?`<p class="hint">💪 ${W.map(w=>`${esc(w.kind)} ${w.min} min`).join(", ")}</p>`:""; })()}
+      <div class="actions"><button class="btn ghost small" id="goals">Edit goals</button><button class="btn ghost small" id="wo2">🏃 Workout</button><button class="btn small" id="feed2">+ Log food</button></div></div>`;
   }
   if(p&&p.dead) body+=`<div class="card"><h3>Rest in peace, ${esc(p.name)}</h3><p>${esc(p.name)} lived ${plural(L.days.filter(d=>!d.paused).length,"day")} and reached ${STAGES[L.stage].name.toLowerCase()} stage. They'll be remembered in your Family album.</p>
     <div class="actions"><button class="btn" id="newEgg2">Start a new egg</button></div></div>`;
   $("#petBody").innerHTML=body;
   const on=(id,f)=>{ const e=$("#"+id); if(e) e.onclick=f; };
   on("toStyle",()=>go({tab:"style"})); on("first",()=>chooseEgg(null)); on("lay",()=>layEggs(L)); on("goals",()=>openGoals());
-  on("feed2",()=>openAddFood(today())); on("newEgg2",()=>chooseEgg(null));
+  on("feed2",()=>openAddFood(today())); on("wo2",()=>openWorkout(today())); on("rn2",renamePet); on("newEgg2",()=>chooseEgg(null));
   // events: hatching, then the daily report
   if(p&&p.justHatched){ p.justHatched=false; save(); LCD.scene={...sc,state:"egg"}; lcdPlay("hatch",2.2,()=>{ LCD.scene=petScene(syncPet()); toast(`${p.name} hatched! 🎉`); }); }
   else maybeReport(L);
+  if(freebie && !$("#dlg").open) toast("Here's your free game token for today 🪙");
 }
 function renamePet(){ const p=db.pet; const b=openDlg("Rename", `<label class="f"><span>Name</span><input id="rn" maxlength="16" value="${esc(p.name)}"></label><div class="actions"><button class="btn" id="rnOk">Save</button></div>`);
   $("#rn").focus(); $("#rnOk").onclick=()=>{ const v=$("#rn").value.trim(); if(v){ p.name=v; save(); } closeDlg(); render(); }; }
 function care(k){ const D=dayRec(today(),true); D.care=D.care||{}; D.care[k]=true; save(); }
 function doPet(){ if(LCD.mode!=="idle") return; care("pet"); lcdPlay("pet",1.4); }
 function doClean(){ if(LCD.mode!=="idle") return; const D=dayRec(today(),true); lcdPlay("clean",1,()=>{ D.cleaned=Math.min(3,Math.floor(D.entries.length/2)); save(); LCD.scene.poops=0; toast("Squeaky clean ✨"); renderGameBar(); }); }
-function doPlay(){ if(LCD.mode!=="idle") return; gameStart(w=>{ care("play"); toast(w>=3?`You won ${w} of 5! ${db.pet.name} is delighted ★`:`${w} of 5. ${db.pet.name} had fun anyway!`); if(w>=3) lcdPlay("pet",1.4); renderGameBar(); }); renderGameBar(); }
+function gameInfo(){ const el=$("#gInfo"); if(el&&LCD.game) el.textContent=GAMES[LCD.game.type].info(LCD.game); }
+function doPlay(){ if(LCD.mode!=="idle") return; openArcade(); }
+function tokenSvg(size=14){ return pixelSvg(SMALL.coin,FIXED,size); }
+function openArcade(){
+  const p=db.pet, t=db.tokens||0;
+  const b=openDlg("Play", `<div class="row2" style="margin-bottom:10px"><div><b style="font:800 22px var(--mono)">${tokenSvg(20)} ${t}</b> <span class="sub">token${t===1?"":"s"}</span></div><button class="btn soft small" id="arW" style="flex:none">🏃 Log a workout</button></div>
+    <p class="hint" style="margin-top:0">Each game costs 1 token. You get 1 free token a day, and workouts earn more: 1 per 15 minutes, double when it's hard (up to ${TOKEN_CAP_DAY} a day).</p>
+    ${Object.entries(GAMES).map(([k,G])=>`<div class="card" style="margin:10px 0;box-shadow:3px 3px 0 var(--line)"><h3><span class="grow">${G.name}</span>${db.best[k]?`<span class="tag">Best ${db.best[k]} ${G.best}</span>`:""}</h3>
+      <p class="sub" style="margin:0">${G.desc}</p><div class="actions" style="margin-top:8px"><button class="btn small" data-play="${k}" ${t<1?"disabled":""}>Play · ${tokenSvg(12)} 1</button></div></div>`).join("")}`);
+  $("#arW").onclick=()=>openWorkout(today());
+  b.querySelectorAll("[data-play]").forEach(x=>x.onclick=()=>{ if((db.tokens||0)<1) return; db.tokens--; save(); closeDlg(); const k=x.dataset.play, G=GAMES[k];
+    gameRun(k,(score,won)=>{ care("play"); if(score>(db.best[k]||0)){ db.best[k]=score; save(); }
+      toast(won?`${G.name}: ${score} ${G.best}! ${p.name} is delighted ★`:`${G.name}: ${score} ${G.best}. ${p.name} had fun anyway!`); if(won) lcdPlay("pet",1.4); renderGameBar(); });
+    renderGameBar(); });
+}
+function openWorkout(iso){
+  const b=openDlg("Log a workout", `<div class="grid2"><label class="f"><span>Activity</span><select id="wK">${WORKOUTS.map(w=>`<option>${w}</option>`).join("")}</select></label>
+      <label class="f"><span>Minutes</span><input id="wM" inputmode="numeric" value="30"></label></div>
+    <div class="seg" id="wL">${[1,2,3].map(l=>`<button data-l="${l}" class="${l===2?"on":""}">${LEVELS[l]}</button>`).join("")}</div>
+    <p class="hint" id="wT"></p><div class="err" id="wE"></div><div class="actions"><button class="btn" id="wOk">Log it</button></div>`);
+  let lvl=2; const D=db.days[iso], earned=D&&D.workouts?D.workouts.reduce((a,w)=>a+(w.tokens||0),0):0;
+  const calc=()=>{ const m=parseQty($("#wM").value)||0; const t=m>0?Math.min(Math.max(0,TOKEN_CAP_DAY-earned),workoutTokens(m,lvl)):0;
+    $("#wT").textContent=m>0?(t?`Earns ${t} token${t===1?"":"s"}${earned?` (${earned} already earned that day, max ${TOKEN_CAP_DAY})`:""}. Working out also counts as care for the day's score.`:`You've earned the ${TOKEN_CAP_DAY}-token max for that day, but it still counts as care.`):""; return {m,t}; };
+  b.querySelectorAll("#wL button").forEach(x=>x.onclick=()=>{ lvl=+x.dataset.l; b.querySelectorAll("#wL button").forEach(y=>y.classList.toggle("on",y===x)); calc(); });
+  $("#wM").oninput=calc; calc();
+  $("#wOk").onclick=()=>{ const {m,t}=calc(); if(!(m>0)) return $("#wE").textContent="Enter the minutes.";
+    const R=dayRec(iso,true); R.workouts=R.workouts||[]; R.workouts.push({id:uid(),kind:$("#wK").value,min:Math.round(m),level:lvl,tokens:t});
+    db.tokens=Math.min(TOKEN_MAX,(db.tokens||0)+t); save(); closeDlg(); toast(t?`+${t} token${t===1?"":"s"}! Nice work 💪`:"Workout logged 💪"); render(); };
+}
+function removeWorkout(iso,id){ const D=db.days[iso]; const w=D.workouts.find(x=>x.id===id); if(!w||!confirm(`Remove this ${w.kind.toLowerCase()}? Its ${w.tokens||0} token(s) are taken back.`)) return;
+  D.workouts=D.workouts.filter(x=>x!==w); db.tokens=Math.max(0,(db.tokens||0)-(w.tokens||0)); save(); render(); }
 function maybeReport(L){
   const p=db.pet; if(!p||!p.hatched) return;
   const y=yesterday(); const seen=p.seen||addDays(p.hatched,-1); if(seen>=y) return;
@@ -223,9 +264,13 @@ function renderFeed(){
       ${entries.length?`<div class="list">${entries.map(e=>`<button class="li" data-e="${e.id}"><span class="nm"><b>${e.outing?"🍽️ ":""}${esc(e.name)}</b><small>${short(e.m)}</small></span><span class="qty">${entryQty(e)}</span></button>`).join("")}</div>`
         :`<div class="empty">Nothing logged ${ui.feedDay==="yesterday"?"yesterday":"yet today"}.</div>`}
       <div class="actions"><button class="btn ghost small" id="quick">Quick add</button><button class="btn ghost small" id="paste">📋 Paste</button><button class="btn small" id="addF">+ Add food</button></div></div>
+    <div class="card"><h3><span class="grow">Workouts</span>${tokenSvg(14)}<span class="sub">${db.tokens||0}</span></h3>
+      ${(D&&D.workouts&&D.workouts.length)?`<div class="list">${D.workouts.map(w=>`<button class="li" data-w="${w.id}"><span class="nm"><b>${esc(w.kind)}</b><small>${w.min} min · ${LEVELS[w.level]}</small></span><span class="qty">+${w.tokens||0} 🪙</span></button>`).join("")}</div>`:`<div class="empty">No workout logged. Workouts earn tokens for minigames.</div>`}
+      <div class="actions"><button class="btn small" id="addW">🏃 Log a workout</button></div></div>
     ${ui.feedDay==="yesterday"?`<p class="hint center">You can fill in yesterday until midnight tonight. Older days are locked in.</p>`:""}`;
   main.querySelectorAll("#daySeg button").forEach(b=>b.onclick=()=>{ ui.feedDay=b.dataset.d; renderFeed(); });
   main.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>editEntry(iso, entries.find(e=>e.id===b.dataset.e)));
+  main.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>removeWorkout(iso,b.dataset.w)); $("#addW").onclick=()=>openWorkout(iso);
   $("#addF").onclick=()=>openAddFood(iso); $("#quick").onclick=()=>quickAdd(iso); $("#paste").onclick=()=>openPaste({logTo:iso});
 }
 function logEntry(iso, e){
@@ -498,7 +543,8 @@ function renderSettings(){
     <div class="card"><h3>Backup</h3><p class="sub" style="margin:0 0 8px">Everything lives on this device. Removing the app from your home screen deletes it, so save a backup now and then.</p>
       <div class="actions" style="justify-content:flex-start"><button class="btn small" id="bk">Back up now</button><button class="btn ghost small" id="rs">Restore</button></div></div>
     <div class="card"><h3>How it works</h3><div class="sub">
-      <p>Each day is scored out of 100 when it ends: calories within 10% of your goal (40), protein at least 90% of goal (25), carbs and fat within 20% (15 each), and petting or playing (5). A messy screen costs 5.</p>
+      <p>Each day is scored out of 100 when it ends: calories within 10% of your goal (40), protein at least 90% of goal (25), carbs and fat within 20% (15 each), and care (5): petting, playing or logging a workout. A messy screen costs 5.</p>
+      <p>Tokens: you get 1 free game token a day, and workouts earn 1 per 15 minutes (double when hard, up to 6 a day). Each minigame costs 1 token.</p>
       <p><b>Great</b> (75+): +1 heart, +2 growth. <b>Good</b> (50+): +1 growth. <b>So-so</b> (25+): −1 heart, +1 growth. <b>Rough</b>: −1 heart. <b>Nothing logged</b>: −2 hearts. At 0 hearts your creature dies, but you get until the end of the next day to fill in what you forgot.</p>
       <p>Babies become juniors at ${STAGES.junior.at} growth and adults at ${STAGES.adult.at}. Adults get a career from your eating habits and can lay eggs for the next generation.</p></div></div>`;
   const setS=patch=>{ Object.assign(db.style,patch); save(); applyStyle(); renderSettings(); };
