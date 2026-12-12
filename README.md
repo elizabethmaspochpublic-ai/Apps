@@ -7,6 +7,13 @@ Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen
 
 Editing: change `macro-kitchen/source/src/app.html`, then run `python3 macro-kitchen/source/build.py` to rebuild `macro-kitchen/index.html` (the label reader, tesseract.js, Apache-2.0, is embedded so scanning works offline).
 
+## Nutrigotchi (`nutrigotchi/`)
+A Tamagotchi-style take on macro tracking. Log ingredients, recipes, outings and quick adds against daily goals, and a pixel creature (eight original species) grows, gets sick or dies based on each day's score. Adults pick a career from your eating habits and lay three eggs: choose one for the next generation and set new goals. Choose a color scheme and shell pattern in Settings. It can import ingredients, recipes and outings from a Macro Kitchen backup without changing Macro Kitchen. Works offline once installed.
+
+Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen**.
+
+Editing: change the files in `nutrigotchi/source/src/`, then run `python3 nutrigotchi/source/build.py` to rebuild `nutrigotchi/index.html`. The build also writes `nutrigotchi/sw.js` with a cache name taken from a hash of the page, so every release reaches installed phones. `make_icons.py` redraws the icons.
+
 ## Game Night (`game-night/`)
 Twenty-six board, card, dice and puzzle games on one device: play solo, pass the phone around the table, or play against the computer. Four looks to choose from in Settings, a rules button in every game, and search by common names. Works offline once installed.
 
