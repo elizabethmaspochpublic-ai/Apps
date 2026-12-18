@@ -1022,7 +1022,7 @@ const main=$("#main");
 const fmt=(n,d=0)=>(Math.round((+n||0)*10**d)/10**d).toLocaleString(undefined,{maximumFractionDigits:d});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const short=m=>`${fmt(m.kcal)} kcal · P ${fmt(m.protein)} · C ${fmt(m.carbs)} · F ${fmt(m.fat)}`;
-const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const plural=(n,w,pl)=>`${n} ${n===1?w:(pl||w+"s")}`;
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000); }
 function openDlg(title, html){ $("#dlgTitle").innerHTML=`<span>${esc(title)}</span>`; const b=$("#dlgBody"); b.innerHTML=html; b.scrollTop=0; const d=$("#dlg"); if(!d.open) d.showModal(); return b; }
 const closeDlg=()=>$("#dlg").close();
@@ -1133,7 +1133,8 @@ function renderPet(){
   let body="";
   if(!p){ body=`<div class="card"><h3>Welcome!</h3><p>Nutrigotchi turns your daily food log into a little pixel creature's life. Eat close to your goals and it grows. Skip logging or eat way off target and it gets sick, and it can even die.</p>
       <p>Raise it to adulthood and it picks a career based on how you ate. Then it can lay eggs: pick one of three to start the next generation and set new goals.</p>
-      <div class="actions"><button class="btn ghost" id="toStyle">Pick colors &amp; pattern</button><button class="btn" id="first">Choose your first egg</button></div></div>`; }
+      <div class="actions"><button class="btn ghost" id="toStyle">Pick colors &amp; pattern</button><button class="btn" id="first">Choose your first egg</button></div></div>
+    <div class="card"><h3>Coming from Macro Kitchen?</h3><p class="sub" style="margin:0">Bring over your ingredients, recipes, outings and goals from a Macro Kitchen backup file.</p><div class="actions"><button class="btn soft" id="imp0">Import from Macro Kitchen</button></div></div>`; }
   else if(p.hatched&&!p.dead){
     const pr=progressTo(L), car=p.career&&CAREERS[p.career];
     body+=`<div class="card"><h3><span class="grow">${esc(p.name)} the ${SPECIES[p.species].name}</span><button class="btn ghost small" id="rn2" aria-label="Rename">✏️</button><span class="tag">Gen ${p.gen}</span></h3>
@@ -1154,7 +1155,7 @@ function renderPet(){
     <div class="actions"><button class="btn" id="newEgg2">Start a new egg</button></div></div>`;
   $("#petBody").innerHTML=body;
   const on=(id,f)=>{ const e=$("#"+id); if(e) e.onclick=f; };
-  on("toStyle",()=>go({tab:"style"})); on("first",()=>chooseEgg(null)); on("lay",()=>layEggs(L)); on("goals",()=>openGoals());
+  on("toStyle",()=>go({tab:"style"})); on("imp0",importMK); on("first",()=>chooseEgg(null)); on("lay",()=>layEggs(L)); on("goals",()=>openGoals());
   on("feed2",()=>openAddFood(today())); on("wo2",()=>openWorkout(today())); on("rn2",renamePet); on("newEgg2",()=>chooseEgg(null));
   // events: hatching, then the daily report
   if(p&&p.justHatched){ p.justHatched=false; save(); LCD.scene={...sc,state:"egg"}; lcdPlay("hatch",2.2,()=>{ LCD.scene=petScene(syncPet()); toast(`${p.name} hatched! 🎉`); }); }
@@ -1554,10 +1555,10 @@ function renderSettings(){
     <div class="card"><h3>Daily goals</h3>${macroBlock(db.goals)}<div class="actions"><button class="btn small" id="sGoals">Edit goals</button></div></div>
     <div class="card"><h3>Daycare</h3><p class="sub" style="margin:0">Going away or taking a break? Daycare pauses the game: paused days don't count, so your creature can't get sick or grow while you're gone.</p>
       <label class="toggle" style="margin-top:12px"><input type="checkbox" id="dc" ${pausedNow()?"checked":""}> ${db.pet?esc(db.pet.name)+" is at daycare":"Daycare"}</label></div>
-    <div class="card"><h3>Import</h3><p class="sub" style="margin:0 0 8px">Bring in the ingredients, recipes and outings from Macro Kitchen. Your Macro Kitchen data is only read, never changed.</p>
+    <div class="card"><h3>Import</h3><p class="sub" style="margin:0 0 8px">Transfer your ingredients, recipes, outings and daily goals from a Macro Kitchen backup file (macros-backup-….json). Macro Kitchen itself isn't changed.</p>
       <div class="actions" style="justify-content:flex-start"><button class="btn small" id="sImp">Import from Macro Kitchen</button><button class="btn ghost small" id="sPaste">📋 Paste a list</button></div></div>
     <div class="card"><h3>Backup</h3><p class="sub" style="margin:0 0 8px">Everything lives on this device. Removing the app from your home screen deletes it, so save a backup now and then.</p>
-      <div class="actions" style="justify-content:flex-start"><button class="btn small" id="bk">Back up now</button><button class="btn ghost small" id="rs">Restore</button></div></div>
+      <div class="actions" style="justify-content:flex-start"><button class="btn small" id="bk">Back up now</button><button class="btn ghost small" id="rs">Restore</button></div><p class="hint">Restore takes a Nutrigotchi backup. A Macro Kitchen backup picked here is imported instead.</p></div>
     <div class="card"><h3>How it works</h3><div class="sub">
       <p>Each day is scored out of 100 when it ends: calories within 10% of your goal (40), protein at least 90% of goal (25), carbs and fat within 20% (15 each), and care (5): petting, playing or logging a workout. A messy screen costs 5.</p>
       <p>Tokens: you get 1 free game token a day, and workouts earn 1 per 15 minutes (double when hard, up to 6 a day). Each minigame costs 1 token.</p>
@@ -1577,24 +1578,48 @@ function renderSettings(){
 function filePicker(){ return new Promise(res=>{ let i=document.getElementById("hiddenPicker"); if(i) i.remove();
   i=document.createElement("input"); i.type="file"; i.id="hiddenPicker"; i.style.cssText="position:fixed;left:-1000px;top:0;opacity:0;width:1px;height:1px";
   document.body.appendChild(i); i.onchange=()=>res(i.files[0]); i.click(); }); }
-const readJsonFile=async f=>{ const t=(await f.text()).replace(/^﻿/,"").trim(); return JSON.parse(t.slice(t.indexOf("{"))); };
+const readFileText=f=>f.text?f.text():new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsText(f); });
+const readJsonFile=async f=>{ const t=(await readFileText(f)).replace(/^﻿/,"").trim(); return JSON.parse(t.slice(t.indexOf("{"))); };
 function mergeMK(d){
   let ni=0, nr=0; const ids=new Set([...db.ingredients,...db.recipes].map(x=>x.id));
   for(const x of d.ingredients||[]){ if(ids.has(x.id)||!x.per) continue; db.ingredients.push({id:x.id,name:x.name,brand:x.brand,per:x.per,serving:x.serving||{qty:"100",unit:"g",grams:100},gPerMl:x.gPerMl||undefined,gPerPiece:x.gPerPiece||undefined,fav:x.fav}); ni++; }
   for(const r of d.recipes||[]){ if(ids.has(r.id)) continue; db.recipes.push({id:r.id,name:r.name,servings:r.servings,finalWeight:r.finalWeight,items:(r.items||[]).map(it=>({kind:it.kind,id:it.id,qty:it.qty,unit:it.unit})),outing:r.outing,place:r.place,fav:r.fav}); nr++; }
   save(); return {ni,nr};
 }
+const isMK=d=>d&&Array.isArray(d.ingredients)&&Array.isArray(d.recipes)&&d.app!=="nutrigotchi";
 function importMK(){
   let local=null; try{ local=JSON.parse(localStorage.getItem("macro-kitchen-v1")||"null"); }catch(e){}
-  const hasLocal=local&&Array.isArray(local.ingredients)&&(local.ingredients.length||local.recipes.length);
-  const b=openDlg("Import from Macro Kitchen", `<p>Pick a Macro Kitchen backup file (named like <b>macros-backup-2026-12-01.json</b>). In Macro Kitchen, go to Settings and tap <b>Back up now</b> to make one.</p>
+  const hasLocal=isMK(local)&&(local.ingredients.length||local.recipes.length);
+  const b=openDlg("Import from Macro Kitchen", `<p>Pick your Macro Kitchen backup file. It's named like <b>macros-backup-2026-12-01.json</b>.</p>
+    <p class="sub">No backup yet? Open Macro Kitchen, go to <b>Settings</b>, tap <b>Back up now</b> and choose <b>Save to Files</b>. Then come back here.</p>
     ${hasLocal?`<p>Macro Kitchen data was also found in this browser: ${plural(local.ingredients.length,"ingredient")} and ${plural(local.recipes.length,"recipe")}.</p>`:""}
-    <p class="hint">Only ingredients, recipes and outings are copied. Items you already have are skipped. Macro Kitchen itself isn't changed.</p><div id="imMsg"></div>
-    <div class="actions">${hasLocal?`<button class="btn ghost" id="imLocal">Copy from this browser</button>`:""}<button class="btn" id="imFile">Choose backup file</button></div>`);
-  const done=({ni,nr})=>{ $("#imMsg").innerHTML=`<p>✅ Added ${plural(ni,"ingredient")} and ${nr} recipe${nr===1?"":"s"} and outing${nr===1?"":"s"}.${ni+nr?"":" You already had everything."}</p>`; render(); };
-  if(hasLocal) $("#imLocal").onclick=()=>done(mergeMK(local));
-  $("#imFile").onclick=async()=>{ const f=await filePicker(); if(!f) return; try{ const d=await readJsonFile(f);
-    if(!Array.isArray(d.ingredients)) throw new Error("not a backup"); done(mergeMK(d)); }catch(e){ $("#imMsg").innerHTML=`<p class="err">That file isn't a Macro Kitchen backup.</p>`; } };
+    <div id="imMsg"></div>
+    <div class="actions">${hasLocal?`<button class="btn ghost" id="imLocal">Use this browser's data</button>`:""}<button class="btn" id="imFile">Choose backup file</button></div>`);
+  if(hasLocal) $("#imLocal").onclick=()=>reviewMK(local);
+  $("#imFile").onclick=async()=>{ const f=await filePicker(); if(!f) return; $("#imMsg").innerHTML=`<p class="sub">Reading ${esc(f.name)}…</p>`;
+    let d; try{ d=await readJsonFile(f); }catch(e){ return $("#imMsg").innerHTML=`<p class="err">Couldn't read <b>${esc(f.name)}</b>. Pick the file named like macros-backup-….json.</p>`; }
+    if(d&&d.app==="nutrigotchi") return $("#imMsg").innerHTML=`<p class="err">That's a Nutrigotchi backup. Use <b>Restore</b> in Settings for it.</p>`;
+    if(!isMK(d)) return $("#imMsg").innerHTML=`<p class="err"><b>${esc(f.name)}</b> isn't a Macro Kitchen backup.</p>`;
+    reviewMK(d); };
+}
+// Shows what's in a Macro Kitchen backup, then copies it in. Macro Kitchen's own data is never touched.
+function reviewMK(d){
+  const ids=new Set([...db.ingredients,...db.recipes].map(x=>x.id));
+  const ni=d.ingredients.filter(x=>x.per&&!ids.has(x.id)).length, rr=d.recipes.filter(r=>!ids.has(r.id)), nr=rr.filter(r=>!r.outing).length, no=rr.filter(r=>r.outing).length;
+  const g=d.plan&&d.plan.goals, hasG=g&&+g.kcal>0;
+  const total=d.ingredients.length+d.recipes.length;
+  if(!total) return openDlg("Import from Macro Kitchen", `<p>That backup is empty: it has no ingredients or recipes${d.exported?` (saved ${esc(new Date(d.exported).toLocaleString())})`:""}. It may have come from Macro Kitchen opened in the browser instead of the home-screen app.</p><div class="actions"><button class="btn" id="imX">OK</button></div>`), $("#imX").onclick=closeDlg;
+  const b=openDlg("Import from Macro Kitchen", `<p>This backup${d.exported?` from ${esc(new Date(d.exported).toLocaleDateString())}`:""} has:</p>
+    <div class="stats"><div class="stat"><b>${d.ingredients.length}</b><small>ingredients</small></div><div class="stat"><b>${d.recipes.filter(r=>!r.outing).length}</b><small>recipes</small></div><div class="stat"><b>${d.recipes.filter(r=>r.outing).length}</b><small>outings</small></div></div>
+    <p>${ni+nr+no?`<b>${plural(ni,"new ingredient")}, ${plural(nr,"new recipe")} and ${plural(no,"new outing")}</b> will be added to your pantry.`:"You already have everything in it."}${ni+nr+no<total?" Items you already have are skipped.":""}</p>
+    ${hasG?`<label class="toggle"><input type="checkbox" id="imG" checked> Also use its daily goals: ${fmt(g.kcal)} kcal · P ${fmt(g.protein)} · C ${fmt(g.carbs)} · F ${fmt(g.fat)}</label>`:""}
+    <p class="hint">Macro Kitchen itself isn't changed.</p>
+    <div class="actions"><button class="btn ghost" id="imNo">Cancel</button><button class="btn" id="imGo">Import</button></div>`);
+  $("#imNo").onclick=closeDlg;
+  $("#imGo").onclick=()=>{ const r=mergeMK(d); let gm="";
+    if(hasG&&$("#imG").checked){ db.goals={kcal:+g.kcal||0,protein:+g.protein||0,carbs:+g.carbs||0,fat:+g.fat||0}; const D=db.days[today()]; if(D) D.goals={...db.goals}; save(); gm=" Your daily goals now match Macro Kitchen."; }
+    b.innerHTML=`<p>✅ Added ${plural(r.ni,"ingredient")} and ${plural(r.nr,"recipe and outing","recipes and outings")} to your pantry.${gm}</p><p class="sub">Log them from the Feed tab or the Feed button on your creature.</p><div class="actions"><button class="btn" id="imD">Done</button></div>`;
+    $("#imD").onclick=()=>{ closeDlg(); render(); }; };
 }
 async function doBackup(){
   const txt=JSON.stringify({app:"nutrigotchi",exported:new Date().toISOString(),...db}); const name=`nutrigotchi-backup-${today()}.json`;
@@ -1606,7 +1631,8 @@ async function doBackup(){
 async function doRestore(){
   const f=await filePicker(); if(!f) return; let d;
   try{ d=await readJsonFile(f); }catch(e){ return toast("Couldn't read that file"); }
-  if(d.app!=="nutrigotchi") return toast(Array.isArray(d.ingredients)?"That's a Macro Kitchen backup. Use Import instead":"That isn't a Nutrigotchi backup");
+  if(isMK(d)) return reviewMK(d);
+  if(d.app!=="nutrigotchi") return toast("That isn't a Nutrigotchi or Macro Kitchen backup");
   if(!confirm(`Replace everything on this device with the backup from ${new Date(d.exported).toLocaleString()}? A copy of the current data is kept in case you change your mind.`)) return;
   try{ localStorage.setItem(KEY+"-undo", JSON.stringify(db)); }catch(e){}
   delete d.app; delete d.exported; db=migrate(d); save(); applyStyle(); toast("Restored"); go({tab:"pet"});
