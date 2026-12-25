@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Game Night"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Game Night</title>
-<meta name="claude:search" content="A pass-and-play game collection for one phone: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game and more, with switchable looks. A game night arcade or parlor games app.">
+<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game and more, with switchable looks. A game night arcade or parlor games app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f6f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -326,6 +326,226 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
 [data-skin="walnut"] .box .box-help{background:transparent;border:1px solid #c9a45c;color:#f0d58f}
 [data-skin="sketch"] .box .box-help{border:2px solid #24304a;background:#fff6c2;border-radius:var(--wob1)}
 </style>
+<style>
+/* ===== Tablets (iPad). Boards, cards and buttons grow to fill the bigger screen; phones and narrow Split View keep the base layout.
+   The size test here must match isTablet() in core.js. Rules start with :root so they win over each game's own styles. ===== */
+:root{--vh:100vh}
+@supports (height:100dvh){:root{--vh:100dvh}}
+@media (hover:none){:root .c4 .col:hover{background:none}}
+@media (min-width:700px) and (min-height:560px){
+  :root{--gut-l:max(24px,env(safe-area-inset-left,0px));--gut-r:max(24px,env(safe-area-inset-right,0px))}
+  :root body{font-size:17px}
+  /* home and sheets */
+  :root .home-inner{max-width:1200px;gap:22px}
+  :root .shelf{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+  :root .chip{font-size:16px;padding:10px 18px}
+  :root:not([data-skin]) .box .name{font-size:20px}
+  :root .box .meta{font-size:14.5px}
+  :root .box .box-help{width:42px;height:42px}
+  :root .box .box-fav{width:46px;height:46px}
+  :root .foot{font-size:15px}
+  :root .sheet{max-width:580px;padding:28px;gap:18px}
+  :root .sheet h3{font-size:26px}
+  :root .field label{font-size:14px}
+  :root .seg button,:root .input,:root .who-btn{min-height:48px}
+  :root .toast{font-size:17px;padding:14px 22px}
+  :root .pass-card{max-width:460px}
+  /* play view */
+  :root:not([data-skin]) .bar h2{font-size:22px}
+  :root .iconbtn{height:44px;min-width:44px}
+  :root .iconbtn,:root .rules-btn span{font-size:16px}
+  :root .status{font-size:18px}
+  :root .status .sub{font-size:16px}
+  :root .btn{font-size:16.5px;min-height:48px}
+  :root .stage{padding-bottom:16px;justify-content:safe center}
+  :root .stage .row{font-size:16px!important}
+  /* board games: as big as the screen allows, controls underneath */
+  :root .sd{width:min(100%,780px,calc(var(--vh) - 310px))}
+  :root .sd button{font-size:clamp(24px,calc(min(100vw,var(--vh) - 310px) / 9 * .5),42px)}
+  :root .sd .nt{font-size:clamp(11px,calc(min(100vw,var(--vh) - 310px) / 9 * .2),17px)}
+  :root .sd-pad{width:min(100%,780px,calc(var(--vh) - 310px));gap:8px}
+  :root .sd-pad button{min-height:62px;font-size:28px}
+  :root .sd-pad button small{font-size:12px}
+  :root .ch-wrap{width:min(100%,800px,calc(var(--vh) - 270px))}
+  :root .ch button{font-size:calc(min(100vw - 48px,800px,var(--vh) - 270px) / 8 * .78)}
+  :root .ch .co{font-size:13px}
+  :root .ch-caps{font-size:24px;min-height:26px}
+  :root .ck{width:min(100%,820px,calc(var(--vh) - 220px))}
+  :root .ck-info{font-size:17px}
+  :root .sh{width:min(100%,860px,calc((var(--vh) - 230px) * .89))}
+  :root .mc,:root .mc-side{width:min(100%,1080px)}
+  :root .mc{padding:16px;gap:10px}
+  :root .mc-side{font-size:18px}
+  :root .mc .n{font-size:16px;min-width:25px;line-height:25px}
+  :root .mc .store .n{font-size:20px;line-height:30px}
+  :root .c4{width:min(100%,860px,calc((var(--vh) - 170px) * 7 / 6));gap:7px;padding:12px}
+  :root .c4 .col{gap:7px}
+  :root .ttt{width:min(92vw,700px,calc(var(--vh) - 180px));height:min(92vw,700px,calc(var(--vh) - 180px));gap:12px}
+  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .go,:root .pa,:root .wt{width:100%}
+  :root .tb-board{width:min(100%,780px,calc(var(--vh) - 460px))}
+  :root .tb-tray{flex-wrap:wrap;justify-content:center;max-width:780px;overflow:visible}
+  :root .tb-score,:root .hr-info,:root .fi-sc,:root .go-info,:root .db-sc,:root .wt-sc{font-size:16px}
+  :root .db-board{width:min(100%,800px,calc(var(--vh) - 215px))}
+  :root .hr-board{width:min(100%,800px,calc(var(--vh) - 290px))}
+  :root .fi-board{width:min(100%,800px,calc(var(--vh) - 290px))}
+  :root .nl-board{width:min(100%,800px,calc(var(--vh) - 220px))}
+  :root .go-board{width:min(100%,860px,calc(var(--vh) - 285px))}
+  :root .pa-board{width:min(100%,800px,calc(var(--vh) - 355px))}
+  :root .pa-die{width:60px;height:60px;padding:7px}
+  :root .wt-board{width:min(100%,800px,calc(var(--vh) - 350px))}
+  :root .wt-board.zoom{width:1120px}
+  :root .wt-scroll{justify-content:safe center}
+  :root .wt-board button{font-size:clamp(9px,1.25vw,13px)}
+  :root .wt-board .wt-tile{font-size:clamp(18px,2.9vw,28px)!important}
+  :root .wt-tile sub{font-size:10px}
+  :root .wt-rack{gap:7px}
+  :root .wt-rack button{width:56px;height:60px;font-size:30px}
+  :root .wt-rack button sub{font-size:13px}
+  :root .wt-ctl .btn,:root .tr-ctl .btn{font-size:16px;min-height:48px;padding:10px 16px}
+  :root .wt-msg,:root .tr-msg{font-size:16px}
+  /* word games */
+  :root .hm-wrap{width:min(100%,760px)}
+  :root .hm-draw{width:min(340px,calc(var(--vh) * .28))}
+  :root .hm-word{font-size:clamp(34px,5.2vw,46px)}
+  :root .hm-keys{gap:9px}
+  :root .hm-keys button{min-height:58px;font-size:21px}
+  :root .mw-wrap{width:min(100%,680px)}
+  :root .mw-grid{width:min(100%,460px,calc((var(--vh) - 420px) * .833));gap:7px}
+  :root .mw-row{gap:7px}
+  :root .mw-t{font-size:clamp(26px,calc((var(--vh) - 420px) * .09),44px)}
+  :root .mw-keys button{max-width:62px;height:60px;font-size:20px}
+  :root .mw-keys button.wide{max-width:98px;font-size:15px}
+  :root .mw-key{font-size:15px}
+  /* dice */
+  :root .fd{width:min(100%,780px);gap:16px}
+  :root .fd-die{width:84px;padding:12px}
+  :root .fd-tbl{font-size:17px}
+  :root .fd-tbl th,:root .fd-tbl td{height:min(46px,calc((var(--vh) - 340px) / 17))}
+  :root .fd-tbl thead th{font-size:16px}
+  :root .fd-tbl tr.grand td{font-size:20px}
+  /* cards and tiles */
+  :root .gf,:root .om,:root .cc,:root .tp,:root .pk,:root .dm,:root .hz{width:min(100%,940px);gap:18px}
+  :root .pc-hand{--cw:72px;gap:8px;padding:18px 14px 20px}
+  :root .pc-felt{padding:20px;gap:14px}
+  :root .pc-seat{min-width:112px;font-size:15.5px;padding:9px 12px}
+  :root .pc-seat b{font-size:18px}
+  :root .pc-log{font-size:17px}
+  :root .gf .pc-fan{--cw:62px!important}
+  :root .om .pc-hand{--cw:72px}
+  :root .om-from{--cw:68px;gap:7px}
+  :root .cc .pc-hand{--cw:74px}
+  :root .cc-mid .cc-card{--cw:104px}
+  :root .cc-dot{width:36px;height:36px}
+  :root .cc-dir{font-size:38px}
+  :root .tp .pc-hand{--cw:58px}
+  :root .tp-mid .tp-card{--cw:84px}
+  :root .tp-grp .tp-card,:root .tp-slot .tp-card{--cw:42px}
+  :root .tp-grp .lbl,:root .tp-slot .lbl{font-size:15px}
+  :root .tp-add{height:56px;font-size:15px;padding:0 14px}
+  :root .tp-slot{min-height:68px}
+  :root .tp-slot .btn{min-height:44px;font-size:15px}
+  :root .pk .pc-felt{padding:26px 20px}
+  :root .pk-board{--cw:80px;gap:9px;min-height:114px}
+  :root .pk-pot{font-size:24px}
+  :root .pk-hole{--cw:92px;gap:9px}
+  :root .pk-me{gap:22px;padding:18px}
+  :root .pk-raise .btn{min-height:46px;font-size:15.5px;padding:8px 14px}
+  :root .pk-show .r{font-size:16px}
+  :root .pk-show .r .pc-fan{--cw:50px!important}
+  :root .dm-end{font-size:16px;min-width:68px}
+  :root .hz-dl{font-size:20px}
+  :root .hz-dl small,:root .hz-fine,:root .hz-chips,:root .hz-note{font-size:15px}
+  :root .hz-who{font-size:16.5px}
+  :root .hz .pc-felt .hz-cards{--cw:76px!important}
+  :root .hz-hand{--cw:50px}
+  :root .hz-seats .pc-fan{--cw:44px!important}
+  :root .hz-seat{padding:12px 8px}
+  :root .hz-amt{font-size:38px}
+  :root .hz-chip{width:66px;height:66px;font-size:17px}
+  :root .hz-bet{gap:12px;padding:16px}
+  :root .pg-zone .hz-cards{--cw:76px;gap:8px}
+  :root .pg-zone .lbl,:root .pg-warn{font-size:16px}
+  :root .tr{width:min(100%,1160px);gap:12px}
+  :root .tl{width:44px;height:60px;font-size:27px;border-radius:8px}
+  :root .tl.jk{font-size:25px}
+  :root .tl small{height:4px;margin:0 10px;bottom:4px}
+  :root .tr-add{height:60px;font-size:15px;padding:0 14px}
+  :root .tr-rack{gap:7px;padding:14px 12px 18px;min-height:92px}
+  :root .tr-counts{font-size:16px}
+  :root .fb{gap:18px}
+  :root .fb-side{width:104px;gap:12px}
+  :root .fb-box .tag{font-size:12.5px}
+  :root .fb-box b{font-size:24px}
+  :root .fb-pad{width:min(100%,640px);gap:10px}
+  :root .fb-pad button{min-height:68px}
+  :root .fb-pad button svg{width:32px;height:32px}
+}
+/* Short tablets on their side: keep card tables on one screen */
+@media (min-width:700px) and (min-height:560px) and (max-height:800px){
+  :root .gf,:root .om,:root .cc,:root .tp,:root .pk,:root .dm,:root .hz{gap:12px}
+  :root .hz .pc-felt .hz-cards{--cw:62px!important}
+  :root .hz-chip{width:56px;height:56px}
+  :root .hz-bet{padding:8px;gap:5px}
+  :root .hz-seat{padding:6px}
+  :root .hz .pc-felt{padding:12px;gap:8px}
+  :root .hz-amt{font-size:32px}
+  :root .pg-zone .hz-cards{--cw:60px}
+  :root .pk .pc-felt{padding:12px;gap:8px}
+  :root .pk-me{padding:12px}
+  :root .pk{gap:9px!important}
+  :root .pk-board{--cw:68px;min-height:98px}
+  :root .pk-hole{--cw:78px}
+  :root .hm-wrap{gap:10px}
+  :root .hm-draw{width:calc(var(--vh) * .25)}
+  :root .hm-keys{gap:7px}
+  :root .hm-keys button{min-height:54px}
+  :root .mw-keys button{height:52px}
+  :root .mw-grid{width:min(100%,460px,calc((var(--vh) - 385px) * .833))}
+}
+/* iPad on its side: board fills the height, controls sit beside it */
+@media (min-width:1000px) and (min-height:560px) and (min-aspect-ratio:11/10){
+  :root{--side:300px;--bd:min(calc(var(--vh) - 156px),calc(100vw - var(--side) - 90px))}
+  :root .stage-sudoku,:root .stage-chess,:root .stage-checkers,:root .stage-star,
+  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .go,:root .pa,:root .wt{
+    display:grid;grid-template-columns:auto var(--side);grid-template-rows:auto auto auto auto 1fr;gap:18px 32px;justify-content:center;align-content:center;align-items:start}
+  :root .stage-sudoku>*,:root .stage-chess>*,:root .stage-checkers>*,:root .stage-star>*,
+  :root .tb>*,:root .db>*,:root .hr>*,:root .fi>*,:root .nl>*,:root .go>*,:root .pa>*,:root .wt>*{grid-column:2;min-width:0}
+  :root .sd,:root .ch-wrap,:root .ck,:root .sh,:root .tb-board,:root .db-board,:root .hr-board,:root .fi-board,:root .nl-board,:root .go-board,:root .pa-board,:root .wt-scroll{
+    grid-column:1;grid-row:1 / span 5;width:var(--bd)}
+  :root .ch-wrap{width:calc(var(--bd) - 76px)}
+  :root .ch button{font-size:calc((var(--bd) - 76px) / 8 * .78)}
+  :root .sh{width:calc(var(--bd) * .89)}
+  :root .sd button{font-size:calc(var(--bd) / 9 * .5)}
+  :root .sd .nt{font-size:calc(var(--bd) / 9 * .2)}
+  :root .sd-pad{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  :root .sd-pad button{min-height:min(88px,calc(var(--vh) * .11));font-size:32px}
+  :root .tb,:root .wt{--side:400px}
+  :root .tb,:root .wt{--bd:min(calc(var(--vh) - 156px),calc(100vw - var(--side) - 90px))}
+  :root .tb-tray{max-height:calc(var(--vh) - 330px);overflow-y:auto}
+  :root .wt-scroll{max-height:var(--bd);align-items:flex-start}
+  :root .wt-board{width:var(--bd)}
+  :root .wt-rack{gap:5px;padding:10px 8px 14px;flex-wrap:nowrap}
+  :root .wt-rack button{width:auto;flex:1 1 0;max-width:56px;min-width:0}
+  :root .tp-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* falling blocks: buttons at the right, near your thumb */
+  :root .stage-blocks{display:grid;grid-template-columns:auto 260px;gap:32px;justify-content:center;align-content:center;align-items:end}
+  :root .fb-pad{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  :root .fb-pad button{min-height:92px}
+  /* turn, hold / left, right / down, drop */
+  :root .fb-pad button:nth-child(2){order:1}
+  :root .fb-pad button:nth-child(6){order:2}
+  :root .fb-pad button:nth-child(1){order:3}
+  :root .fb-pad button:nth-child(5){order:4}
+  :root .fb-pad button:nth-child(3){order:5}
+  :root .fb-pad button:nth-child(4){order:6}
+  /* five dice: dice on the left, score sheet on the right */
+  :root .fd{width:100%;display:grid;grid-template-columns:auto minmax(0,640px);grid-template-rows:auto 1fr;gap:28px 40px;justify-content:center;align-items:start;justify-items:center}
+  :root .fd-tbl-wrap{grid-column:2;grid-row:1 / span 2}
+  :root .fd-tbl th,:root .fd-tbl td{height:min(46px,calc((var(--vh) - 160px) / 17))}
+  :root .fd-die{width:72px;padding:10px}
+  :root .fd-dice{gap:12px;padding-top:20px}
+}
+</style>
 </head><body>
 <div id="app">
   <section id="home" class="view home">
@@ -390,6 +610,8 @@ function sv(tag, attrs, ...kids) {
   return e;
 }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// iPad-sized screen. Must match the size test in tablet.html.
+const isTablet = () => matchMedia('(min-width:700px) and (min-height:560px)').matches;
 const rint = n => Math.random() * n | 0;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('gamenight:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -784,7 +1006,7 @@ game({
     let val = puzzle.slice(), notes = Array.from({ length: 81 }, () => new Set());
     let sel = given.indexOf(false), noteMode = false, done = false, t0 = Date.now(), mistakes = 0, hints = 0;
     root.append(h('style', {}, `
-      .sd{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,480px,calc(100vh - 330px));min-width:280px;aspect-ratio:1;border:2.5px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--ink);gap:1px}
+      .sd{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));width:min(100%,480px,calc(100vh - 330px));min-width:280px;aspect-ratio:1;border:2.5px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--ink);gap:1px}
       .sd button{border:0;padding:0;background:var(--cell);display:grid;place-items:center;font-family:var(--font-display);font-weight:600;font-size:clamp(16px,5.2vw,26px);color:var(--felt);position:relative;min-width:0;min-height:0}
       .sd button.g{color:var(--ink);font-weight:800}
       .sd button.peer{background:var(--cell-hi)}
@@ -867,19 +1089,21 @@ game({
   rules: '<p>Clear every square that does not hide a mine. Your first tap is always safe.</p><ul><li>A number tells how many mines touch that square, including diagonals.</li><li>Tap the round <b>Dig/Flag</b> switch at the bottom-right (it follows you when you zoom in), long-press, or right-click to mark a mine.</li><li>Tap a number whose mines are all flagged to clear its other neighbours at once.</li></ul>',
   start(root, api) {
     const L = { easy: [9, 9, 10], medium: [16, 16, 40], hard: [16, 30, 99] }[api.opts.level] || [9, 9, 10];
-    const [W, H, M] = L, T = W * H;
+    // on a tablet held sideways, the big board is laid out wide so it all fits on screen
+    const tablet = isTablet(), wide = tablet && L[1] > L[0] && innerWidth > innerHeight;
+    const [W, H, M] = wide ? [L[1], L[0], L[2]] : L, T = W * H;
     let mine = new Uint8Array(T), open = new Uint8Array(T), flag = new Uint8Array(T), count = new Uint8Array(T);
     let started = false, done = false, flagMode = false, opened = 0, t0 = 0, boomAt = -1;
     const nb = i => { const x = i % W, y = i / W | 0, out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H) out.push(ny * W + nx); } return out; };
     root.append(h('style', {}, `
-      .ms{display:grid;grid-template-columns:repeat(${W},minmax(0,1fr));gap:2px;width:${api.opts.level === 'hard' ? 'min(96vw,560px)' : 'min(96vw,' + (W * 40) + 'px,calc((100vh - 230px) * ' + (W / H) + '))'};min-width:${W * 20}px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-      .ms button{aspect-ratio:1;border:0;border-radius:4px;background:var(--felt);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);padding:0;font-weight:800;font-size:${W > 9 ? 'clamp(11px,3vw,17px)' : 'clamp(14px,5vw,22px)'};display:grid;place-items:center;color:var(--felt-ink);-webkit-touch-callout:none}
+      .ms{display:grid;grid-template-columns:repeat(${W},minmax(0,1fr));gap:2px;width:${wide ? 'min(100%,calc((var(--vh) - 236px) * ' + (W / H) + '))' : tablet && api.opts.level === 'hard' ? 'min(100%,640px)' : tablet ? 'min(100%,' + (W > 9 ? 800 : 680) + 'px,calc((var(--vh) - 190px) * ' + (W / H) + '))' : api.opts.level === 'hard' ? 'min(96vw,560px)' : 'min(96vw,' + (W * 40) + 'px,calc((100vh - 230px) * ' + (W / H) + '))'};min-width:${W * 20}px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+      .ms button{aspect-ratio:1;border:0;border-radius:4px;background:var(--felt);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);padding:0;font-weight:800;font-size:${tablet ? (wide ? '17px' : W > 9 ? '21px' : '32px') : W > 9 ? 'clamp(11px,3vw,17px)' : 'clamp(14px,5vw,22px)'};display:grid;place-items:center;color:var(--felt-ink);-webkit-touch-callout:none}
       .ms button.o{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);cursor:default}
       .ms button.boom{background:var(--danger)}
       .ms button.wrong{background:var(--wood-soft)}
       .ms svg{width:70%;height:70%}
       .ms .n1{color:var(--p2)}.ms .n2{color:var(--p4)}.ms .n3{color:var(--p1)}.ms .n4{color:var(--p5)}.ms .n5{color:var(--wood)}.ms .n6{color:#1a9aa0}.ms .n7{color:var(--ink)}.ms .n8{color:var(--muted)}
-      .ms-scroll{max-width:100%;overflow:auto;padding-bottom:84px}
+      .ms-scroll{${tablet ? 'width:100%;display:flex;justify-content:safe center;' + (wide ? 'padding-right:90px;' : '') : ''}max-width:100%;overflow:auto;box-sizing:border-box;padding-bottom:${tablet && (wide || api.opts.level !== 'hard') ? 0 : 84}px}
       .ms-fab{position:fixed;left:0;top:0;z-index:55;transform-origin:0 0;display:flex;align-items:center;gap:8px;height:64px;min-width:112px;padding:0 18px;border:0;border-radius:32px;background:var(--felt);color:var(--felt-ink);font-weight:800;font-size:19px;line-height:1;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,255,255,.25);touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform}
       .ms-fab.flag{background:var(--wood);color:#fff}
       .ms-fab svg{width:28px;height:28px;flex:none}
@@ -1041,8 +1265,10 @@ game({
     let cell = 24;
     function size() {
       const stage = $('#stage');
-      const availH = stage.clientHeight - pad.offsetHeight - 40;
-      const availW = Math.min(stage.clientWidth - 2 * 76 - 40, 420);
+      const beside = getComputedStyle(stage).display === 'grid'; // tablet held sideways: buttons sit next to the well
+      const availH = stage.clientHeight - (beside ? 0 : pad.offsetHeight) - 40;
+      const side = isTablet() ? 104 : 76;
+      const availW = Math.min(stage.clientWidth - 2 * side - 40 - (beside ? 300 : 0), isTablet() ? 640 : 420);
       cell = Math.max(12, Math.floor(Math.min(availH / H, availW / W)));
       const dpr = window.devicePixelRatio || 1;
       cv.width = W * cell * dpr; cv.height = H * cell * dpr; cv.style.width = W * cell + 'px'; cv.style.height = H * cell + 'px';
@@ -2666,7 +2892,7 @@ game({
         if (st >= 0) b.style.setProperty('--sc', P[st].color);
       });
       tray.innerHTML = '';
-      left[turn].forEach(pi => tray.append(h('button', { class: pi === pick ? 'on' : '', 'aria-label': `Piece of ${SHAPES[pi].length} squares`, onclick: () => choose(pi) }, mini(pi === pick ? shape : norm(SHAPES[pi]), P[turn].color))));
+      left[turn].forEach(pi => tray.append(h('button', { class: pi === pick ? 'on' : '', 'aria-label': `Piece of ${SHAPES[pi].length} squares`, onclick: () => choose(pi) }, mini(pi === pick ? shape : norm(SHAPES[pi]), P[turn].color, isTablet() ? 13 : 8))));
       bRot.disabled = bFlip.disabled = !shape || done;
       bPlace.disabled = !ok || done;
       bPass.disabled = done;
@@ -2830,7 +3056,7 @@ game({
     const bShuffle = h('button', { class: 'btn', onclick: () => { shuffle(racks[turn]); render(); } }, 'Shuffle');
     const bSwap = h('button', { class: 'btn', onclick: toggleSwap }, 'Swap');
     const bPass = h('button', { class: 'btn', onclick: pass }, 'Pass');
-    const bZoom = h('button', { class: 'btn', onclick: () => { zoom = !zoom; render(); } }, 'Zoom');
+    const bZoom = h('button', { class: 'btn', onclick: () => { zoom = !zoom; render(); const sc = boardEl.parentNode; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; sc.scrollTop = (sc.scrollHeight - sc.clientHeight) / 2; } }, 'Zoom');
     root.append(h('div', { class: 'wt' }, sc, h('div', { class: 'wt-scroll' }, boardEl), msg, rackEl, h('div', { class: 'wt-ctl' }, bRecall, bShuffle, bSwap, bPass, bZoom, bPlay)));
     const cells = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const b = h('button', { onclick: () => tapCell(r, c) }); cells.push(b); boardEl.append(b); }
@@ -3778,7 +4004,7 @@ game({
       });
       felt.innerHTML = '';
       const pot = total ? total.reduce((a, b) => a + b, 0) : 0;
-      felt.append(h('div', { class: 'pk-pot' }, `Pot ${pot}`), h('div', { class: 'pk-board' }, ...Array.from({ length: 5 }, (_, k) => board && board[k] ? Cards.el(board[k]) : h('div', { style: { width: '48px', height: '68px', borderRadius: '7px', border: '2px dashed rgba(255,255,255,.35)' } }))));
+      felt.append(h('div', { class: 'pk-pot' }, `Pot ${pot}`), h('div', { class: 'pk-board' }, ...Array.from({ length: 5 }, (_, k) => board && board[k] ? Cards.el(board[k]) : h('div', { style: { width: 'var(--cw)', height: 'calc(var(--cw) * 1.42)', borderRadius: '7px', border: '2px dashed rgba(255,255,255,.35)' } }))));
       if (showdown) {
         const box = h('div', { class: 'pk-show' });
         showdown.forEach(s => box.append(h('div', { class: 'r' + (s.won ? ' win' : '') }, h('span', { style: { color: 'var(--felt-ink)' } }, P[s.i].name), h('div', { class: 'pc-fan', style: { '--cw': '36px' } }, hole[s.i].map(c => Cards.el(c))), h('span', { style: { color: 'var(--felt-ink)' } }, s.name + (s.won ? ` · wins ${s.won}` : '')))));
@@ -4014,9 +4240,10 @@ game({
       if (showEnds && line.length && fits(sel, e[1])) items.push({ btn: 1 });
       const wOf = (it, s) => it.btn != null ? Math.max(52, s * 1.9) + 2 : (it.t.a === it.t.b ? s : 2 * s) + 2;
       const pack = s => { const rows = [[]]; let x = 0; items.forEach(it => { const w = wOf(it, s); if (x + w > W && rows[rows.length - 1].length) { rows.push([]); x = 0; } rows[rows.length - 1].push(it); x += w; }); return rows; };
-      let S = 30, rows = pack(S);
-      for (const s of [30, 27, 24, 22, 20, 18]) { S = s; rows = pack(s); if (rows.length <= 3) break; }
-      if (!line.length) lineEl.append(h('div', { class: 'dm-row one' }, showEnds ? h('button', { class: 'dm-end', style: { '--s': '30px' }, onclick: () => place(1) }, 'Play first tile') : h('span', { style: { fontWeight: 700, opacity: .8 } }, 'No tiles played yet')));
+      const sizes = isTablet() ? [48, 44, 40, 36, 32, 28] : [30, 27, 24, 22, 20, 18];
+      let S = sizes[0], rows = pack(S);
+      for (const s of sizes) { S = s; rows = pack(s); if (rows.length <= 3) break; }
+      if (!line.length) lineEl.append(h('div', { class: 'dm-row one' }, showEnds ? h('button', { class: 'dm-end', style: { '--s': sizes[0] + 'px' }, onclick: () => place(1) }, 'Play first tile') : h('span', { style: { fontWeight: 700, opacity: .8 } }, 'No tiles played yet')));
       else rows.forEach((row, ri) => {
         const rtl = ri % 2 === 1, rowEl = h('div', { class: 'dm-row' + (rtl ? ' rtl' : '') + (rows.length === 1 ? ' one' : '') });
         row.forEach(it => {
@@ -4034,13 +4261,14 @@ game({
       else {
         const any = hands[turn].some(canPlay);
         const cnt = hands[turn].length, HW = (handEl.clientWidth || Math.min(innerWidth - 32, 760)) - 20;
-        const HS = Math.max(24, Math.min(40, Math.floor((HW - (Math.min(cnt, 9) - 1) * 5) / Math.min(cnt, 9))));
+        const HS = Math.max(24, Math.min(isTablet() ? 62 : 40, Math.floor((HW - (Math.min(cnt, 9) - 1) * 5) / Math.min(cnt, 9))));
         hands[turn].forEach(t => { const ok = canPlay(t) && !done; handEl.append(tileEl(t[0], t[1], { v: true, s: HS, cls: (sel === t ? 'sel' : '') + (ok ? '' : ' no'), onclick: ok ? () => { sel = sel === t ? null : t; render(); } : null })); });
         if (!done && !any) ctl.append(yard.length ? h('button', { class: 'btn wood', onclick: drawTile }, 'Draw from boneyard') : h('button', { class: 'btn', onclick: pass }, 'Pass'));
         else if (!done) ctl.append(h('span', { class: 'muted', style: { fontWeight: 700 } }, sel ? 'Now tap which end to play on.' : 'Tap a tile you can play.'));
       }
       if (!done) api.status(`${P[turn].name}'s turn`, P[turn], TARGET ? `Round ${round} · to ${TARGET}` : `Round ${round}`);
     }
+    api.listen(window, 'resize', render); // tile sizes depend on the table width, so redraw when the device is turned
     function place(side) {
       const t = sel; if (!t) return;
       if (!line.length) line.push({ a: t[0], b: t[1] });

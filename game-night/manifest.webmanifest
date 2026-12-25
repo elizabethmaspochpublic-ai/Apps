@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Game Night",
   "short_name": "Game Night",
-  "description": "Twenty-six board, card, dice and puzzle games. Play solo, pass the device around, or play the computer. Works offline.",
+  "description": "Twenty-nine board, card, dice, word and puzzle games. Play solo, pass the device around, or play the computer. Works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
