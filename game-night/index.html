@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Game Night"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Game Night</title>
-<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game and more, with switchable looks. A game night arcade or parlor games app.">
+<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle and more, with switchable looks. A game night arcade or parlor games app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f6f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -325,6 +325,10 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
 [data-skin="toybox"] .box .box-fav[aria-pressed="true"] svg{stroke:#141414}
 [data-skin="walnut"] .box .box-help{background:transparent;border:1px solid #c9a45c;color:#f0d58f}
 [data-skin="sketch"] .box .box-help{border:2px solid #24304a;background:#fff6c2;border-radius:var(--wob1)}
+/* switched-on buttons (Notes, Auto ×, Dig/Flag) */
+[data-skin="arcade"] .btn.on{background:#24e0f0;color:#07041a;box-shadow:0 0 14px #24e0f0}
+[data-skin="walnut"] .btn.on{background:#c9a45c;color:#2a170c;border-color:#c9a45c}
+[data-skin="sketch"] .btn.on{background:#ffe45c;color:#24304a}
 </style>
 <style>
 /* ===== Tablets (iPad). Boards, cards and buttons grow to fill the bigger screen; phones and narrow Split View keep the base layout.
@@ -381,13 +385,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
   :root .c4{width:min(100%,860px,calc((var(--vh) - 170px) * 7 / 6));gap:7px;padding:12px}
   :root .c4 .col{gap:7px}
   :root .ttt{width:min(92vw,700px,calc(var(--vh) - 180px));height:min(92vw,700px,calc(var(--vh) - 180px));gap:12px}
-  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .go,:root .pa,:root .wt{width:100%}
+  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .ct,:root .go,:root .pa,:root .wt{width:100%}
   :root .tb-board{width:min(100%,780px,calc(var(--vh) - 460px))}
   :root .tb-tray{flex-wrap:wrap;justify-content:center;max-width:780px;overflow:visible}
   :root .tb-score,:root .hr-info,:root .fi-sc,:root .go-info,:root .db-sc,:root .wt-sc{font-size:16px}
   :root .db-board{width:min(100%,800px,calc(var(--vh) - 215px))}
   :root .hr-board{width:min(100%,800px,calc(var(--vh) - 290px))}
   :root .fi-board{width:min(100%,800px,calc(var(--vh) - 290px))}
+  :root .ct-board{width:min(100%,800px,calc(var(--vh) - 370px))}
+  :root .ct-tip{font-size:17px}
+  :root .ct-hearts svg{width:32px;height:32px}
   :root .nl-board{width:min(100%,800px,calc(var(--vh) - 220px))}
   :root .go-board{width:min(100%,860px,calc(var(--vh) - 285px))}
   :root .pa-board{width:min(100%,800px,calc(var(--vh) - 355px))}
@@ -506,11 +513,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
 @media (min-width:1000px) and (min-height:560px) and (min-aspect-ratio:11/10){
   :root{--side:300px;--bd:min(calc(var(--vh) - 156px),calc(100vw - var(--side) - 90px))}
   :root .stage-sudoku,:root .stage-chess,:root .stage-checkers,:root .stage-star,
-  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .go,:root .pa,:root .wt{
+  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .ct,:root .go,:root .pa,:root .wt{
     display:grid;grid-template-columns:auto var(--side);grid-template-rows:auto auto auto auto 1fr;gap:18px 32px;justify-content:center;align-content:center;align-items:start}
   :root .stage-sudoku>*,:root .stage-chess>*,:root .stage-checkers>*,:root .stage-star>*,
-  :root .tb>*,:root .db>*,:root .hr>*,:root .fi>*,:root .nl>*,:root .go>*,:root .pa>*,:root .wt>*{grid-column:2;min-width:0}
-  :root .sd,:root .ch-wrap,:root .ck,:root .sh,:root .tb-board,:root .db-board,:root .hr-board,:root .fi-board,:root .nl-board,:root .go-board,:root .pa-board,:root .wt-scroll{
+  :root .tb>*,:root .db>*,:root .hr>*,:root .fi>*,:root .nl>*,:root .ct>*,:root .go>*,:root .pa>*,:root .wt>*{grid-column:2;min-width:0}
+  :root .sd,:root .ch-wrap,:root .ck,:root .sh,:root .tb-board,:root .db-board,:root .hr-board,:root .fi-board,:root .nl-board,:root .ct-board,:root .go-board,:root .pa-board,:root .wt-scroll{
     grid-column:1;grid-row:1 / span 5;width:var(--bd)}
   :root .ch-wrap{width:calc(var(--bd) - 76px)}
   :root .ch button{font-size:calc((var(--bd) - 76px) / 8 * .78)}
@@ -553,7 +560,7 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
       <header class="brand">
         <div>
           <h1>Game <span>Night</span></h1>
-          <p>Twenty-nine games in one place. Play solo, pass the device around the table, or take on the computer.</p>
+          <p>Thirty games in one place. Play solo, pass the device around the table, or take on the computer.</p>
         </div>
         <button class="iconbtn" id="btn-settings" aria-label="Settings"></button>
       </header>
@@ -691,7 +698,7 @@ let filter = 'all', query = '';
 const favs = new Set(store.get('favs', [])); // favourite games, saved on this device
 function toggleFav(g) { favs.has(g.id) ? favs.delete(g.id) : favs.add(g.id); store.set('favs', [...favs]); renderHome(); }
 // extra search words (other names people use) on top of AKA
-const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters' };
+const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters', cats: 'cat sudoku kitty queens star battle' };
 const norm = t => (t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const squash = t => norm(t).replace(/ /g, '');
 function matches(g, q) {
@@ -848,7 +855,7 @@ function setStatus(text, player, sub) {
 }
 
 // Games with a generic name: the name most people know them by (shown in the rules).
-const AKA = { blocks: 'Tetris', four: 'Connect Four', dice: 'Yahtzee', rummy: 'Rummikub', territory: 'Blokus', words: 'Scrabble', clash: 'Uno', phases: 'Phase 10', pachisi: 'Parcheesi', fence: 'Wall Go', hedge: 'Quoridor', loop: 'Slitherlink', mystery: 'Wordle' };
+const AKA = { blocks: 'Tetris', four: 'Connect Four', dice: 'Yahtzee', rummy: 'Rummikub', territory: 'Blokus', words: 'Scrabble', clash: 'Uno', phases: 'Phase 10', pachisi: 'Parcheesi', fence: 'Wall Go', hedge: 'Quoridor', loop: 'Slitherlink', mystery: 'Wordle', cats: 'Meowdoku' };
 function showRules(g) {
   g = g && g.rules ? g : session && session.g;
   if (!g) return;
@@ -5978,6 +5985,309 @@ game({
       showStatus(); kick();
     }
     setup();
+  }
+});
+/* ---------- Cat Rooms (Meowdoku-style: one cat per row, column and colored room, none touching) ---------- */
+const CatRooms = (() => {
+  const cache = {};
+  // cells a cat at i rules out by row, column and touching (rooms are added per puzzle)
+  function base(n) {
+    if (cache[n]) return cache[n];
+    const out = [];
+    for (let i = 0; i < n * n; i++) {
+      const r = i / n | 0, c = i % n, a = [];
+      for (let j = 0; j < n * n; j++) { const y = j / n | 0, x = j % n; if (j !== i && (y === r || x === c || (Math.abs(y - r) < 2 && Math.abs(x - c) < 2))) a.push(j); }
+      out.push(a);
+    }
+    return cache[n] = out;
+  }
+  function placement(n) {
+    const cols = [];
+    const rec = r => {
+      if (r === n) return true;
+      for (const c of shuffle([...Array(n).keys()])) {
+        if (cols.includes(c) || (r && Math.abs(cols[r - 1] - c) < 2)) continue;
+        cols.push(c); if (rec(r + 1)) return true; cols.pop();
+      }
+      return false;
+    };
+    rec(0);
+    return cols;
+  }
+  const around = (i, n) => { const r = i / n | 0, c = i % n, a = []; if (r) a.push(i - n); if (r < n - 1) a.push(i + n); if (c) a.push(i - 1); if (c < n - 1) a.push(i + 1); return a; };
+  function grow(n, cols) {
+    const reg = Array(n * n).fill(-1), w = cols.map(() => .15 + Math.random() ** 2);
+    cols.forEach((c, r) => { reg[r * n + c] = r; });
+    for (let left = n * n - n; left;) {
+      const fr = [];
+      for (let i = 0; i < n * n; i++) if (reg[i] < 0) for (const j of around(i, n)) if (reg[j] >= 0) fr.push([i, reg[j]]);
+      let t = Math.random() * fr.reduce((s, f) => s + w[f[1]], 0), k = 0;
+      while (k < fr.length - 1 && (t -= w[fr[k][1]]) > 0) k++;
+      reg[fr[k][0]] = fr[k][1]; left--;
+    }
+    return reg;
+  }
+  // a solution other than cols, or null when the puzzle has exactly one answer
+  function other(n, reg, cols) {
+    const cur = []; let uc = 0, ur = 0;
+    const rec = (r, same) => {
+      if (r === n) return !same;
+      for (let c = 0; c < n; c++) {
+        const g = reg[r * n + c];
+        if (uc >> c & 1 || ur >> g & 1 || (r && Math.abs(cur[r - 1] - c) < 2)) continue;
+        cur.push(c); uc |= 1 << c; ur |= 1 << g;
+        if (rec(r + 1, same && cols[r] === c)) return true;
+        cur.pop(); uc &= ~(1 << c); ur &= ~(1 << g);
+      }
+      return false;
+    };
+    return rec(0, true) ? cur : null;
+  }
+  function joined(n, reg, g, skip) {
+    const cells = []; reg.forEach((x, i) => { if (x === g && i !== skip) cells.push(i); });
+    if (!cells.length) return false;
+    const seen = new Set([cells[0]]), st = [cells[0]];
+    while (st.length) for (const j of around(st.pop(), n)) if (reg[j] === g && j !== skip && !seen.has(j)) { seen.add(j); st.push(j); }
+    return seen.size === cells.length;
+  }
+  const units = (n, reg) => {
+    const u = [];
+    for (let k = 0; k < n; k++) u.push({ t: 'room', k, cells: [] }, { t: 'row', k, cells: [] }, { t: 'column', k, cells: [] });
+    for (let i = 0; i < n * n; i++) { u[reg[i] * 3].cells.push(i); u[(i / n | 0) * 3 + 1].cells.push(i); u[(i % n) * 3 + 2].cells.push(i); }
+    return u;
+  };
+  const sees = (n, reg) => base(n).map((a, i) => { const s = new Set(a); reg.forEach((g, j) => { if (g === reg[i] && j !== i) s.add(j); }); return s; });
+  // One deduction from the open cells. Returns what it places or rules out, and why.
+  function step(P, open, cats, tier) {
+    const { n, reg, U, see } = P, has = i => cats.has(i);
+    const todo = U.filter(u => !u.cells.some(has)).map(u => ({ u, o: u.cells.filter(i => open[i]) }));
+    for (const { u, o } of todo) if (o.length === 1) return { why: 'single', place: o[0], u, from: o };
+    const lineOf = { room: i => reg[i], row: i => i / n | 0, column: i => i % n };
+    const sets = k => {
+      for (const [a, b] of [['room', 'row'], ['room', 'column'], ['row', 'room'], ['column', 'room']]) {
+        const L = todo.filter(x => x.u.t === a).map(x => ({ ...x, m: x.o.reduce((m, i) => m | 1 << lineOf[b](i), 0) }));
+        const pick = (from, chosen, mask) => {
+          if (chosen.length === k) {
+            const ids = new Set(chosen.map(x => x.u.k)), cut = [];
+            for (let i = 0; i < n * n; i++) if (open[i] && mask >> lineOf[b](i) & 1 && !ids.has(lineOf[a](i))) cut.push(i);
+            return cut.length ? { why: 'set', a, b, k, as: [...ids], bs: [...Array(n).keys()].filter(x => mask >> x & 1), cut, from: chosen.flatMap(x => x.o) } : null;
+          }
+          for (let j = from; j < L.length; j++) {
+            const m = mask | L[j].m; let c = 0; for (let q = m; q; q &= q - 1) c++;
+            if (c <= k) { const r = pick(j + 1, [...chosen, L[j]], m); if (r) return r; }
+          }
+          return null;
+        };
+        const r = pick(0, [], 0); if (r) return r;
+      }
+      return null;
+    };
+    let r = sets(1); if (r || tier < 2) return r;
+    for (const { u, o } of todo.slice().sort((x, y) => x.o.length - y.o.length)) {
+      if (!o.length) continue;
+      const cut = [...see[o[0]]].filter(i => open[i] && o.every(j => see[j].has(i)));
+      if (cut.length) return { why: 'block', u, cut, from: o };
+    }
+    for (let k = 2; k <= tier; k++) if ((r = sets(k))) return r;
+    return null;
+  }
+  const prep = (n, reg) => ({ n, reg, U: units(n, reg), see: sees(n, reg) });
+  function apply(P, open, cats, s) {
+    if (s.place != null) { cats.add(s.place); open[s.place] = 0; P.see[s.place].forEach(j => { open[j] = 0; }); }
+    else s.cut.forEach(i => { open[i] = 0; });
+  }
+  function solvable(P, tier) {
+    const open = Array(P.n * P.n).fill(1), cats = new Set();
+    while (cats.size < P.n) { const s = step(P, open, cats, tier); if (!s) return false; apply(P, open, cats, s); }
+    return true;
+  }
+  // Every puzzle has one answer and can be reached by logic. lo/hi: hardest rule it must / may need.
+  function generate(n, lo, hi) {
+    let spare = null; const t = Date.now();
+    for (;;) {
+      const cols = placement(n), reg = grow(n, cols);
+      let alt, k = 0;
+      while ((alt = other(n, reg, cols)) && k++ < 120) {
+        const moves = [];
+        alt.forEach((c, r) => { const i = r * n + c; if (cols[r] !== c && joined(n, reg, reg[i], i)) around(i, n).forEach(j => { if (reg[j] !== reg[i]) moves.push([i, reg[j]]); }); });
+        if (!moves.length) break;
+        const [i, g] = moves[rint(moves.length)]; reg[i] = g;
+      }
+      if (alt) continue;
+      const P = prep(n, reg);
+      if (!solvable(P, hi)) continue;
+      P.sol = new Set(cols.map((c, r) => r * n + c));
+      if (lo <= 1 || !solvable(P, lo - 1)) return P;
+      spare = spare || P;
+      if (Date.now() - t > 700) return spare;
+    }
+  }
+  return { generate, step, apply, solvable, other };
+})();
+
+game({
+  id: 'cats', name: 'Cat Rooms', meta: 'just me', solo: true,
+  options: [
+    { key: 'size', label: 'Puzzle', def: 8, choices: [{ v: 6, label: 'Easy 6×6' }, { v: 8, label: 'Medium 8×8' }, { v: 9, label: 'Hard 9×9' }, { v: 10, label: 'Expert 10×10' }] },
+    { key: 'hearts', label: 'Mistakes', def: 'on', choices: [{ v: 'on', label: '3 hearts' }, { v: 'off', label: 'No limit' }] }],
+  icon: '<svg viewBox="0 0 60 60"><g stroke="#2b2433" stroke-width="2" stroke-linejoin="round"><path d="M6 6h32v16H22v16H6z" fill="#ffb3a7"/><path d="M38 6h16v32H38z" fill="#ffe08a"/><path d="M22 22h16v32H6V38h16z" fill="#a9d6ff"/><path d="M38 38h16v16H38z" fill="#b5e8b0"/></g><g fill="#2b2433"><path d="M20 27l1-13 7 5h6l7-5 1 13c0 9-5 14-11 14s-11-5-11-14z" stroke="#fff" stroke-width="1.5"/><path d="M9 45l5 5m0-5l-5 5M44 11l5 5m0-5l-5 5" stroke="#2b2433" stroke-width="2" stroke-linecap="round"/></g><g fill="#ffe08a"><circle cx="27" cy="28" r="2"/><circle cx="35" cy="28" r="2"/></g><path d="M29.500 32.500h3l-1.500 1.800z" fill="#ff9db0"/></svg>',
+  rules: '<p>Find the one spot for a cat in every colored room.</p><ul><li>Every room, every row and every column gets exactly one cat.</li><li>Cats never touch each other, not even at a corner.</li><li><b>Tap</b> a square to mark it × (no cat here). Slide your finger to mark several. Tap an × to clear it.</li><li><b>Double-tap</b> to place a cat. If you prefer single taps, switch to <b>Place cat</b>.</li><li>With 3 hearts, each wrong cat costs one. With no limit, cats that break a rule turn red and you can tap a cat to pick it up.</li><li><b>Auto ×</b> crosses off the squares each cat rules out.</li><li><b>Hint</b> shows the next step and explains it.</li></ul><p>Every puzzle has one answer, and you never need to guess.</p>',
+  start(root, api) {
+    const n = +api.opts.size || 8, limited = api.opts.hearts !== 'off', N = n * n;
+    const [lo, hi] = { 6: [1, 1], 8: [1, 2], 9: [2, 2], 10: [2, 3] }[n];
+    const P = CatRooms.generate(n, lo, hi), { reg, sol, see } = P;
+    const COLORS = shuffle([['pink', '#ffb8cf'], ['orange', '#ffbf80'], ['yellow', '#ffe77a'], ['green', '#a4dd9b'], ['teal', '#7fd6cb'], ['blue', '#96c3ff'], ['purple', '#c9adf5'], ['gray', '#c9ccd3'], ['red', '#f58f84'], ['tan', '#d9bd98']]);
+    const LEVEL = { 6: 'Easy', 8: 'Medium', 9: 'Hard', 10: 'Expert' }[n];
+    let marks, wrong, cats, hearts, hints, undo, done, t0, tool = 'mark', auto = store.get('catsAuto', true), hot = null, last = { i: -1, t: 0 }, placedAt = 0, drag = null, free = !limited;
+    const CAT = '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="b" d="M6 20L7.500 4.500 15.500 10h9l8-5.500L34 20c0 10-6 16-14 16S6 30 6 20z"/><path d="M9.600 8.800l.500 5 3.200-2.500zM30.400 8.800l-.500 5-3.200-2.500z" fill="#ff9db0"/><ellipse cx="14" cy="20" rx="2.700" ry="3.300" fill="#ffe77a"/><ellipse cx="26" cy="20" rx="2.700" ry="3.300" fill="#ffe77a"/><path d="M14 17.600v4.800M26 17.600v4.800" stroke="#2b2433" stroke-width="1.500" stroke-linecap="round"/><path d="M17.800 25h4.400L20 27.600z" fill="#ff9db0"/><path d="M20 27.600c0 2.600-3.500 3-4.500 1.200M20 27.600c0 2.600 3.500 3 4.500 1.200M3 23l7 1M3 28.500l7-1.300M37 23l-7 1M37 28.500l-7-1.300" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round"/></svg>';
+    const X = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 13l14 14M27 13L13 27" stroke="currentColor" stroke-width="3.600" stroke-linecap="round"/></svg>';
+    const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.300 3.500 9.200A4.700 4.700 0 0 1 12 6.600a4.700 4.700 0 0 1 8.500 2.600c0 6.100-8.500 11.300-8.500 11.300z"/></svg>';
+    root.append(h('style', {}, `
+      .ct{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,600px)}
+      .ct-board{display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));grid-template-rows:repeat(${n},minmax(0,1fr));width:min(100%,560px,calc(100vh - 330px));min-width:280px;aspect-ratio:1;border:2px solid #2b2433;border-radius:8px;overflow:hidden;background:#2b2433;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+      .ct-board button{position:relative;appearance:none;-webkit-appearance:none;margin:0;padding:0;border:0 solid #2b2433;border-radius:0;display:grid;place-items:center;min-width:0;min-height:0;color:rgba(43,36,51,.62);touch-action:pinch-zoom;box-shadow:inset 0 0 0 .5px rgba(43,36,51,.28)}
+      .ct-board button svg{width:88%;height:88%;pointer-events:none;display:block}
+      .ct-board button.auto{color:rgba(43,36,51,.34)}
+      .ct-board button.wrong{color:#b3161f}
+      .ct-board .b{fill:#2b2433}
+      .ct-board button.clash .b{fill:#c4202b}
+      .ct-board button.from::after,.ct-board button.cut::after{content:"";position:absolute;inset:7%;border-radius:18%;pointer-events:none;border:3px solid #fff;box-shadow:0 0 0 2px #2b2433}
+      .ct-board button.cut::after{border-style:dashed;border-color:#b3161f;box-shadow:none}
+      .ct-board button.pop svg{animation:ctpop .28s ease}
+      .ct-board button.no svg{animation:ctno .35s ease}
+      .ct-board button:focus-visible{outline:3px solid #2b2433;outline-offset:-4px;z-index:1}
+      @keyframes ctpop{0%{transform:scale(.3)}65%{transform:scale(1.18)}100%{transform:none}}
+      @keyframes ctno{25%{transform:translateX(-14%)}50%{transform:translateX(14%)}75%{transform:translateX(-8%)}}
+      .ct-top{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:800}
+      .ct-hearts{display:flex;gap:3px}
+      .ct-hearts svg{width:26px;height:26px;fill:var(--danger);stroke:var(--danger);stroke-width:2;stroke-linejoin:round}
+      .ct-hearts svg.off{fill:none;opacity:.45}
+      .ct-tip{margin:0;min-height:2.9em;max-width:46ch;text-align:center;font-weight:600;text-wrap:balance}
+      .ct .seg button{min-height:44px}`));
+    const board = h('div', { class: 'ct-board', role: 'grid', 'aria-label': 'Cat Rooms puzzle' });
+    const heartsEl = h('span', { class: 'ct-hearts' }), countEl = h('span'), tip = h('p', { class: 'ct-tip', 'aria-live': 'polite' });
+    const cell = [];
+    for (let i = 0; i < N; i++) {
+      const r = i / n | 0, c = i % n, w = (j, ok) => ok && reg[j] !== reg[i] ? '1.5px' : '0';
+      const b = h('button', { 'data-i': i, style: { background: COLORS[reg[i]][1], borderWidth: [w(i - n, r > 0), w(i + 1, c < n - 1), w(i + n, r < n - 1), w(i - 1, c > 0)].join(' ') },
+        // pointer events do the work for touch and mouse; this is for keyboards and screen readers
+        onclick: e => { if (e.detail === 0) { if (tool === 'cat' || cats.has(i)) place(i); else { save(); setMark(i, !marks[i]); draw(); } } } });
+      cell.push(b); board.append(b);
+    }
+    const toolSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'What a tap does' });
+    [['mark', 'Mark ×'], ['cat', 'Place cat']].forEach(([v, l]) => toolSeg.append(h('button', { 'aria-pressed': String(tool === v), onclick: e => { tool = v; [...toolSeg.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); idle(); } }, l)));
+    const autoBtn = h('button', { class: 'btn', onclick: () => { auto = !auto; store.set('catsAuto', auto); draw(); } });
+    const undoBtn = h('button', { class: 'btn', onclick: doUndo }, 'Undo');
+    const hintBtn = h('button', { class: 'btn', onclick: hint }, 'Hint');
+    root.append(h('div', { class: 'ct' }, board, h('div', { class: 'ct-top' }, limited ? heartsEl : null, countEl), tip, h('div', { class: 'row' }, toolSeg), h('div', { class: 'row' }, hintBtn, undoBtn, autoBtn)));
+
+    function reset() {
+      marks = Array(N).fill(false); wrong = new Set(); cats = new Set(); hearts = 3; hints = 0; undo = []; done = false; hot = null; free = !limited; t0 = Date.now();
+      idle(); draw();
+    }
+    const secs = () => Math.round((Date.now() - t0) / 1000);
+    function idle() { tip.textContent = tool === 'cat' ? 'Tap a square to place a cat.' : 'Tap to mark ×. Double-tap to place a cat.'; }
+    const ruledOut = i => { for (const k of cats) if (see[k].has(i)) return true; return false; };
+    function draw() {
+      for (let i = 0; i < N; i++) {
+        const isCat = cats.has(i), bad = isCat && ruledOut(i), a = !isCat && auto && ruledOut(i), x = !isCat && (marks[i] || a || wrong.has(i));
+        const want = isCat ? 'cat' : x ? 'x' : '', b = cell[i];
+        if (b.dataset.s !== want) { b.innerHTML = isCat ? CAT : x ? X : ''; b.dataset.s = want; }
+        b.className = [bad && 'clash', wrong.has(i) && 'wrong', a && !marks[i] && 'auto', hot && hot.from.includes(i) && 'from', hot && hot.cut && hot.cut.includes(i) && 'cut'].filter(Boolean).join(' ');
+        b.setAttribute('aria-label', `Row ${(i / n | 0) + 1}, column ${i % n + 1}, ${COLORS[reg[i]][0]} room: ${isCat ? 'cat' : x ? 'crossed off' : 'empty'}`);
+      }
+      heartsEl.innerHTML = [0, 1, 2].map(k => k < hearts ? HEART : HEART.replace('<svg', '<svg class="off"')).join('');
+      heartsEl.setAttribute('aria-label', hearts + ' hearts left'); heartsEl.setAttribute('role', 'img');
+      heartsEl.style.display = free ? 'none' : '';
+      countEl.textContent = `${cats.size} of ${n} cats`;
+      autoBtn.textContent = 'Auto ×: ' + (auto ? 'on' : 'off'); autoBtn.classList.toggle('on', auto);
+      undoBtn.disabled = done || !undo.length; hintBtn.disabled = done;
+      if (!done) api.status(LEVEL + ' puzzle', null, fmtTime(secs()));
+    }
+    api.every(1000, () => { if (!done) api.sub(fmtTime(secs())); });
+    function save() { undo.push({ marks: marks.slice(), cats: new Set(cats) }); if (undo.length > 100) undo.shift(); if (hot) { hot = null; idle(); } }
+    function doUndo() {
+      const u = undo.pop(); if (!u || done) return;
+      marks = u.marks; if (free) cats = u.cats; // with hearts, a cat you found stays found
+      hot = null; last.i = -1; idle(); draw();
+    }
+    function setMark(i, v) { if (!cats.has(i) && !wrong.has(i)) marks[i] = v; }
+    function flash(i, cls) { cell[i].classList.add(cls); }
+    function place(i) {
+      if (done) return;
+      if (cats.has(i)) { if (free) { save(); cats.delete(i); draw(); } return; }
+      if (wrong.has(i)) return;
+      if (auto && ruledOut(i)) { tip.textContent = 'A cat already on the board rules that square out.'; flash(i, 'no'); return; }
+      save(); placedAt = Date.now(); last.i = -1;
+      if (!free && !sol.has(i)) {
+        wrong.add(i); marks[i] = false; hearts--; draw(); flash(i, 'no');
+        tip.textContent = hearts ? `No cat there. ${hearts} ${hearts === 1 ? 'heart' : 'hearts'} left.` : 'No cat there.';
+        if (!hearts) outOfHearts();
+        return;
+      }
+      marks[i] = false; cats.add(i); draw(); flash(i, 'pop');
+      if (cats.size === n && [...cats].every(k => sol.has(k))) win();
+    }
+    async function outOfHearts() {
+      done = true; draw();
+      const v = await api.modal({ title: 'Out of hearts', body: '<p>That was the third wrong cat.</p>', dismissable: false, actions: [{ label: 'New puzzle', value: 'new' }, { label: 'Keep going without hearts', value: 'free' }, { label: 'Try this one again', value: 'again', primary: true }] });
+      if (!api.alive()) return;
+      if (v === 'new') api.restart();
+      else if (v === 'free') { free = true; done = false; idle(); draw(); }
+      else reset();
+    }
+    function win() {
+      done = true; hot = null; const s = secs(); draw(); flash([...cats].pop(), 'pop');
+      tip.textContent = 'Every room has its cat.';
+      api.status('Solved!', null, fmtTime(s));
+      const clean = !hints && free === !limited, key = 's' + n, r = clean ? api.best(key, s, true) : { prev: api.getBest(key) };
+      setTimeout(() => { if (api.alive()) api.over('Solved!', `Time <b>${fmtTime(s)}</b>${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.` + (r.better && r.prev != null ? ' New best time!' : r.prev != null ? ` Best: ${fmtTime(r.prev)}.` : '')); }, 700);
+    }
+    const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const nameOf = (t, ks) => t === 'room' ? `the ${list(ks.map(k => COLORS[k][0]))} room${ks.length > 1 ? 's' : ''}` : `${t}${ks.length > 1 ? 's' : ''} ${list(ks.map(k => k + 1))}`;
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    function hint() {
+      if (done) return;
+      const badCat = [...cats].find(i => !sol.has(i)), badMark = marks.findIndex((m, i) => m && sol.has(i));
+      if (badCat != null) { save(); cats.delete(badCat); hot = { from: [badCat] }; tip.textContent = 'The cat that was here is in the wrong spot, so I picked it up.'; }
+      else if (badMark >= 0) { save(); marks[badMark] = false; hot = { from: [badMark] }; tip.textContent = 'This square shouldn\'t be crossed off, so I cleared it.'; }
+      else {
+        const open = Array.from({ length: N }, (_, i) => +!(cats.has(i) || marks[i] || wrong.has(i) || ruledOut(i)));
+        const s = CatRooms.step(P, open, cats, 3); if (!s) return;
+        save();
+        if (s.why === 'single') { marks[s.place] = false; cats.add(s.place); hot = { from: [s.place] }; tip.textContent = `${cap(nameOf(s.u.t, [s.u.k]))} had only one square left, so the cat goes here.`; }
+        else {
+          s.cut.forEach(i => { marks[i] = true; }); hot = s;
+          if (s.why === 'block') tip.textContent = `A cat in ${s.cut.length > 1 ? 'any dashed square' : 'the dashed square'} would leave no spot for ${nameOf(s.u.t, [s.u.k])}.`;
+          else tip.textContent = `${cap(nameOf(s.a, s.as))} can only put ${s.k > 1 ? 'their cats' : 'its cat'} in ${nameOf(s.b, s.bs)}, so no other cat fits there.`;
+        }
+      }
+      hints++; last.i = -1; draw();
+      if (cats.size === n && [...cats].every(k => sol.has(k))) win();
+    }
+    const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('.ct-board button'); return b && board.contains(b) ? +b.dataset.i : -1; };
+    board.addEventListener('pointerdown', e => {
+      if (!e.isPrimary) { cancel(); return; } // second finger: they're zooming
+      if (done || e.button) return;
+      const i = at(e), now = Date.now(); if (i < 0 || now - placedAt < 350) return;
+      if (tool === 'cat' || cats.has(i)) { drag = { id: e.pointerId, tap: i }; return; }
+      if (last.i === i && now - last.t < 380) {
+        const u = undo.pop(); if (u) marks = u.marks; // the first tap of a double-tap isn't a mark
+        last.i = -1; place(i); return;
+      }
+      save(); last = { i, t: now }; drag = { id: e.pointerId, to: !marks[i], at: i };
+      setMark(i, drag.to); draw();
+    });
+    api.listen(window, 'pointermove', e => {
+      if (!drag || drag.tap != null || e.pointerId !== drag.id) return;
+      const i = at(e); if (i < 0 || i === drag.at) return;
+      drag.at = i; last.i = -1; setMark(i, drag.to); draw();
+    });
+    api.listen(window, 'pointerup', e => { const d = drag; if (!d || e.pointerId !== d.id) return; drag = null; if (d.tap != null && at(e) === d.tap) place(d.tap); });
+    function cancel() { const d = drag; drag = null; last.i = -1; if (d && d.tap == null) { const u = undo.pop(); if (u) marks = u.marks; draw(); } }
+    api.listen(window, 'pointercancel', e => { if (drag && e.pointerId === drag.id) cancel(); });
+    if (window.__test) window.__cats = { P, get s() { return { marks, cats, hearts, hints, done, free, wrong }; } };
+    reset();
   }
 });
 /* ---------- boot ---------- */
