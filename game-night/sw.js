@@ -1,9 +1,9 @@
 // Game Night offline support.
 // The app, word list and icons are cached on install. Pages: network first so updates arrive, cache when offline.
 // Fonts from Google are cached the first time they load, so each look keeps its fonts offline.
-const CACHE = "game-night-2713dde29d";
+const CACHE = "game-night-b028b98f27";
 const FILES = ["./", "index.html", "words.txt", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("game-night-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
@@ -21,7 +21,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
     return;
   }
-  e.respondWith(fetch(req).then(r => {
+  // no-cache: ask the server every time. GitHub Pages lets browsers reuse pages for 10 minutes, which hid new versions.
+  e.respondWith(fetch(req, { cache: "no-cache" }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return r;
     }).catch(() => caches.match(req, { ignoreSearch: true })
