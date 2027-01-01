@@ -15,11 +15,11 @@ Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen
 Editing: change the files in `nutrigotchi/source/src/`, then run `python3 nutrigotchi/source/build.py` to rebuild `nutrigotchi/index.html`. The build also writes `nutrigotchi/sw.js` with a cache name taken from a hash of the page, so every release reaches installed phones. `make_icons.py` redraws the icons.
 
 ## Game Night (`game-night/`)
-Thirty board, card, dice, word and puzzle games on one device: play solo, pass the phone or iPad around the table, or play against the computer. On an iPad the boards, cards and buttons grow to fill the screen, upright or sideways. Four looks to choose from in Settings, a rules button in every game, and search by common names. Works offline once installed.
+Thirty-seven picture, board, card, dice, word and puzzle games on one device: play solo, pass the phone or iPad around the table, or play against the computer. On an iPad the boards, cards and buttons grow to fill the screen, upright or sideways. Four looks to choose from in Settings, a rules button in every game, and search by common names. Switch between English and Spanish in Settings. Works offline once installed.
 
 Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen**.
 
-Editing: the app is built from separate source files into `game-night/index.html`. `words.txt` is the word list used by the word games; `sw.js` caches everything for offline play (its cache name changes with each build, so phones pick up updates the next time they open the app online).
+Editing: the app is built from separate source files into `game-night/index.html`. `words.txt` and `words-es.txt` are the English and Spanish word lists used by the word games; `sw.js` caches everything for offline play (its cache name changes with each build, so phones pick up updates the next time they open the app online).
 
 ## Trace (`trace/`)
 Shows the rear camera full screen with a chosen image on top (50% opacity by default) so you can trace it onto paper. Drag, pinch and twist to place the image, Lock to hold it still, plus mirror, black-and-white, flashlight and keep-screen-awake. The chosen image stays on the device.
