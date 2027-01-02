@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Game Night"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Game Night</title>
-<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle, spot the difference, a Where's Waldo-style cat search, a jigsaw maker, a bubble shooter, cat memory, a cat cafe time management game and more, with switchable looks. A game night arcade or parlor games app. Plays in English, Spanish (español) or Brazilian Portuguese (português).">
+<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle, spot the difference, a Where's Waldo-style cat search, a jigsaw maker, a bubble shooter, cat memory, a cat cafe time management game, a catch-and-stack sandwich game and more, with switchable looks. A game night arcade or parlor games app. Plays in English, Spanish (español) or Brazilian Portuguese (português).">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f6f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -756,10 +756,10 @@ let filter = 'all', query = '';
 const favs = new Set(store.get('favs', [])); // favourite games, saved on this device
 function toggleFav(g) { favs.has(g.id) ? favs.delete(g.id) : favs.add(g.id); store.set('favs', [...favs]); renderHome(); }
 // extra search words (other names people use) on top of AKA
-const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters', cats: 'cat sudoku kitty queens star battle', towers: 'color tower sorting ball sort water sort stack', spot: 'find the differences photo hunt', whiskers: 'waldo wally wheres find the cat hidden cats seek and find', jigsaw: 'puzzle generator photo puzzles', bubbles: 'bubble shooter bust a move puzzle bobble', catmatch: 'memory matching pairs concentration', cafe: 'time management restaurant diner dash cooking serve' };
+const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters', cats: 'cat sudoku kitty queens star battle', towers: 'color tower sorting ball sort water sort stack', spot: 'find the differences photo hunt', whiskers: 'waldo wally wheres find the cat hidden cats seek and find', jigsaw: 'puzzle generator photo puzzles', bubbles: 'bubble shooter bust a move puzzle bobble', catmatch: 'memory matching pairs concentration', cafe: 'time management restaurant diner dash cooking serve', sandwich: 'catch falling food stacking burger stacker tower catching sandwiches' };
 // Spanish and Portuguese search words, matched in any language
-const ALSO_ES = { four: 'conecta 4 cuatro en linea', dice: 'generala yatzy dados', star: 'estrella china', dots: 'timbiriche cuadritos', hangman: 'colgado', tictactoe: 'gato tatetí tres en raya michi', poker: 'cartas', pachisi: 'parchis parques', blocks: 'bloques', mines: 'minas', words: 'letras palabras cruzadas', mystery: 'adivina la palabra cinco letras', cats: 'gatos gatitos', blackjack: 'veintiuno 21', rummy: 'rumi fichas', checkers: 'damas', oldmaid: 'mona solterona vieja', gofish: 'pesca cartas', clash: 'cartas colores', dominoes: 'domino', towers: 'ordenar torres pelotas', spot: 'diferencias busca', whiskers: 'wally gatos buscar', jigsaw: 'puzle puzzle foto', bubbles: 'burbujas bolas', catmatch: 'memoria parejas memorama gatos', cafe: 'restaurante gatos cocina tiempo cafeteria' };
-const ALSO_PT = { four: 'ligue 4 quatro em linha', dice: 'general yam dados', star: 'dama chinesa estrela', dots: 'pontinhos quadradinhos', hangman: 'forca', tictactoe: 'jogo da velha galo', poker: 'baralho cartas', pachisi: 'ludo', blocks: 'blocos', mines: 'minas bombas', words: 'letras palavras cruzadas', mystery: 'termo adivinhe a palavra cinco letras', cats: 'gatos gatinhos', blackjack: 'vinte e um 21', rummy: 'rummi pecas', checkers: 'dama damas', oldmaid: 'mico burro', gofish: 'pescaria baralho', clash: 'cartas cores', dominoes: 'domino', towers: 'ordenar torres bolas', spot: 'sete erros diferencas', whiskers: 'wally gatos procurar', jigsaw: 'quebra cabeca foto', bubbles: 'bolhas bolinhas', catmatch: 'memoria pares gatos', cafe: 'restaurante gatos cozinha cafeteria' };
+const ALSO_ES = { four: 'conecta 4 cuatro en linea', dice: 'generala yatzy dados', star: 'estrella china', dots: 'timbiriche cuadritos', hangman: 'colgado', tictactoe: 'gato tatetí tres en raya michi', poker: 'cartas', pachisi: 'parchis parques', blocks: 'bloques', mines: 'minas', words: 'letras palabras cruzadas', mystery: 'adivina la palabra cinco letras', cats: 'gatos gatitos', blackjack: 'veintiuno 21', rummy: 'rumi fichas', checkers: 'damas', oldmaid: 'mona solterona vieja', gofish: 'pesca cartas', clash: 'cartas colores', dominoes: 'domino', towers: 'ordenar torres pelotas', spot: 'diferencias busca', whiskers: 'wally gatos buscar', jigsaw: 'puzle puzzle foto', bubbles: 'burbujas bolas', catmatch: 'memoria parejas memorama gatos', cafe: 'restaurante gatos cocina tiempo cafeteria', sandwich: 'atrapar comida apilar hamburguesa sanduche bocadillo torta emparedado' };
+const ALSO_PT = { four: 'ligue 4 quatro em linha', dice: 'general yam dados', star: 'dama chinesa estrela', dots: 'pontinhos quadradinhos', hangman: 'forca', tictactoe: 'jogo da velha galo', poker: 'baralho cartas', pachisi: 'ludo', blocks: 'blocos', mines: 'minas bombas', words: 'letras palavras cruzadas', mystery: 'termo adivinhe a palavra cinco letras', cats: 'gatos gatinhos', blackjack: 'vinte e um 21', rummy: 'rummi pecas', checkers: 'dama damas', oldmaid: 'mico burro', gofish: 'pescaria baralho', clash: 'cartas cores', dominoes: 'domino', towers: 'ordenar torres bolas', spot: 'sete erros diferencas', whiskers: 'wally gatos procurar', jigsaw: 'quebra cabeca foto', bubbles: 'bolhas bolinhas', catmatch: 'memoria pares gatos', cafe: 'restaurante gatos cozinha cafeteria', sandwich: 'pegar comida empilhar hamburguer lanche sanduba' };
 const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const squash = t => norm(t).replace(/ /g, '');
 function matches(g, q) {
@@ -1581,7 +1581,7 @@ const HANG_PT = {
 };
 // Secret words for the five-letter game. Guesses can be any 5-letter word in words-pt.txt.
 const MYSTERY_PT = 'ABRIL ABRIR ACASO ACIMA ACIDO ADEUS AGORA AGUIA AINDA AJUDA ALGUM ALMAS ALTAR ALUNO AMADO AMIGA AMIGO AMORA ANDAR ANIMO ANTES ANZOL AREIA ARROZ ASSAR ASTRO ATLAS ATRAS AUTOR AVEIA AVIAO AVISO AZEDO BAIXO BALAO BALDE BALSA BAMBU BANCO BANDA BANHO BARCO BARRO BEIJO BICHO BLUSA BOLHA BOLSA BOLSO BOMBA BORDA BOTAO BRACO BRASA BRAVO BRIGA BRISA BRUXA BURRO BUSCA CABER CABOS CABRA CACAU CAIXA CALCA CALDO CALMA CALOR CAMPO CANAL CANTO CAPIM CARGA CARNE CARRO CARTA CASAL CASCA CAUDA CAUSA CERCA CERTO CESTA CHAVE CHEFE CHEGA CHEIO CHUVA CINCO CINTO CINZA CIRCO CLARO CLIMA COBRA COBRE COISA COLAR COMER COMUM CONTA COPIA CORAL CORDA COROA CORPO CORTE COSTA COURO COUVE CRAVO CREME CRISE CURSO CURVA DADOS DANCA DEDOS DENTE DIETA DISCO DOBRO DOIDO DUCHA DUPLA ENFIM ENTAO ENTRE ERROS ERVAS ESTAR ETAPA EXAME EXTRA FACIL FALAR FALSO FAROL FATIA FAVOR FEBRE FEIRA FELIZ FERRO FESTA FIBRA FICHA FINAL FIRME FOGAO FOLHA FORCA FORMA FORNO FORTE FRACO FRASE FREIO FRITO FROTA FRUTA FUGIR FUNDO FUROS GAITA GALHO GANSO GARFO GENTE GESTO GIRAR GLOBO GOLPE GORRO GOSTO GRACA GRADE GRAMA GRAOS GRITO GRUPO HASTE HEROI HINOS HOTEL HUMOR IDADE IDEAL IDEIA IGUAL ILHAS IRMAO ISCAS JANTA JARRA JAULA JEITO JOGAR JOVEM JULHO JUNHO JUNTO LAGOA LAPIS LARGO LAVAR LEITE LENTO LETRA LEVAR LICAO LIMAO LINDO LINHA LISTA LIVRE LIVRO LOUCA LUGAR LUTAR MACIO MAGIA MAIOR MALHA MANGA MANHA MANSO MANTA MARCO MASSA MEDIR MEIAS MELAO MENOR MENTA METAL METRO MILHO MOEDA MOLHO MONTE MORAR MOTOR MUNDO MUSEU NADAR NARIZ NAVIO NEGRO NEVES NINHO NIVEL NOITE NORTE NOVOS NUNCA NUVEM OESTE OLHAR OLHOS ONTEM OPERA ORDEM OSSOS OUTRO PALCO PALHA PALMA PANDA PAPEL PARAR PARDO PARTE PASSO PASTA PATAS PAUSA PEDAL PEDIR PEDRA PEITO PEIXE PERNA PERTO PESCA PIANO PILHA PINHO PISTA PIZZA PLACA PLANO POBRE PODER POEMA POETA POMBO PONTE PONTO PORCO PORTA POUCO PRACA PRADO PRAIA PRATA PRATO PRAZO PRECO PRETO PRIMO PULSO QUASE QUEDA RADIO RAIOS RAIVA RAMOS RAPAZ REINO REMAR RENDA RESTO RITMO ROCHA RODAS ROSTO ROUPA SABAO SABER SABOR SAGUI SALSA SALTO SALVO SAMBA SANTO SAPOS SAUDE SELVA SENHA SERRA SINAL SOBRE SOLAR SONHO SOPRO SORTE SUAVE SUBIR SUCOS SUJAR TAMPA TARDE TECLA TEMPO TENIS TENSO TERRA TEXTO TIGRE TINTA TOCAR TOMAR TORRE TORTA TOTAL TRACO TREVO TRIBO TRIGO TROCA TROCO TUNEL TURMA UNIAO UNICO URUBU USADO VALOR VAPOR VARAL VAZIO VELHO VENTO VERAO VERDE VIDRO VINHO VISAO VISTA VIVER VOLTA ZEBRA'.split(' ');
-/* ---------- Brazilian Portuguese: games 31-37 (text built inside the games is the third argument of LL) ---------- */
+/* ---------- Brazilian Portuguese: games 31-38 (text built inside the games is the third argument of LL) ---------- */
 PT({
   'Tower Sort': 'Torres de Cores', 'Easy · 5 colors': 'Fácil · 5 cores', 'Medium · 8 colors': 'Médio · 8 cores', 'Hard · 12 colors': 'Difícil · 12 cores',
   '#rules': '<p>Organize as peças até que cada torre tenha uma cor só, com quatro peças de altura.</p><ul><li>Toque em uma torre para levantar a peça de cima e depois toque onde quer colocá-la.</li><li>Para mover várias de uma vez, toque na mesma torre de novo. Cada toque levanta mais uma peça, desde que seja da mesma cor. Quando não houver mais iguais, outro toque abaixa todas.</li><li>Uma peça só pode ficar sobre a mesma cor ou em uma torre vazia, e em cada torre cabem quatro.</li><li><b>Desfazer</b> volta quantas jogadas você quiser. <b>Dica</b> faz uma boa jogada por você.</li><li>Travou? <b>Mais uma torre</b> dá uma torre vazia extra por partida.</li><li>Todos os desafios podem ser resolvidos sem a torre extra. Cada cor também tem seu próprio símbolo.</li></ul>'
@@ -1610,6 +1610,10 @@ PT({
   'Cat Café': 'Café dos Gatos', 'Pace': 'Ritmo', 'Relaxed': 'Tranquilo', 'Regular': 'Normal', 'Rush hour': 'Hora do rush',
   '#rules': '<p>Você cuida de um café movimentado para gatos. Deixe todo mundo feliz e ganhe moedas suficientes a cada dia.</p><ul><li><b>Acomodar:</b> toque em uma mesa vazia para acomodar o primeiro gato da fila, ou toque antes em um gato para escolher quem vai.</li><li><b>Servir:</b> quando eles pedirem, toque na comida no balcão e depois na mesa deles. O garçom pode levar duas coisas de cada vez.</li><li><b>Receber:</b> quando aparecerem as moedas, toque na mesa. O garçom recebe o dinheiro e limpa a mesa.</li><li>Você pode se adiantar: o garçom faz as coisas na ordem em que você tocou.</li><li>Os corações mostram a paciência. Com mais corações as gorjetas são melhores, e sem nenhum o gato vai embora.</li><li>Pegou a coisa errada? Toque na bandeja para devolver o último item.</li></ul><p>Alcance a meta para vencer o dia e escolher uma melhoria. Os dias ficam mais cheios, e os gatos começam a vir em duplas. Seu café é salvo depois de cada dia.</p>'
 }, 'cafe');
+PT({
+  'Sandwich Stack': 'Torre de Sanduíche', 'Game': 'Jogo', 'Tall tower': 'Torre alta', 'Cat orders': 'Pedidos dos gatos', 'Speed': 'Velocidade', 'Relaxed': 'Tranquila', 'Regular': 'Normal', 'Fast': 'Rápida',
+  '#rules': '<p>Está chovendo comida. Pegue tudo com o seu pão e monte um sanduíche.</p><ul><li>Deslize o dedo em qualquer lugar para mover o pão. Também dá para usar o mouse ou as setas do teclado.</li><li>Tente fazer a comida cair perto do meio. Se a pilha inclinar demais, a parte de cima escorrega. Quando cai bem no centro, a pilha se endireita e você ganha pontos extras.</li><li>Desvie das meias, botas e espinhas de peixe. Elas derrubam até três camadas e tiram um coração. Deixar comida cair não custa nada.</li><li>O jogo vai ficando mais rápido e termina quando acabam os corações.</li></ul><p><b>Torre alta:</b> pegue o que quiser. Quando cair uma fatia de cima brilhante, pegue-a para fechar o sanduíche e ganhar o bônus, ou deixe passar e continue empilhando. O bônus cresce rápido com a altura, e com 10 recheios ou mais você recupera um coração.</p><p><b>Pedidos dos gatos:</b> cada gato quer certos recheios, em qualquer ordem. Pegar outra coisa tira um coração. Quando tiver todos, pegue a fatia de cima para servir. A cada quatro pedidos você recupera um coração.</p>'
+}, 'sandwich');
 /* ---------- shared playing-card helpers ---------- */
 const Cards = (() => {
   const SUITS = ['♠', '♥', '♦', '♣']; // spades hearts diamonds clubs
@@ -8172,6 +8176,244 @@ game({
     api.listen(window, 'resize', size); api.onCleanup(() => { cancelAnimationFrame(raf); cv.width = 0; if (bg) bg.width = 0; });
     open(); raf = requestAnimationFrame(loop);
     if (window.__test) window.__cafe = { tap, tick, paint, get S() { return S; }, get geo() { return geo; }, pause() { run = false; } };
+  }
+});
+/* ---------- Sandwich Stack (catch falling food on a slice of bread and keep the pile balanced) ---------- */
+const SandwichSim = (() => {
+  // The whole game runs on step(dt), with no drawing, so a bot can play it quickly in tests.
+  // Heights go up from the plate; each layer's x is measured from the middle of the bottom slice.
+  const THICK = { bread: 18, top: 26, lettuce: 13, tomato: 15, cheese: 10, ham: 13, egg: 15, pickle: 14, onion: 14, bacon: 13 };
+  const FILL = ['lettuce', 'tomato', 'cheese', 'ham', 'egg', 'pickle', 'onion', 'bacon'], YUCK = ['sock', 'boot', 'bone'];
+  const PACE = { relaxed: { v: 145, gap: 1.25, yuck: .1 }, regular: { v: 195, gap: 1, yuck: .15 }, fast: { v: 250, gap: .8, yuck: .2 } };
+  const HEARTS = 3, GRAB = 42, LIMIT = 28;
+  const closeBonus = n => 5 * n * n;
+  function create(mode, pace, W, H, rnd = Math.random) {
+    const P = PACE[pace], pick = l => l[rnd() * l.length | 0];
+    const S = { mode, pace, W, H, x: W / 2, want: W / 2, vx: 0, lean: 0, cam: 0, layers: [], items: [], hearts: HEARTS, score: 0, made: 0, tallest: 0, neat: 0, order: null, over: false, ev: [], count: 0, sinceTop: 0, next: .6, id: 0 };
+    S.fills = () => S.layers.length - 1;
+    S.height = () => S.layers.reduce((a, l) => a + THICK[l.k], 0);
+    S.leanAt = z => S.lean * Math.min(z, 320) / 320;
+    S.topX = () => S.x + S.layers[S.layers.length - 1].x + S.leanAt(S.height());
+    S.speed = () => Math.min(3.2, 1 + S.count * .008);
+    // what the customer is still waiting for
+    S.needs = () => { const l = S.order ? S.order.list.slice() : []; S.layers.forEach(y => { const i = l.indexOf(y.k); if (i >= 0) l.splice(i, 1); }); return l; };
+    function fresh() {
+      S.layers = [{ k: 'bread', x: 0 }]; S.items = []; S.cam = 0; S.lean = 0; S.neat = 0; S.sinceTop = 0; S.next = .5;
+      if (mode === 'orders') { const n = Math.min(7, 2 + (S.made + 1 >> 1)), list = []; while (list.length < n) { const k = pick(FILL); if (list.filter(q => q === k).length < 2 && list[list.length - 1] !== k) list.push(k); } S.order = { list, look: rnd() * 1e9 }; }
+    }
+    function kind() {
+      const yuck = Math.min(.34, P.yuck * (S.count < 4 ? 0 : S.speed()));
+      if (mode === 'orders') {
+        const need = S.needs(); S.sinceTop++;
+        if (!need.length) { if (S.sinceTop > 2 || rnd() < .5) { S.sinceTop = 0; return 'top'; } return rnd() < .4 ? pick(YUCK) : pick(FILL); }
+        if (S.sinceTop > 2 || rnd() < .55) { S.sinceTop = 0; return pick(need); }
+        return rnd() < yuck * 1.4 ? pick(YUCK) : pick(FILL);
+      }
+      if (S.fills() >= 3 && (++S.sinceTop > 8 || rnd() < .13)) { S.sinceTop = 0; return 'top'; }
+      return rnd() < yuck ? pick(YUCK) : pick(FILL);
+    }
+    function spawn() {
+      const last = S.items[S.items.length - 1], lo = 52, hi = S.W - 52; let x = lo + rnd() * (hi - lo);
+      if (last && Math.abs(last.x - x) < 70) x = last.x + (last.x > S.W / 2 ? -1 : 1) * (80 + rnd() * 60);
+      S.count++; S.items.push({ id: ++S.id, k: kind(), x: Math.max(lo, Math.min(hi, x)), h: S.cam + S.H, v: P.v * S.speed() * (.92 + rnd() * .16), vx: 0, a: rnd() * 6, off: false });
+    }
+    const drop = from => { const gone = S.layers.splice(from); let z = S.height(); gone.forEach(l => { S.ev.push(['fall', l.k, S.x + l.x + S.leanAt(z), z]); z += THICK[l.k]; }); return gone.length; };
+    // everything above a layer has to be centered over it, or it all slides off
+    S.strain = () => { let worst = 0, at = -1, sum = 0, n = 0; for (let i = S.layers.length - 1; i > 0; i--) { sum += S.layers[i].x; n++; const d = Math.abs(sum / n - S.layers[i - 1].x); if (d > worst) { worst = d; at = i; } } return { worst: worst / LIMIT, at }; };
+    const hurt = () => { S.hearts--; S.ev.push(['hurt']); if (S.hearts <= 0) { S.over = true; S.tallest = Math.max(S.tallest, S.fills()); S.ev.push(['over']); } };
+    const bounce = (it, d) => { it.off = true; it.vx = (d < 0 ? -1 : 1) * 120; it.v = -130; };
+    function land(it, d) {
+      const X = it.x, Z = S.height();
+      if (YUCK.includes(it.k)) { bounce(it, d); S.ev.push(['yuck', X, Z]); drop(Math.max(1, S.layers.length - 3)); return hurt(); }
+      if (mode === 'orders' && it.k === 'top' && S.needs().length) return bounce(it, d);
+      if (mode === 'orders' && it.k !== 'top' && !S.needs().includes(it.k)) { bounce(it, d); S.ev.push(['wrong', X, Z]); return hurt(); }
+      it.gone = true; const under = S.layers[S.layers.length - 1], neat = Math.abs(d) < 8;
+      S.layers.push({ k: it.k, x: neat ? under.x * .7 : under.x + d, t: 0 });
+      const s = S.strain(); if (s.worst > 1) { drop(s.at); S.ev.push(['topple', X, Z]); return; }
+      if (neat) S.neat++;
+      if (it.k === 'top') {
+        const n = S.fills() - 1, pts = mode === 'orders' ? 20 * n : closeBonus(n); S.score += pts; S.made++; S.tallest = Math.max(S.tallest, n);
+        let heart = mode === 'orders' ? S.made % 4 === 0 : n >= 10; if (S.hearts >= HEARTS) heart = false; if (heart) S.hearts++;
+        S.ev.push(['done', n, pts, heart]); S.served = true; S.items = []; return;
+      }
+      const pts = neat ? 15 : 10; S.score += pts; S.ev.push([neat ? 'neat' : 'catch', X, Z, pts]);
+    }
+    S.nextSandwich = () => { S.served = false; fresh(); };
+    S.step = dt => {
+      if (S.over || S.served) return;
+      const px = S.x; S.want = Math.max(44, Math.min(S.W - 44, S.want)); const go = (S.want - S.x) * Math.min(1, dt * 22), most = 1500 * dt; S.x += Math.max(-most, Math.min(most, go));
+      S.vx = (S.x - px) / (dt || 1); S.lean += (Math.max(-24, Math.min(24, -S.vx * .04)) - S.lean) * Math.min(1, dt * 7);
+      S.cam += (Math.max(0, S.height() - S.H * .36) - S.cam) * Math.min(1, dt * 4);
+      if ((S.next -= dt) <= 0) { spawn(); S.next = P.gap / Math.sqrt(S.speed()) * (.85 + rnd() * .3); }
+      for (const it of S.items) {
+        const was = it.h; if (it.off) it.v += 700 * dt; it.h -= it.v * dt; it.x += it.vx * dt; if (it.off || it.gone) continue;
+        const top = S.height(); if (was >= top && it.h < top) { const d = it.x - S.topX(); if (Math.abs(d) < GRAB) land(it, d); else if (Math.abs(d) < 64) { it.off = true; it.vx = Math.sign(d) * 70; } else it.off = it.h < top - 30; if (S.over || S.served) break; }
+      }
+      S.items = S.items.filter(it => !it.gone && it.h > S.cam - 120);
+      S.layers.forEach(l => { if (l.t != null && l.t < 1) l.t += dt * 4; });
+    };
+    fresh(); return S;
+  }
+  return { create, THICK, FILL, YUCK, PACE, HEARTS, closeBonus };
+})();
+
+/* Side views of the food. Each is about 88 wide, centered on 0, with its underside at y = 0. */
+const SandwichArt = (() => {
+  const { E, R, P } = Art;
+  return {
+    bread(c, o) { R(c, -45, -18, 90, 18, 8, '#b9763a'); R(c, -42, -17, 84, 13, 6, '#f3cf92'); if (o && o.face) { E(c, -12, -11, 2.6, 3, '#4a2c1a'); E(c, 12, -11, 2.6, 3, '#4a2c1a'); P(c, 'M-4-9q4 4 8 0', null, '#4a2c1a', 1.8); E(c, -20, -8, 3.5, 2, '#f09a8a'); E(c, 20, -8, 3.5, 2, '#f09a8a'); } },
+    top(c) { P(c, 'M-45-3Q-50-27-22-27H22Q50-27 45-3Q44 0 40 0H-40Q-44 0-45-3Z', '#b9763a'); P(c, 'M-42-3Q-44-16-28-17H28Q44-16 42-3Q41-1 38-1H-38Q-41-1-42-3Z', '#f3cf92'); P(c, 'M-30-22q12-3 24-2', null, '#dc9c5c', 3); },
+    lettuce(c) { P(c, 'M-47-4Q-44-11-36-8Q-28-12-20-8Q-10-12 0-8Q10-12 20-8Q28-12 36-8Q44-11 47-4Q44 5 37 1Q30 7 23 1Q15 7 8 1Q0 7-8 1Q-15 7-23 1Q-30 7-37 1Q-44 5-47-4Z', '#63b545', '#3f8a2b', 1.5); P(c, 'M-36-4q8-3 16 0M-6-4q8-3 16 0M22-4q7-3 14 0', null, '#a5dc7c', 2); },
+    tomato(c) { for (const s of [-1, 1]) { R(c, s * 21 - 22, -10, 44, 10, 5, '#c9302b'); R(c, s * 21 - 18, -8, 36, 5, 2.5, '#ef5b4c'); E(c, s * 21 - 8, -5.5, 2.5, 1.4, '#ffd98a'); E(c, s * 21 + 8, -5.5, 2.5, 1.4, '#ffd98a'); } },
+    cheese(c) { P(c, 'M-45-7H45V-1H34L24 9L13-1H-14L-22 6L-31-1H-45Z', '#ffc531', '#dc9a12', 1.5); E(c, -4, -4, 4, 1.7, '#e5a51c'); E(c, 24, 1, 2.6, 2.2, '#e5a51c'); },
+    ham(c) { P(c, 'M-44-3Q-44-10-32-9Q-16-6 0-9Q16-12 32-9Q44-9 44-3Q42 2 30 0Q14-3 0 0Q-16 3-32 0Q-43 1-44-3Z', '#f59aa6', '#d56878', 1.5); P(c, 'M-34-5Q-16-2 0-5Q16-8 34-5', null, '#fccdd2', 2.4); },
+    egg(c) { P(c, 'M-45-2Q-44-8-30-7Q-18-10 0-9Q20-10 30-7Q45-8 45-2Q42 3 30 0Q18 3 6 0Q-10 4-22 0Q-40 3-45-2Z', '#ffffff', '#c9c3b8', 1.5); P(c, 'M-15-7Q-14-19 0-19T15-7Q0-3-15-7Z', '#ffb41f'); E(c, -5, -14, 3.5, 2, '#ffe08a', -.4); },
+    pickle(c) { for (const x of [-29, 0, 29]) { R(c, x - 15, -9, 30, 9, 4.5, '#4c7d22'); R(c, x - 11, -7, 22, 5, 2.5, '#a9c84c'); E(c, x - 4, -4.5, 1.6, 1, '#eef3b4'); E(c, x + 4, -4.5, 1.6, 1, '#eef3b4'); } },
+    onion(c) { R(c, -43, -9, 86, 9, 4.5, '#8d3f86'); R(c, -40, -7.5, 80, 6, 3, '#f5e4f3'); P(c, 'M-30-4.500h16M-6-4.500h12M14-4.500h16', null, '#c98cc4', 1.8); },
+    bacon(c) { P(c, 'M-44-4Q-33-12-22-4T0-4T22-4T44-4', null, '#8e2f24', 9); P(c, 'M-44-4Q-33-12-22-4T0-4T22-4T44-4', null, '#d9604a', 5.5); P(c, 'M-44-4Q-33-12-22-4T0-4T22-4T44-4', null, '#ffd9bd', 1.8); },
+    sock(c) { P(c, 'M-12-46H10V-20L28-10Q34 0 24 0H-2Q-12-2-12-14Z', '#7f8fd0', '#4d5a96', 2); R(c, -14, -48, 26, 9, 3, '#ffffff'); P(c, 'M-11-32H9M-11-25H9', null, '#ffe27a', 3.5); P(c, 'M18-20q-4-6 0-11M26-22q-4-6 0-11', null, '#8fae3a', 2.4); },
+    boot(c) { P(c, 'M-20-48H6V-24Q28-22 30-5H-20Z', '#8a5a36', '#553419', 2); R(c, -22, -6, 54, 7, 2, '#3a2a20'); P(c, 'M-4-38h9M-4-31h9', null, '#f2d8a0', 2.5); },
+    bone(c) { P(c, 'M-22-16H20M-12-26V-6M-2-28V-4M8-25V-7', null, '#8c97a3', 7); P(c, 'M-22-16H20M-12-26V-6M-2-28V-4M8-25V-7', null, '#f4f6f8', 4); P(c, 'M-20-16L-36-27V-5Z', '#f4f6f8', '#8c97a3', 1.5); P(c, 'M18-28Q40-26 40-15Q36-3 18-4Z', '#f4f6f8', '#8c97a3', 1.5); P(c, 'M25-21l6 6M31-21l-6 6', null, '#56606b', 2); }
+  };
+})();
+
+const SANDWICH_RULES = '<p>Food is falling from the sky. Catch it on your bread and build a sandwich.</p><ul><li>Slide your finger anywhere to move the bread. A mouse or the arrow keys work too.</li><li>Land food close to the middle. If the pile leans too far, the top slides off. A very neat catch straightens the pile and scores extra.</li><li>Dodge socks, boots and fish bones. They knock off up to three layers and cost a heart. Letting food drop costs nothing.</li><li>The game speeds up as you go, and ends when you run out of hearts.</li></ul><p><b>Tall tower:</b> catch anything you like. When a glowing top slice falls, catch it to finish the sandwich and bank the bonus, or let it go by and keep building. The bonus grows fast with height, and 10 fillings or more win back a heart.</p><p><b>Cat orders:</b> each cat wants certain fillings, in any order. Catching anything else costs a heart. Once you have them all, catch the top slice to serve it. Every fourth order wins back a heart.</p>';
+ES({
+  'Sandwich Stack': 'Torre de Sándwich', 'Game': 'Juego', 'Tall tower': 'Torre alta', 'Cat orders': 'Pedidos de gatos', 'Speed': 'Velocidad', 'Relaxed': 'Tranquila', 'Regular': 'Normal', 'Fast': 'Rápida',
+  [SANDWICH_RULES]: '<p>Está lloviendo comida. Atrápala con tu pan y arma un sándwich.</p><ul><li>Desliza el dedo por cualquier parte para mover el pan. También puedes usar el ratón o las flechas del teclado.</li><li>Procura que la comida caiga cerca del centro. Si la pila se inclina demasiado, la parte de arriba se resbala. Si cae muy centrada, la pila se endereza y ganas puntos extra.</li><li>Esquiva los calcetines, las botas y las espinas de pescado. Tiran hasta tres capas y te quitan un corazón. Dejar caer comida no cuesta nada.</li><li>El juego se acelera poco a poco y termina cuando te quedas sin corazones.</li></ul><p><b>Torre alta:</b> atrapa lo que quieras. Cuando caiga una tapa de pan brillante, atrápala para terminar el sándwich y ganar el bono, o déjala pasar y sigue apilando. El bono crece rápido con la altura, y con 10 ingredientes o más recuperas un corazón.</p><p><b>Pedidos de gatos:</b> cada gato quiere ciertos ingredientes, en cualquier orden. Atrapar otra cosa te quita un corazón. Cuando los tengas todos, atrapa la tapa de pan para servirlo. Cada cuatro pedidos recuperas un corazón.</p>'
+}, 'sandwich');
+game({
+  id: 'sandwich', name: 'Sandwich Stack', meta: '1 player', solo: true,
+  options: [
+    { key: 'mode', label: 'Game', def: 'tall', choices: [{ v: 'tall', label: 'Tall tower' }, { v: 'orders', label: 'Cat orders' }] },
+    { key: 'pace', label: 'Speed', def: 'relaxed', choices: [{ v: 'relaxed', label: 'Relaxed' }, { v: 'regular', label: 'Regular' }, { v: 'fast', label: 'Fast' }] }],
+  icon: '<svg viewBox="0 0 60 60"><path d="M10 21Q8 7 22 7H38Q52 7 50 21Z" fill="#c9853f"/><path d="M8 24q4-4 8 0t9 0 9 0 9 0 9 0v4H8z" fill="#63b545"/><rect x="10" y="28" width="40" height="5" rx="2.500" fill="#e5483c"/><path d="M9 33h42v3h-8l-6 6-6-6H9z" fill="#ffc531"/><rect x="10" y="38" width="40" height="4" rx="2" fill="#f59aa6"/><path d="M37 42l-6-6h12z" fill="#ffc531"/><rect x="9" y="42" width="42" height="11" rx="5" fill="#c9853f"/><rect x="11" y="43" width="38" height="7" rx="3" fill="#f3cf92"/></svg>',
+  rules: SANDWICH_RULES,
+  start(root, api) {
+    const mode = api.opts.mode === 'orders' ? 'orders' : 'tall', pace = SandwichSim.PACE[api.opts.pace] ? api.opts.pace : 'relaxed', KEY = mode + ':' + pace, T = SandwichSim.THICK, FAT = k => SandwichSim.FILL.includes(k) ? 1.5 : 1, A = SandwichArt, { E, R, P } = Art;
+    root.append(h('style', {}, `
+      .sw{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;touch-action:none}
+      .sw canvas{display:block;border-radius:12px;touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      .stage-sandwich{padding-bottom:10px!important}`));
+    const cv = h('canvas', { role: 'img', 'aria-label': LL('Falling food and your sandwich', 'Comida que cae y tu sándwich', 'Comida caindo e o seu sanduíche') }), c = cv.getContext('2d'), area = h('div', { class: 'sw' }, cv); root.append(area);
+    let W = 360, H = 640, u = 1, S = null, fx = [], words = [], clock = 0, shake = 0, moved = false, served = null, last = 0, raf = 0, keys = 0, look = null, lookOf = null;
+    const BASE = () => H - 64, Y = z => BASE() - (z - S.cam);
+    function size() {
+      const vw = Math.max(60, area.clientWidth), vh = Math.max(60, area.clientHeight), d = Math.min(2.5, devicePixelRatio || 1);
+      W = Math.max(320, Math.min(620, 640 * vw / vh)); u = Math.min(vw / W, vh / 640); H = vh / u;
+      cv.width = W * u * d; cv.height = H * u * d; cv.style.width = W * u + 'px'; cv.style.height = H * u + 'px';
+      if (S) { const k = W / S.W; S.x *= k; S.want *= k; S.items.forEach(i => { i.x *= k; }); S.W = W; S.H = H; paint(); }
+    }
+    const say = (t, x, z, col = '#fff', big) => words.push({ t, x: Math.max(70, Math.min(W - 70, x)), z, col, big, a: 0 });
+    const mix = (a, b, t) => { const p = q => [1, 3, 5].map(i => parseInt(q.substr(i, 2), 16)), A1 = p(a), B1 = p(b); return 'rgb(' + A1.map((v, i) => Math.round(v + (B1[i] - v) * t)).join() + ')'; };
+    const pal = [['#7cc8ee', '#dff3f5'], ['#4a78c8', '#f6b98c'], ['#1a1f4d', '#5a4a96'], ['#0b0d26', '#1c2050']];
+    const sky = i => { const t = Math.min(2.999, S.cam / 260), k = t | 0; return mix(pal[k][i], pal[k + 1][i], t - k); };
+    const text = (t, x, y, px, col, al = 'center', line = 'rgba(40,24,12,.75)') => { c.font = '800 ' + px + 'px ' + FONT; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (line) { c.strokeStyle = line; c.lineWidth = px * .24; c.strokeText(t, x, y); } c.fillStyle = col; c.fillText(t, x, y); };
+    const FONT = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    const put = (k, x, y, s = 1, rot = 0, o) => { c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.scale(s, s * FAT(k)); A[k](c, o); c.restore(); };
+    const heart = (x, y, s, f) => { c.save(); c.translate(x, y); c.scale(s, s); P(c, 'M0 8C-12 0-10-8-5-8Q-1-8 0-4Q1-8 5-8C10-8 12 0 0 8Z', f, 'rgba(60,20,20,.55)', 1.6); c.restore(); };
+    function back() {
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sky(0)); g.addColorStop(1, sky(1)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const night = Math.max(0, Math.min(1, (S.cam - 330) / 250));
+      if (night) for (let i = 0; i < 46; i++) { c.globalAlpha = night * (.45 + .5 * Math.abs(Math.sin(clock * 1.3 + i))); E(c, (i * 97.3) % W, (i * 61.7 + S.cam * .15) % H, 1 + i % 3 * .5, null, '#fff'); } c.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) { const y = H * .3 - i * 190 + S.cam * .5, x = (i * 173 + clock * (5 + i)) % (W + 160) - 80; if (y > -40 && y < H) { c.save(); c.translate(x, y); c.scale(.62, .62); c.globalAlpha = .8; Art.K.cloud(c, {}); c.restore(); } } c.globalAlpha = 1;
+      const f = S.cam * .8, b = BASE(); if (b + 20 + f - 120 < H) { E(c, W * .2, b + 46 + f, W * .6, 92, '#9ccf7f'); E(c, W * .85, b + 50 + f, W * .55, 74, '#86c06c'); }
+      const y = b + S.cam; if (y - 20 < H) {
+        c.fillStyle = '#6fae55'; c.fillRect(0, y - 12, W, H);
+        for (let r = 0; r < 4; r++) for (let i = 0; i * 26 < W + 26; i++) { c.fillStyle = (i + r) % 2 ? '#fff6ec' : r % 2 ? '#e0524d' : '#ec7a72'; c.fillRect(i * 26, y + 4 + r * 18, 26, 18); }
+      }
+    }
+    const plate = (x, y) => { E(c, x, y + 6, 66, 8, 'rgba(40,30,20,.22)'); E(c, x, y + 3, 62, 7, '#cfd8df'); E(c, x, y + 1, 62, 6, '#ffffff'); E(c, x, y + 1, 46, 3.6, '#e6ecf0'); };
+    function pile(x, y0, lean) { let z = 0; S.layers.forEach((l, i) => { const q = l.t == null ? 1 : Math.min(1, l.t), sq = 1 - Math.sin(q * Math.PI) * .25; c.save(); c.translate(x + l.x + lean(z), y0 - z); c.scale(2 - sq, sq * FAT(l.k)); A[l.k](c, i ? null : { face: true }); c.restore(); z += T[l.k]; }); return z; }
+    function ticket() {
+      const L = S.order.list, n = L.length, need = S.needs(), left = need.slice(), w = 66 + n * 33;
+      R(c, 8, 8, w, 62, 12, 'rgba(70,45,25,.25)'); R(c, 8, 6, w, 62, 12, '#fffaf0');
+      if (lookOf !== S.order) { lookOf = S.order; look = Art.randCat(Art.rng(S.order.look)); look.item = 'none'; if (look.hat === 'party') look.hat = 'beanie'; }
+      c.save(); c.beginPath(); c.rect(10, 6, 54, 61); c.clip(); c.translate(37, 84); c.scale(.62, .62); Art.cat(c, { ...look, mood: served ? 'happy' : 'ok' }); c.restore();
+      // tick off from the left whatever is already on the bread
+      const got = L.map(() => true); for (let i = n - 1; i >= 0; i--) { const j = left.indexOf(L[i]); if (j >= 0 && !served) { left.splice(j, 1); got[i] = false; } }
+      L.forEach((k, i) => { const x = 82 + i * 33; c.globalAlpha = got[i] ? .4 : 1; c.save(); c.translate(x, 34); c.scale(.33, 1.25); A[k](c); c.restore(); c.globalAlpha = 1; if (got[i]) P(c, `M${x - 6} 51l4 5 8-10`, null, '#2e8b57', 3.4); else { c.strokeStyle = '#d8c7ad'; c.lineWidth = 2; c.beginPath(); c.arc(x, 51, 5.5, 0, 7); c.stroke(); } });
+      if (!need.length && !served) { const t = LL('Now catch the top slice!', '¡Ahora atrapa la tapa!', 'Agora pegue a fatia de cima!'); text(t, W / 2, 92, 17, '#ffe27a'); }
+    }
+    function paint() {
+      const z = cv.width / W; c.setTransform(z, 0, 0, z, 0, 0); if (shake > 0) c.translate(Math.sin(clock * 70) * shake * 7, 0);
+      if (served) return paintServed();
+      back(); if (S.cam < 90) plate(S.x, BASE() + S.cam);
+      const st = S.strain().worst, wob = st > .68 ? Math.sin(clock * 22) * (st - .6) * 7 : 0, height = S.height();
+      pile(S.x, BASE() + S.cam, q => S.leanAt(q) + wob * q / Math.max(60, height));
+      for (const it of S.items) {
+        const y = Y(it.h), tilt = it.off ? it.vx * .012 * (1 + (clock % 9) * .2) : Math.sin(it.a + clock * 2.4) * .16 * Math.min(1, Math.max(0, (it.h - height) / 160));
+        if (it.k === 'top') { const g = c.createRadialGradient(it.x, y - 13, 8, it.x, y - 13, 66); g.addColorStop(0, 'rgba(255,232,120,.95)'); g.addColorStop(1, 'rgba(255,232,120,0)'); c.fillStyle = g; c.fillRect(it.x - 70, y - 80, 140, 140); }
+        if (!it.off && SandwichSim.YUCK.includes(it.k)) { c.globalAlpha = .5; E(c, it.x, y - 22, 37, 35, '#4b2b55'); c.globalAlpha = 1; }
+        put(it.k, it.x, y, 1, tilt);
+      }
+      fx.forEach(f => put(f.k, f.x, Y(f.z), 1, f.r));
+      words.forEach(w => { c.globalAlpha = Math.max(0, 1 - Math.max(0, w.a - .5) * 2); text(w.t, w.x, Y(w.z) - 34 - w.a * 40, w.big ? 24 : 18, w.col); c.globalAlpha = 1; });
+      if (mode === 'orders') ticket();
+      else if (S.fills() >= 3) { const t = LL(`Top slice bonus: +${SandwichSim.closeBonus(S.fills())}`, `Bono de la tapa: +${SandwichSim.closeBonus(S.fills())}`, `Bônus da fatia: +${SandwichSim.closeBonus(S.fills())}`); text(t, 14, 24, 17, '#ffe27a', 'left'); }
+      for (let i = 0; i < SandwichSim.HEARTS; i++) heart(W - 20, 22 + i * 24, 1.05, i < S.hearts ? '#ef4b55' : 'rgba(255,255,255,.35)');
+      if (!moved) { const y = H * .56, x = W / 2 + Math.sin(clock * 2.6) * 60; text(LL('Slide to move the bread', 'Desliza para mover el pan', 'Deslize para mover o pão'), W / 2, y, 20, '#fff'); E(c, x, y + 42, 13, 13, 'rgba(255,255,255,.9)'); P(c, `M${W / 2 - 92} ${y + 42}l9-8M${W / 2 - 92} ${y + 42}l9 8M${W / 2 + 92} ${y + 42}l-9-8M${W / 2 + 92} ${y + 42}l-9 8`, null, '#fff', 4); }
+    }
+    // the finished sandwich, zoomed out so the whole thing fits
+    function paintServed() {
+      const keep = S.cam; S.cam = 0; back(); S.cam = keep; const t = served.t, high = S.height() + 34, top = mode === 'orders' ? 190 : 170, s = Math.min(1.25, (BASE() - top) / high), k = Math.min(1, t * 3), sc = 1 + (s - 1) * k, out = Math.max(0, t - 2) * 5, x = S.x + (W / 2 - S.x) * k + out * out * W * .06;
+      c.save(); c.translate(x, BASE()); c.scale(sc, sc); plate(0, 0); const z = pile(0, 0, () => 0), tx0 = S.layers[S.layers.length - 1].x, py = Math.min(0, -70 + t * 260);
+      if (t > .15) { R(c, tx0 - 1.2, -z - 24 + py, 2.4, 26, 1, '#b98a4e'); E(c, tx0, -z - 24 + py, 7, 8.5, '#7d9a34'); E(c, tx0 + 1, -z - 29 + py, 2.5, 2.5, '#d8433a'); } c.restore();
+      if (mode === 'orders') ticket();
+      const y = mode === 'orders' ? 104 : 62, pop = Math.min(1, t * 4); text(served.title, W / 2, y, 27 * pop, '#fff'); text('+' + served.pts, W / 2, y + 34, 30 * pop, '#ffe27a'); if (served.heart) { heart(W / 2 + 62, y + 34, 1.5 * pop, '#ef4b55'); }
+      for (let i = 0; i < SandwichSim.HEARTS; i++) heart(W - 20, 22 + i * 24, 1.05, i < S.hearts ? '#ef4b55' : 'rgba(255,255,255,.35)');
+    }
+    function stat() {
+      const b = api.getBest(KEY), n = S.fills() - (served ? 1 : 0);
+      api.status(mode === 'orders' ? LL(`Order ${S.made + (served ? 0 : 1)}`, `Pedido ${S.made + (served ? 0 : 1)}`, `Pedido ${S.made + (served ? 0 : 1)}`) : n === 1 ? LL('1 filling', '1 ingrediente', '1 recheio') : LL(`${n} fillings`, `${n} ingredientes`, `${n} recheios`), null, LL(`Score ${S.score}`, `Puntos ${S.score}`, `Pontos ${S.score}`) + (b != null ? LL(` · Best ${b}`, ` · Récord ${b}`, ` · Recorde ${b}`) : ''));
+    }
+    function title(n) {
+      if (mode === 'orders') return [LL('Yum!', '¡Qué rico!', 'Que delícia!'), LL('Purrfect!', '¡Miauravilloso!', 'Miauravilhoso!'), LL('Thank you!', '¡Gracias!', 'Obrigado!')][S.made % 3];
+      return n < 6 ? LL('Tasty snack!', '¡Rico bocadillo!', 'Lanchinho gostoso!') : n < 10 ? LL('Big sandwich!', '¡Gran sándwich!', 'Sanduichão!') : n < 16 ? LL('Super sandwich!', '¡Súper sándwich!', 'Supersanduíche!') : LL('Sky-high sandwich!', '¡Sándwich de altura!', 'Sanduíche nas alturas!');
+    }
+    function events() {
+      if (!S.ev.length) return;
+      for (const [k, a, b, v] of S.ev.splice(0)) {
+        if (k === 'fall') fx.push({ k: a, x: b, z: v, vx: (b < S.x ? -1 : 1) * (50 + Math.random() * 110), vz: 90 + Math.random() * 90, r: 0, w: Math.random() * 8 - 4 });
+        if (k === 'catch') say('+' + v, a, b);
+        if (k === 'neat') say(LL('Neat!', '¡Centrado!', 'No centro!') + ' +' + v, a, b, '#ffe27a');
+        if (k === 'topple') say(LL('Oops, it slid off!', '¡Uy, se resbaló!', 'Opa, escorregou!'), a, b, '#ffd0c4', true);
+        if (k === 'yuck') say(LL('Yuck!', '¡Puaj!', 'Eca!'), a, b, '#ff9d8f', true);
+        if (k === 'wrong') say(LL('Not on the order!', '¡No está en el pedido!', 'Não está no pedido!'), a, b, '#ff9d8f', true);
+        if (k === 'hurt') shake = 1;
+        if (k === 'done') { served = { t: 0, pts: b, heart: v, title: title(a) }; fx = []; words = []; }
+        if (k === 'over') lose();
+      }
+      stat();
+    }
+    function lose() {
+      api.finish(); const r = S.score ? api.best(KEY, S.score) : { prev: null }, n = S.made, t = S.tallest;
+      const first = mode === 'orders' ? (n === 1 ? LL('You served 1 cat', 'Atendiste a 1 gato', 'Você serviu 1 gato') : LL(`You served ${n} cats`, `Atendiste a ${n} gatos`, `Você serviu ${n} gatos`)) : t === 1 ? LL('Your tallest pile had 1 filling', 'Tu pila más alta tuvo 1 ingrediente', 'Sua pilha mais alta teve 1 recheio') : LL(`Your tallest pile had ${t} fillings`, `Tu pila más alta tuvo ${t} ingredientes`, `Sua pilha mais alta teve ${t} recheios`);
+      setTimeout(() => { if (api.alive()) api.over(LL('Out of hearts', 'Sin corazones', 'Acabaram os corações'), first + LL(` and you scored <b>${S.score}</b>.`, ` y lograste <b>${S.score}</b> puntos.`, ` e fez <b>${S.score}</b> pontos.`) + (r.better && r.prev != null ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : r.prev != null ? LL(` Best: ${r.prev}.`, ` Récord: ${r.prev}.`, ` Recorde: ${r.prev}.`) : '')); }, 1100);
+    }
+    function tick(dt) {
+      clock += dt; shake = Math.max(0, shake - dt * 2.5);
+      if (served) { served.t += dt; if (served.t > 2.7) { served = null; S.nextSandwich(); S.x = S.want = Math.max(44, Math.min(W - 44, S.want)); stat(); } return; }
+      if (keys) { S.want = S.x + keys * 60; moved = true; }
+      if (moved) { S.step(dt); events(); }
+      fx.forEach(f => { f.vz -= 900 * dt; f.z += f.vz * dt; f.x += f.vx * dt; f.r += f.w * dt; }); fx = fx.filter(f => f.z > S.cam - 130);
+      words.forEach(w => { w.a += dt; }); words = words.filter(w => w.a < 1);
+    }
+    // Pauses by itself while the rules or any other sheet is open.
+    const loop = t => { if (!api.alive()) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!document.querySelector('.overlay')) { tick(dt); paint(); } raf = requestAnimationFrame(loop); };
+    // Touch moves the bread by as much as the finger moves, so a thumb never has to cover it. A mouse points at the spot.
+    let pid = null, px = 0; const scale = () => W / cv.getBoundingClientRect().width;
+    area.addEventListener('pointerdown', e => { if (pid != null || S.over) return; pid = e.pointerId; px = e.clientX; try { area.setPointerCapture(pid); } catch (_) {} });
+    area.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse') { S.want = (e.clientX - cv.getBoundingClientRect().left) * scale(); moved = true; return; }
+      if (e.pointerId !== pid) return; const d = (e.clientX - px) * scale(); px = e.clientX; if (!d) return; moved = true; S.want = Math.max(44, Math.min(W - 44, S.want + d * 1.25));
+    });
+    const up = e => { if (e.pointerId === pid) pid = null; }; area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up); area.addEventListener('lostpointercapture', up);
+    const held = new Set(), key = (e, on) => { const k = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!k) return; if (on) { if (document.querySelector('.overlay')) return; e.preventDefault(); held.add(k); } else held.delete(k); const was = keys; keys = [...held].reduce((a, q) => a + q, 0); if (was && !keys) S.want = S.x; };
+    api.listen(window, 'keydown', e => key(e, true)); api.listen(window, 'keyup', e => key(e, false)); api.listen(window, 'blur', () => { held.clear(); keys = 0; });
+    api.listen(window, 'resize', size); api.onCleanup(() => { cancelAnimationFrame(raf); cv.width = 0; });
+    size(); S = SandwichSim.create(mode, pace, W, H); stat(); paint(); raf = requestAnimationFrame(loop);
+    if (window.__test) window.__sw = { S, tick, paint, get served() { return served; } };
   }
 });
 /* ---------- boot ---------- */
