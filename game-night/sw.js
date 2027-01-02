@@ -1,8 +1,8 @@
 // Game Night offline support.
 // The app, word list and icons are cached on install. Pages: network first so updates arrive, cache when offline.
 // Fonts from Google are cached the first time they load, so each look keeps its fonts offline.
-const CACHE = "game-night-93f9e10e65";
-const WORDS_ES = "gamenight-words-es-1"; // change the number if words-es.txt changes
+const CACHE = "game-night-b71711d184";
+const WORDS_ES = "gamenight-words-es-1"; // change the number if words-es.txt or words-pt.txt changes
 const FILES = ["./", "index.html", "words.txt", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(
@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
     return;
   }
-  if (url.pathname.endsWith("/words-es.txt")) { // Spanish words: fetched only when Spanish is used, then kept across updates
+  if (/\/words-(es|pt)\.txt$/.test(url.pathname)) { // Spanish and Portuguese words: fetched only when that language is used, then kept across updates
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
       if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(WORDS_ES).then(c => c.put(req, copy))); }
       return r;

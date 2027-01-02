@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Game Night"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Game Night</title>
-<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle, spot the difference, a Where's Waldo-style cat search, a jigsaw maker, a bubble shooter, cat memory, a cat cafe time management game and more, with switchable looks. A game night arcade or parlor games app. Plays in English or Spanish (español).">
+<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle, spot the difference, a Where's Waldo-style cat search, a jigsaw maker, a bubble shooter, cat memory, a cat cafe time management game and more, with switchable looks. A game night arcade or parlor games app. Plays in English, Spanish (español) or Brazilian Portuguese (português).">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f6f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -587,27 +587,33 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
   </section>
 </div>
 <script>
-/* ---------- language (English / Spanish) ----------
+/* ---------- language (English / Spanish / Brazilian Portuguese) ----------
    English text stays in the code and doubles as the lookup key.
    - ES({ 'English': 'Español' }, 'gameid') registers Spanish. With a game id the entries apply only
      to that game; without one they apply everywhere. Values can be functions of the arguments.
+   - PT({...}, 'gameid') does the same for Brazilian Portuguese (src/pt/*.js holds all games).
    - h(), sv(), setStatus, toast, modal, pass screens and the game definition look plain text up by themselves.
    - Text with values in it: tx`${name}'s turn` looks up "{0}'s turn". String arguments are looked up too.
    - tx('text') only where code sets textContent / innerHTML / aria-label directly.
    Missing text falls back to English. In tests set window.__txMiss = new Set() to collect misses. */
-const ES_ALL = {}, ES_GAME = {};
-function ES(obj, gameId) { Object.assign(gameId ? (ES_GAME[gameId] = ES_GAME[gameId] || {}) : ES_ALL, obj); }
-let lang = (() => { try { return JSON.parse(localStorage.getItem('gamenight:lang')) === 'es' ? 'es' : 'en'; } catch (e) { return 'en'; } })();
+const LANGS = { en: 'English', es: 'Español', pt: 'Português' };
+const DICT = { es: { all: {}, game: {} }, pt: { all: {}, game: {} } };
+const addWords = d => (obj, gameId) => { Object.assign(gameId ? (d.game[gameId] = d.game[gameId] || {}) : d.all, obj); };
+const ES = addWords(DICT.es), PT = addWords(DICT.pt);
+let lang = (() => { try { const l = JSON.parse(localStorage.getItem('gamenight:lang')); return LANGS[l] ? l : 'en'; } catch (e) { return 'en'; } })();
 const isES = () => lang === 'es';
+// picks the text for the current language: byLang(english, spanish, portuguese)
+const byLang = (en, es, pt) => lang === 'es' ? es : lang === 'pt' && pt !== undefined ? pt : en;
 let txGame = null; // id of the game whose own wording wins (set while a game is open)
 const has = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k);
-function esFind(key, gid) {
-  const own = ES_GAME[gid || txGame];
-  return has(own, key) ? own[key] : has(ES_ALL, key) ? ES_ALL[key] : undefined;
+function trFind(key, gid, l = lang) {
+  const d = DICT[l]; if (!d) return undefined;
+  const own = d.game[gid || txGame];
+  return has(own, key) ? own[key] : has(d.all, key) ? d.all[key] : undefined;
 }
 function txPlain(s, gid) {
-  if (lang !== 'es' || typeof s !== 'string' || !s) return s;
-  const v = esFind(s, gid);
+  if (lang === 'en' || typeof s !== 'string' || !s) return s;
+  const v = trFind(s, gid);
   if (v === undefined) { if (window.__txMiss && /[A-Za-z]{2}/.test(s) && !(window.__txOut && window.__txOut.has(s))) window.__txMiss.add((gid || txGame || '') + '|' + s); return s; }
   const out = typeof v === 'function' ? v() : v;
   if (window.__txOut) window.__txOut.add(out);
@@ -616,10 +622,10 @@ function txPlain(s, gid) {
 function tx(s, ...args) {
   if (!Array.isArray(s)) return txPlain(s);
   let out;
-  if (lang === 'es') {
+  if (lang !== 'en') {
     const key = s.reduce((a, part, i) => a + '{' + (i - 1) + '}' + part);
     const a = args.map(x => txPlain(x));
-    const v = esFind(key);
+    const v = trFind(key);
     if (v !== undefined) out = typeof v === 'function' ? v(...a) : v.replace(/\{(\d)\}/g, (_, i) => a[i]);
     else { if (window.__txMiss && /[A-Za-z]{2}/.test(s.join(' '))) window.__txMiss.add((txGame || '') + '|' + key); args = a; }
   }
@@ -627,15 +633,15 @@ function tx(s, ...args) {
   if (window.__txOut) window.__txOut.add(out);
   return out;
 }
-// Word games: Spanish adds Ñ and treats accented letters as plain ones (á = a).
+// Word games: Spanish adds Ñ. Spanish and Portuguese treat accented letters as plain ones (á = a, ç = c).
 const ALPHABET = () => isES() ? 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const LETTER = /^[A-ZÑ]$/;
-const plainLetters = s => isES() ? s.toUpperCase().normalize('NFD').replace(/N\u0303/g, 'Ñ').replace(/[\u0300-\u036f]/g, '') : s.toUpperCase();
+const plainLetters = s => lang !== 'en' ? s.toUpperCase().normalize('NFD').replace(/N\u0303/g, isES() ? 'Ñ' : 'N').replace(/[\u0300-\u036f]/g, '') : s.toUpperCase();
 const TX_ATTR = { 'aria-label': 1, title: 1, placeholder: 1, alt: 1, html: 1 };
 function setLang(l) {
-  lang = l === 'es' ? 'es' : 'en';
+  lang = LANGS[l] ? l : 'en';
   try { localStorage.setItem('gamenight:lang', JSON.stringify(lang)); } catch (e) {}
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
 }
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -751,13 +757,14 @@ const favs = new Set(store.get('favs', [])); // favourite games, saved on this d
 function toggleFav(g) { favs.has(g.id) ? favs.delete(g.id) : favs.add(g.id); store.set('favs', [...favs]); renderHome(); }
 // extra search words (other names people use) on top of AKA
 const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters', cats: 'cat sudoku kitty queens star battle', towers: 'color tower sorting ball sort water sort stack', spot: 'find the differences photo hunt', whiskers: 'waldo wally wheres find the cat hidden cats seek and find', jigsaw: 'puzzle generator photo puzzles', bubbles: 'bubble shooter bust a move puzzle bobble', catmatch: 'memory matching pairs concentration', cafe: 'time management restaurant diner dash cooking serve' };
-// Spanish search words, matched in either language
+// Spanish and Portuguese search words, matched in any language
 const ALSO_ES = { four: 'conecta 4 cuatro en linea', dice: 'generala yatzy dados', star: 'estrella china', dots: 'timbiriche cuadritos', hangman: 'colgado', tictactoe: 'gato tatetí tres en raya michi', poker: 'cartas', pachisi: 'parchis parques', blocks: 'bloques', mines: 'minas', words: 'letras palabras cruzadas', mystery: 'adivina la palabra cinco letras', cats: 'gatos gatitos', blackjack: 'veintiuno 21', rummy: 'rumi fichas', checkers: 'damas', oldmaid: 'mona solterona vieja', gofish: 'pesca cartas', clash: 'cartas colores', dominoes: 'domino', towers: 'ordenar torres pelotas', spot: 'diferencias busca', whiskers: 'wally gatos buscar', jigsaw: 'puzle puzzle foto', bubbles: 'burbujas bolas', catmatch: 'memoria parejas memorama gatos', cafe: 'restaurante gatos cocina tiempo cafeteria' };
+const ALSO_PT = { four: 'ligue 4 quatro em linha', dice: 'general yam dados', star: 'dama chinesa estrela', dots: 'pontinhos quadradinhos', hangman: 'forca', tictactoe: 'jogo da velha galo', poker: 'baralho cartas', pachisi: 'ludo', blocks: 'blocos', mines: 'minas bombas', words: 'letras palavras cruzadas', mystery: 'termo adivinhe a palavra cinco letras', cats: 'gatos gatinhos', blackjack: 'vinte e um 21', rummy: 'rummi pecas', checkers: 'dama damas', oldmaid: 'mico burro', gofish: 'pescaria baralho', clash: 'cartas cores', dominoes: 'domino', towers: 'ordenar torres bolas', spot: 'sete erros diferencas', whiskers: 'wally gatos procurar', jigsaw: 'quebra cabeca foto', bubbles: 'bolhas bolinhas', catmatch: 'memoria pares gatos', cafe: 'restaurante gatos cozinha cafeteria' };
 const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const squash = t => norm(t).replace(/ /g, '');
 function matches(g, q) {
   if (!q) return true;
-  const hay = [g.name, esFind(g.name, g.id), AKA[g.id], ALSO[g.id], ALSO_ES[g.id], g.meta, isES() && txPlain(g.meta, g.id), g.id].filter(Boolean).join(' ');
+  const hay = [g.name, trFind(g.name, g.id, 'es'), trFind(g.name, g.id, 'pt'), AKA[g.id], ALSO[g.id], ALSO_ES[g.id], ALSO_PT[g.id], g.meta, txPlain(g.meta, g.id), g.id].filter(Boolean).join(' ');
   const words = norm(q).split(' ');
   return words.every(w => norm(hay).includes(w)) || squash(hay).includes(squash(q));
 }
@@ -920,7 +927,7 @@ function showRules(g) {
   g = g && g.rules ? g : session && session.g;
   if (!g) return;
   const aka = AKA[g.id] ? tx`<p class="aka">Commonly known as <b>${AKA[g.id]}</b>. This is an independent version and isn't affiliated with that game or its makers.</p>` : '';
-  modal({ title: tx`How to play ${txPlain(g.name, g.id)}`, body: aka + (isES() && esFind('#rules', g.id) || txPlain(g.rules, g.id)), actions: [{ label: session && !$('#play').hidden ? 'Back to the game' : 'Got it', value: true, primary: true }] });
+  modal({ title: tx`How to play ${txPlain(g.name, g.id)}`, body: aka + (trFind('#rules', g.id) || txPlain(g.rules, g.id)), actions: [{ label: session && !$('#play').hidden ? 'Back to the game' : 'Got it', value: true, primary: true }] });
 }
 
 /* ---------- looks (skins) ---------- */
@@ -949,13 +956,13 @@ function openSettings() {
       h('span', { class: 'skin-txt' }, h('b', {}, sk.name), h('small', {}, sk.note)))));
   }
   draw();
-  const langSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Language' }, [['en', 'English'], ['es', 'Español']].map(([id, label]) => h('button', { lang: id, 'aria-pressed': String(lang === id), onclick: e => { if (lang === id) return; setLang(id); if (isES()) loadWords(); localizePage(); renderHome(); e.currentTarget.closest('.overlay')._close(null); openSettings(); } }, label)));
+  const langSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Language' }, Object.entries(LANGS).map(([id, label]) => h('button', { lang: id === 'pt' ? 'pt-BR' : id, 'aria-pressed': String(lang === id), onclick: e => { if (lang === id) return; setLang(id); if (lang !== 'en') loadWords(); localizePage(); renderHome(); e.currentTarget.closest('.overlay')._close(null); openSettings(); } }, label)));
   modal({ title: 'Settings', body: [h('div', { class: 'field' }, h('label', {}, 'Language'), langSeg), h('div', { class: 'field' }, h('label', {}, 'Look'), list), h('p', { class: 'muted', style: { fontSize: '13px' } }, 'Your choices are saved on this device and apply to every game.')], actions: [{ label: 'Done', value: true, primary: true }] });
 }
 
 // Text written directly in body.html: remember the English, show the chosen language.
 function localizePage() {
-  document.documentElement.lang = lang;
+  setLang(lang);
   $('#tagline').textContent = tx`${GAMES.length} games in one place. Play solo, pass the device around the table, or take on the computer.`;
   document.querySelectorAll('.filters .chip, .foot, #btn-rules span').forEach(e => { e.dataset.en = e.dataset.en || e.textContent; e.textContent = tx(e.dataset.en); });
   document.querySelectorAll('#search, .filters, .view .iconbtn').forEach(e => ['placeholder', 'aria-label'].forEach(a => { if (!e.hasAttribute(a)) return; const k = 'data-en-' + a; if (!e.hasAttribute(k)) e.setAttribute(k, e.getAttribute(a)); e.setAttribute(a, tx(e.getAttribute(k))); }));
@@ -992,7 +999,7 @@ ES({
   'Switch between a person and the computer': 'Cambiar entre una persona y la computadora', 'Computer player': 'Jugador computadora', 'How to play {0}': 'Cómo jugar: {0}',
   'Look at board': 'Ver el tablero', 'Play again': 'Jugar otra vez', 'Back to the game': 'Volver al juego',
   '<p class="aka">Commonly known as <b>{0}</b>. This is an independent version and isn\'t affiliated with that game or its makers.</p>': '<p class="aka">Conocido comúnmente como <b>{0}</b>. Esta es una versión independiente, sin relación con ese juego ni con sus creadores.</p>',
-  'Connect Four': 'Conecta 4', 'Parcheesi': 'Parcheesi',
+  'Connect Four': 'Conecta 4', 'Parcheesi': 'Parcheesi', "Where's Waldo?": '¿Dónde está Wally?',
   'Classic': 'Clásico', 'Green felt and warm wood. Follows your light or dark mode.': 'Fieltro verde y madera cálida. Sigue tu modo claro u oscuro.',
   'Toy Box': 'Juguetero', 'Bold primary colours, thick outlines, chunky shadows.': 'Colores primarios vivos, contornos gruesos y sombras marcadas.',
   'Night Arcade': 'Arcade Nocturno', 'Dark grid with neon glow.': 'Cuadrícula oscura con brillo neón.',
@@ -1273,6 +1280,336 @@ const HANG_ES = {
 };
 // Secret words for the five-letter game in Spanish. Guesses can be any 5-letter word in words-es.txt.
 const MYSTERY_ES = 'ABEJA ABRIL ABRIR ACERO ACIDO ACTOR ADIOS AGUAS AGUJA AHORA ALDEA ALETA ALGAS ALMAS ALTAR AMIGA AMIGO ANCHO ANDAR ANGEL ANIMO ANTES APOYO ARBOL ARDOR AREAS ARENA ARROZ ASADO ASTRO ATLAS ATRAS AUTOR AUTOS AVENA AVION AVISO AYUDA AZOTE BAILE BAJAR BALDE BALSA BANCO BANDA BARCO BARRO BEBER BELLO BESAR BICHO BLUSA BOLSA BOLSO BOMBA BORDE BOTAS BOTON BRAZO BRISA BROMA BUENO BURRO BUZON CABLE CABRA CACAO CAIDA CALLE CALMA CALOR CAMPO CANAL CANTO CARGA CARNE CARRO CARTA CASCO CAUSA CEBRA CEJAS CENAR CERCA CERDO CERRO CHICA CHICO CHILE CIELO CINCO CINTA CIRCO CIVIL CLARO CLASE CLAVE CLAVO CLIMA COBRE COCHE CODOS COLOR COMER COMUN CONDE COPIA CORAL CORTE COSTA CREMA CRUDO CUERO CUEVA CURVA DANZA DATOS DEBER DEDOS DELTA DENSO DESEO DIETA DISCO DOBLE DOLOR DUCHA DUEÑO DULCE DUNAS ENANO ENERO ENTRE ERROR ESTAR ETAPA EXITO FALDA FALSO FAROL FAVOR FECHA FELIZ FERIA FIBRA FICHA FINAL FIRMA FLACO FLOTA FONDO FORMA FRASE FRENO FRESA FRUTA FUEGO FUERA FUGAZ GAFAS GANAR GANSO GENTE GESTO GIRAR GLOBO GOLPE GORRA GORRO GOTAS GRANO GRASA GRITO GRUPO GUION GUSTO HABER HACER HACIA HIELO HIGOS HOGAR HOJAS HONGO HONOR HORNO HOTEL HUESO HUEVO HUMOR IDEAL IGUAL IMPAR INDIO ISLAS JABON JAMON JARRA JOVEN JOYAS JUEGO JUGAR JULIO JUNIO JUNTO LABIO LAPIZ LARGO LAVAR LECHE LENTO LETRA LIBRA LIBRE LIBRO LIMON LINDO LINEA LLAMA LLANO LLAVE LLENO LUCHA LUGAR LUNAR LUNES MADRE MAGIA MANGO MANTA MAREA MARZO MAYOR MEDIA MEDIR MENOR MENTA MESAS METAL METRO MIEDO MITAD MOLDE MONTE MORAL MOTOR MUNDO MUSEO NADAR NARIZ NEGRO NIEVE NIVEL NIÑOS NOCHE NORTE NOVIA NOVIO NUBES NUEVO NUNCA OASIS OESTE OLIVA ONDAS OPERA ORDEN OREJA OTOÑO OVEJA PADRE PALMA PANAL PANDA PAPEL PARED PARTE PASEO PASTA PATIO PAUSA PECHO PEDAL PEINE PERLA PERRO PESCA PIANO PICOS PILAS PINZA PISTA PIZZA PLATA PLATO PLAYA PLAZA PLOMO PLUMA POBRE PODER POEMA POETA POLLO POLVO PRADO PRIMO PULPO PULSO PUNTO QUESO QUIEN RADIO RAMAS RATON RAYOS REINA RELOJ RENTA RESTO REZAR RITMO ROBOT ROCAS RODEO ROSAS RUBIO RUEDA RUGIR RUIDO RUMBO SABER SABIO SABOR SACAR SALIR SALSA SALTO SALUD SANTO SELLO SELVA SERIO SEÑAL SEÑOR SIETE SIGLO SILLA SOBRE SOLAR SONAR SUAVE SUCIO SUELO SUEÑO SURCO TABLA TALLO TAPAS TARDE TAREA TARRO TAZAS TECHO TECLA TEMOR TENIS TERCO TEXTO TIGRE TINTA TOCAR TOMAR TORRE TORTA TOTAL TRAJE TRIBU TRIGO TROZO TRUCO TUMBA TUNEL UNION VACAS VALLE VALOR VAPOR VERDE VIAJE VIDEO VIEJO VIGIA VISTA VIVIR VOLAR VUELO YEGUA YOGUR ZANJA ZORRO ZURDO'.split(' ');
+/* ---------- Brazilian Portuguese: shared words, home, setup and settings (uses esN, lc1, uc1 from src/es) ---------- */
+// "em" + article: em o quarto = no quarto, em a linha = na linha
+const ptIn = s => ('em ' + s).replace(/^em (os?|as?) /, 'n$1 ');
+const ptNum = n => String(n).replace('.', ','); // 6.5 = 6,5
+PT({
+  // shell
+  'OK': 'OK', 'Rules': 'Regras', 'Settings': 'Ajustes', 'Language': 'Idioma', 'Look': 'Visual', 'Done': 'Pronto', 'Cancel': 'Cancelar', 'Start': 'Começar', 'Got it': 'Entendi',
+  'Hand the device to': 'Passe o aparelho para', "I'm {0}, show me": 'Sou {0}, pode mostrar',
+  '{0} games in one place. Play solo, pass the device around the table, or take on the computer.': '{0} jogos em um só lugar. Jogue sozinho, passe o aparelho pela mesa ou desafie o computador.',
+  'Search games, e.g. Tetris or Falling Blocks': 'Busque jogos, ex.: Tetris ou Xadrez', 'Search games': 'Buscar jogos', 'Filter games': 'Filtrar jogos',
+  'All games': 'Todos os jogos', '★ Favorites': '★ Favoritos', 'Play solo': 'Jogar sozinho', 'Pass & play': 'Passar e jogar',
+  'Everything runs on this one device. Nothing is sent anywhere, and best scores stay in this browser.': 'Tudo funciona neste aparelho. Nada é enviado para lugar nenhum, e os recordes ficam neste navegador.',
+  'New game': 'Novo jogo',
+  'Also known as {0} · {1}': 'Também conhecido como {0} · {1}', 'Play {0}': 'Jogar {0}', 'Remove {0} from favorites': 'Tirar {0} dos favoritos', 'Add {0} to favorites': 'Adicionar {0} aos favoritos',
+  'Favorite': 'Favorito', 'Add to favorites': 'Adicionar aos favoritos', 'Rules for {0}': 'Regras de {0}', 'No games match "{0}".': 'Nenhum jogo encontrado para "{0}".',
+  'No favorites yet. Tap the star on any game to add it here.': 'Nenhum favorito ainda. Toque na estrela de um jogo para colocá-lo aqui.', 'No games here.': 'Nenhum jogo aqui.',
+  'Player {0}': 'Jogador {0}', 'Easy': 'Fácil', 'Medium': 'Médio', 'Hard': 'Difícil', 'Expert': 'Especialista', 'Computer skill': 'Nível do computador', 'Players': 'Jogadores',
+  'Name of player {0}': 'Nome do jogador {0}', 'Computer': 'Computador', 'Person': 'Pessoa', '{0} plays {1}. Tap to switch.': '{0} joga na posição {1}. Toque para trocar.',
+  'Switch between a person and the computer': 'Trocar entre uma pessoa e o computador', 'Computer player': 'Jogador computador', 'How to play {0}': 'Como jogar: {0}',
+  'Look at board': 'Ver o tabuleiro', 'Play again': 'Jogar de novo', 'Back to the game': 'Voltar ao jogo',
+  '<p class="aka">Commonly known as <b>{0}</b>. This is an independent version and isn\'t affiliated with that game or its makers.</p>': '<p class="aka">Mais conhecido como <b>{0}</b>. Esta é uma versão independente, sem ligação com esse jogo nem com seus criadores.</p>',
+  'Connect Four': 'Lig 4', 'Parcheesi': 'Parcheesi', "Where's Waldo?": 'Onde está Wally?',
+  'Classic': 'Clássico', 'Green felt and warm wood. Follows your light or dark mode.': 'Feltro verde e madeira. Acompanha o modo claro ou escuro.',
+  'Toy Box': 'Caixa de Brinquedos', 'Bold primary colours, thick outlines, chunky shadows.': 'Cores primárias fortes, contornos grossos e sombras marcadas.',
+  'Night Arcade': 'Fliperama Noturno', 'Dark grid with neon glow.': 'Grade escura com brilho neon.',
+  'Walnut & Felt': 'Nogueira e Feltro', 'A wooden games table with brass trim.': 'Uma mesa de jogos de madeira com detalhes em latão.',
+  'Sketchbook': 'Caderno', 'Graph paper, pen lines and highlighters.': 'Papel quadriculado, traços de caneta e marca-texto.',
+  'Your choices are saved on this device and apply to every game.': 'Suas escolhas ficam salvas neste aparelho e valem para todos os jogos.',
+  'Start over?': 'Recomeçar?', 'Leave this game?': 'Sair deste jogo?', '<p>The game in progress will be lost.</p>': '<p>A partida em andamento será perdida.</p>',
+  'Keep playing': 'Continuar jogando', 'Start over': 'Recomeçar', 'Leave': 'Sair',
+  // number of players
+  'Number of players': 'Número de jogadores', '1 player': '1 jogador', 'just me': 'só eu', '2 players': '2 jogadores', '1–2 players': '1–2 jogadores', '1–4 players': '1–4 jogadores', '1–6 players': '1–6 jogadores',
+  '2–4 players': '2–4 jogadores', '2–5 players': '2–5 jogadores', '2–6 players': '2–6 jogadores', '2 or 4 players': '2 ou 4 jogadores', '2, 3, 4 or 6 players': '2, 3, 4 ou 6 jogadores',
+  // words many games use
+  "{0}'s turn": 'Vez de {0}', 'Your turn': 'Sua vez', '{0} wins': '{0} venceu', '{0} wins!': '{0} venceu!', 'Tie game': 'Empate', 'Game over': 'Fim de jogo', 'Solved!': 'Resolvido!',
+  'Undo': 'Desfazer', 'Hint': 'Dica', 'Pass': 'Passar', 'End turn': 'Encerrar vez', 'Resign': 'Desistir', 'Clear': 'Limpar', 'Place': 'Colocar', 'Difficulty': 'Dificuldade', 'Puzzle': 'Desafio', 'Board': 'Tabuleiro',
+  'White': 'Brancas', 'Black': 'Pretas', '{0} resigns?': '{0} desiste?', '{0} resigned.': '{0} desistiu.', '{0} points': n => esN(n, 'ponto', 'pontos'), '{0} pts': '{0} pts',
+  'Round {0}': 'Rodada {0}', '{0}/13': '{0}/13', '{0} puzzle': l => 'Nível ' + lc1(l), 'Time <b>{0}</b>.': 'Tempo: <b>{0}</b>.', 'Time: <b>{0}</b>.': 'Tempo: <b>{0}</b>.',
+  ' New best time!': ' Novo melhor tempo!', ' Best: {0}.': ' Recorde: {0}.', ' and ': ' e ', 'empty': 'vazia', 'Empty': 'Vazia',
+  '{0} drew a card.': '{0} comprou uma carta.', '{0} cards': n => esN(n, 'carta', 'cartas'), 'cards': 'cartas', 'Hand hidden': 'Mão escondida', 'Rack hidden': 'Suporte escondido', 'Draw pile': 'Monte',
+  'Everyone else, look away from the screen.': 'Os outros, não olhem para a tela.', 'Everyone else, look away from the rack.': 'Os outros, não olhem para as peças.',
+  ' {0} is skipped.': ' {0} perde a vez.', '{0} is skipped': '{0} perde a vez',
+  // playing cards
+  '{0} of {1}': '{0} de {1}', 'spades': 'espadas', 'hearts': 'copas', 'diamonds': 'ouros', 'clubs': 'paus', 'Face-down card': 'Carta virada para baixo',
+  'ace': 'ás', 'two': 'dois', 'three': 'três', 'four': 'quatro', 'five': 'cinco', 'six': 'seis', 'seven': 'sete', 'eight': 'oito', 'nine': 'nove', 'ten': 'dez', 'jack': 'valete', 'queen': 'dama', 'king': 'rei',
+  'aces': 'ases', 'twos': 'dois', 'threes': 'três', 'fours': 'quatros', 'fives': 'cincos', 'sixes': 'seis', 'sevens': 'setes', 'eights': 'oitos', 'nines': 'noves', 'tens': 'dez', 'jacks': 'valetes', 'queens': 'damas', 'kings': 'reis',
+  'High card': 'Carta alta', 'Pair': 'Par', 'Two pair': 'Dois pares', 'Three of a kind': 'Trinca', 'Straight': 'Sequência', 'Flush': 'Flush', 'Full house': 'Full house', 'Four of a kind': 'Quadra', 'Straight flush': 'Straight flush',
+  // colours
+  'red': 'vermelho', 'blue': 'azul', 'green': 'verde', 'yellow': 'amarelo', 'orange': 'laranja', 'black': 'preto'
+});
+document.head.append(h('style', {}, 'html[lang="pt-BR"] .tl.drawn::before{content:"NOVA"}html[lang="pt-BR"] .fd-die.held::after{content:"FICA"}@media (max-width:699px){html[lang="pt-BR"] #play-title{font-size:17px;line-height:1.12;white-space:normal;text-wrap:balance}}'));
+/* ---------- Brazilian Portuguese: solo puzzles and board games ---------- */
+PT({
+  'Sudoku': 'Sudoku',
+  '#rules': '<p>Preencha a grade para que cada linha, cada coluna e cada bloco de 3×3 tenha os números de 1 a 9 exatamente uma vez.</p><ul><li>Toque em um quadrado e depois em um número.</li><li><b>Notas</b> permite anotar vários candidatos.</li><li>Números errados ficam vermelhos. <b>Dica</b> preenche o quadrado escolhido.</li></ul>',
+  'Notes: on': 'Notas: sim', 'Notes: off': 'Notas: não', 'Erase': 'Apagar', 'Select an empty or wrong square first': 'Primeiro escolha um quadrado vazio ou errado',
+  'Row {0}, column {1}, {2}': 'Linha {0}, coluna {1}, {2}', 'empty': 'vazio', '{0} left': 'mais {0}',
+  'Time <b>{0}</b> · {1} mistake{2} · {3} hint{4}.': (t, m, _, n) => `Tempo: <b>${t}</b> · ${esN(m, 'erro', 'erros')} · ${esN(n, 'dica', 'dicas')}.`
+}, 'sudoku');
+PT({
+  'Minesweeper': 'Campo Minado',
+  '#rules': '<p>Abra todos os quadrados que não escondem uma mina. O primeiro toque é sempre seguro.</p><ul><li>Um número mostra quantas minas encostam naquele quadrado, também na diagonal.</li><li>Use o botão redondo <b>Cavar/Bandeira</b> no canto inferior direito (ele acompanha o zoom), segure o dedo no quadrado ou clique com o botão direito para marcar uma mina.</li><li>Toque em um número que já tem todas as minas marcadas para abrir os outros vizinhos de uma vez.</li></ul>',
+  'Easy · 9×9': 'Fácil · 9×9', 'Medium · 16×16': 'Médio · 16×16', 'Hard · 16×30': 'Difícil · 16×30',
+  'Best {0} · ': 'Recorde {0} · ', '{0}Dig/Flag switch is bottom-right · long-press also flags': '{0}Cavar/Bandeira fica embaixo à direita · segure o dedo para marcar',
+  'Flag': 'Bandeira', 'Dig': 'Cavar', 'Flag mode, tap to switch to dig': 'Modo bandeira, toque para mudar para cavar', 'Dig mode, tap to switch to flag': 'Modo cavar, toque para mudar para bandeira',
+  'Hidden square': 'Quadrado fechado', 'Mine': 'Mina', '{0} mines nearby': n => esN(n, 'mina por perto', 'minas por perto'), 'Flagged square': 'Quadrado com bandeira', 'Empty': 'Vazio',
+  '{0} mines left': n => n == 1 ? 'Falta 1 mina' : `Faltam ${n} minas`, 'Boom! You hit a mine.': 'Bum! Você pisou em uma mina.', 'You hit a mine': 'Você pisou em uma mina', 'Better luck next time.': 'Mais sorte na próxima.', 'Board cleared!': 'Campo limpo!'
+}, 'mines');
+PT({
+  'Falling Blocks': 'Blocos que Caem',
+  '#rules': '<p>As peças caem no poço. Mova e gire para completar linhas. Linhas cheias somem e valem pontos. O jogo acaba quando a pilha chega ao topo.</p><ul><li><b>Toque:</b> use os botões ou deslize no poço: toque para girar, deslize para os lados para mover e para baixo para soltar.</li><li><b>Teclado:</b> ← → movem, ↑ ou X gira, Z gira para o outro lado, ↓ desce devagar, Espaço solta, C guarda uma peça, P pausa.</li><li>Completar mais linhas de uma vez vale mais pontos. A cada 10 linhas a velocidade aumenta.</li></ul>',
+  'Well': 'Poço', 'Pause': 'Pausar', 'Resume': 'Retomar', 'Hold': 'Guardar', 'Score': 'Pontos', 'Rows': 'Linhas', 'Level': 'Nível', 'Next': 'Próxima', 'Best': 'Recorde',
+  'Left': 'Esq.', 'Turn': 'Girar', 'Drop': 'Soltar', 'Right': 'Dir.', 'Down': 'Descer', 'Paused': 'Em pausa', 'Tap to resume': 'Toque para continuar', 'Level {0}': 'Nível {0}',
+  'Score <b>{0}</b> · {1} rows · level {2}.': (s, r, l) => `Pontos: <b>${s}</b> · ${esN(r, 'linha', 'linhas')} · nível ${l}.`, ' New high score!': ' Novo recorde!', ' High score: {0}.': ' Recorde: {0}.', 'Clear rows to score': 'Complete linhas para pontuar'
+}, 'blocks');
+PT({
+  'Chess': 'Xadrez', 'Board view': 'Visão do tabuleiro', 'Turn to face each player': 'Virar para cada jogador', 'White always at bottom': 'Brancas sempre embaixo',
+  '#rules': '<p>Regras normais do xadrez. Toque em uma peça para ver aonde ela pode ir e depois toque em uma casa destacada.</p><ul><li>Inclui roque, en passant e promoção. Quando um peão chega à última fileira, você escolhe a nova peça.</li><li>A partida termina com xeque-mate, afogamento, tripla repetição, a regra dos 50 lances ou quando nenhum lado consegue dar mate.</li><li>Use <b>Desfazer</b> para voltar um lance, e <b>Desistir</b> ou <b>Propor empate</b> para terminar antes.</li></ul>',
+  'Offer draw': 'Propor empate', '{0} to move ({1})': 'Vez de {0} ({1})', 'Check!': 'Xeque!', 'Promote pawn to': 'Promover o peão a', 'Queen': 'Dama', 'Rook': 'Torre', 'Bishop': 'Bispo', 'Knight': 'Cavalo',
+  'Checkmate! {0} wins': 'Xeque-mate! {0} venceu', 'Checkmate': 'Xeque-mate', '{0} wins with {1}.': (n, c) => `${n} venceu com as ${c.toLowerCase()}.`, 'Stalemate': 'Afogamento',
+  "{0} has no legal moves but is not in check. It's a draw.": '{0} não tem lances possíveis, mas não está em xeque. É empate.',
+  'The same position happened three times.': 'A mesma posição se repetiu três vezes.', '50 moves passed with no capture or pawn move.': 'Foram 50 lances sem captura nem avanço de peão.', 'Neither side has enough pieces to checkmate.': 'Nenhum lado tem peças suficientes para dar mate.',
+  'Draw': 'Empate', '{0} declines the draw': '{0} recusou o empate', 'Draw agreed': 'Empate aceito', '{0} accepted the draw.': '{0} aceitou o empate.', 'Draw offered': 'Proposta de empate',
+  '<p>{0} offers a draw. {1}, do you accept?</p>': '<p>{0} propõe empate. {1}, você aceita?</p>', 'Decline': 'Recusar', 'Accept draw': 'Aceitar empate', 'Both players agreed to a draw.': 'Os dois jogadores concordaram com o empate.'
+}, 'chess');
+PT({
+  'Checkers': 'Damas', 'Captures': 'Capturas', 'Must jump when you can': 'Captura obrigatória', 'Jumping is optional': 'Captura opcional',
+  '#rules': '<p>As peças andam uma casa na diagonal, para a frente, pelas casas escuras. Pule na diagonal por cima de uma peça rival para capturá-la e continue pulando se puder.</p><ul><li>Chegue à última fileira para virar dama (marcada com uma coroa). As damas também andam e pulam para trás.</li><li>Normalmente você é obrigado a pular quando pode.</li><li>Você vence quando o rival fica sem peças ou não consegue se mover.</li></ul>',
+  ' king': ' dama', '{0}, keep jumping': '{0}, continue pulando', 'Jump available': 'Você pode pular', 'You must jump': 'Você precisa pular', '{0} has no moves left.': '{0} não pode mais se mover.'
+}, 'checkers');
+PT({
+  'Chinese Checkers': 'Dama Chinesa',
+  '#rules': '<p>Leve suas 10 bolinhas até a ponta da estrela que fica bem em frente.</p><ul><li>Na sua vez, mova uma bolinha para um buraco vizinho vazio <b>ou</b> pule por cima de uma única bolinha vizinha (de qualquer jogador) até o buraco vazio logo atrás.</li><li>Depois de um pulo, você pode continuar pulando com a mesma bolinha. Toque em <b>Encerrar vez</b> (ou na bolinha) quando quiser parar.</li><li>Nada é capturado. Vence quem encher primeiro a ponta oposta.</li></ul>',
+  'Star board': 'Tabuleiro em estrela', '{0}: keep jumping or end turn': '{0}: continue pulando ou encerre a vez', 'Move {0}': 'Jogada {0}', 'All ten marbles home in {0} moves.': 'As dez bolinhas chegaram em {0} jogadas.'
+}, 'star');
+PT({
+  'Mancala': 'Mancala', 'Stones per pit': 'Sementes por cova',
+  '#rules': '<p>Cada jogador tem as seis covas do seu lado e o armazém à sua direita.</p><ul><li>Pegue todas as sementes de uma das suas covas e deixe uma em cada cova no sentido anti-horário, incluindo o seu armazém, mas não o do rival.</li><li>Se a última semente cair no seu armazém, você joga de novo.</li><li>Se a última semente cair em uma cova vazia do seu lado, você a captura junto com todas as da cova em frente.</li><li>Quando um lado fica sem sementes, o outro jogador fica com as que restam no lado dele. Vence quem tiver mais sementes no armazém.</li></ul>',
+  '{0} store': 'Armazém de {0}', 'Pit': 'Cova', '{0}, {1} stones': (a, n) => `${a}, ${esN(n, 'semente', 'sementes')}`, '→ store': '→ armazém', 'store →': 'armazém →',
+  '{0} goes again': '{0} joga de novo', '{0} captures {1}': '{0} captura {1}', 'Final stores: {0} {1}, {2} {3}.': 'Armazéns: {0} {1}, {2} {3}.'
+}, 'mancala');
+PT({
+  'Four in a Row': 'Quatro em Linha',
+  '#rules': '<p>Toque em uma coluna para soltar sua ficha. Ela cai até o lugar vazio mais baixo.</p><p>Vence quem alinhar quatro fichas na horizontal, na vertical ou na diagonal.</p>',
+  'Column {0}': 'Coluna {0}', 'Four in a row.': 'Quatro em linha.', 'Draw': 'Empate', 'The board is full.': 'O tabuleiro está cheio.'
+}, 'four');
+PT({
+  'Tic Tac Toe': 'Jogo da Velha',
+  '#rules': '<p>Cada um coloca sua marca na sua vez. Vence quem fizer três em uma linha, coluna ou diagonal. Se o tabuleiro encher sem ninguém conseguir, deu velha.</p><p>Quem começa muda a cada partida.</p>',
+  'Square {0}{1}': 'Casa {0}{1}', "{0}'s turn ({1})": 'Vez de {0} ({1})', 'Three in a row.': 'Três em linha.', 'Draw': 'Deu velha!', 'Nobody got three in a row.': 'Ninguém fez três em linha.'
+}, 'tictactoe');
+PT({
+  'Territory Blocks': 'Blocos de Território', '2 · small board': '2 · tabuleiro pequeno',
+  '#rules': '<p>Todos têm as mesmas 21 peças. Coloque o maior número de quadrados que puder.</p><ul><li>Sua primeira peça precisa cobrir o seu canto de saída (marcado no tabuleiro).</li><li>Cada peça nova precisa tocar uma das suas <b>canto com canto</b>, mas nunca lado a lado com a sua própria cor. Encostar em outras cores pode.</li><li>Escolha uma peça abaixo do tabuleiro, toque no tabuleiro para posicioná-la, gire ou vire e toque em <b>Colocar</b> (ou toque de novo na prévia).</li><li>Quando não consegue colocar mais nada, você está fora. Quando todos estão fora, cada quadrado que sobrou tira um ponto. Colocar as 21 peças vale +15, ou +20 se a última foi a de um quadrado só.</li></ul>',
+  'Your pieces': 'Suas peças', 'Rotate': 'Girar', 'Flip': 'Virar', "I'm out": 'Parar', 'Square {0}, {1}': 'Casa {0}, {1}', 'Piece of {0} squares': n => 'Peça de ' + esN(n, 'quadrado', 'quadrados'), '{0} {1} left': (p, n) => `${p}: ${n == 1 ? 'falta 1' : 'faltam ' + n}`,
+  '{0}: no piece fits': '{0}: nenhuma peça cabe', 'Tap End turn': 'Toque em Encerrar vez', '{0} pieces left': n => n == 1 ? 'Falta 1 peça' : `Faltam ${n} peças`, 'Pick a piece below the board first': 'Primeiro escolha uma peça abaixo do tabuleiro',
+  'Stop placing pieces?': 'Parar de colocar peças?', '<p>You can still place at least one piece. If you stop now, you sit out the rest of the game.</p>': '<p>Você ainda pode colocar pelo menos uma peça. Se parar agora, fica fora do resto da partida.</p>', '{0} has no moves left': '{0} não tem mais jogadas'
+}, 'territory');
+PT({
+  'Pachisi': 'Ludo',
+  '#rules': '<p>Leve seus quatro peões por todo o tabuleiro até o centro.</p><ul><li>Lance dois dados. Use cada dado para mover um peão (os dois podem mover o mesmo). Toque em um peão e escolha qual dado usar.</li><li>Para tirar um peão do ninho você precisa de um <b>5</b>: um dado que mostre 5 ou os dois dados somando 5.</li><li>Se você parar exatamente sobre um único peão rival, ele volta ao ninho e você ganha um avanço extra de 20 casas. Peões em casas seguras (marcadas com uma estrela) não podem ser capturados.</li><li>Dois peões da mesma cor em uma casa formam uma <b>barreira</b> que ninguém pode passar.</li><li>Depois de dar a volta completa, o peão entra na faixa da sua cor. Ele precisa do número exato para chegar ao centro, e isso vale um avanço extra de 10 casas.</li><li>Quando seu único peão restante está na faixa final, você lança <b>um dado só</b>.</li><li>Se tirar dados iguais, lance de novo. Três vezes seguidas mandam seu peão mais avançado de volta ao ninho.</li></ul>',
+  'Roll the dice to start.': 'Lance os dados para começar.', 'Race board': 'Tabuleiro de ludo', 'HOME': 'FIM', '{0}/4 home': '{0}/4 no fim', 'Roll one die': 'Lançar um dado', 'Roll dice': 'Lançar dados', ', used': ', usado', 'Die {0}{1}': 'Dado {0}{1}', 'Bonus {0}': 'Extra {0}', 'Continue': 'Continuar',
+  'Bring out (use both dice)': 'Tirar do ninho (com os dois dados)', 'Bring out (use the 5)': 'Tirar do ninho (com o 5)', 'Bonus: move {0}': 'Extra: mover {0}', 'Move {0}': 'Mover {0}', 'Tap a circled pawn to move it.': 'Toque em um peão circulado para movê-lo.', 'Doubles ×{0}': 'Dados iguais ×{0}',
+  '{0} rolled doubles three times': '{0} tirou dados iguais três vezes', ' and their lead pawn goes back to the nest.': ' e seu peão mais avançado volta ao ninho.', 'Three doubles in a row ends your turn.': 'Dados iguais três vezes seguidas encerram a sua vez.', ' (doubles, roll again after)': ' (dados iguais, depois lança de novo)',
+  "{0}'s last pawn is in the home lane, so they roll one die: {1}.": 'O último peão de {0} está na faixa final, então lança um dado só: {1}.', '{0} rolled {1} and {2}{3}.': '{0} tirou {1} e {2}{3}.', ' {0} captures a {1} pawn! Bonus 20.': ' {0} capturou um peão de {1}! Extra de 20.',
+  '{0} brings a pawn out.': '{0} tirou um peão do ninho.', '{0} moves {1}.': '{0} anda {1}.', ' A pawn reaches home! Bonus 10.': ' Um peão chegou ao fim! Extra de 10.', 'All four {0} pawns made it home.': 'Os quatro peões de {0} chegaram ao fim.', ' No more legal moves.': ' Não há mais jogadas possíveis.',
+  'No legal moves with this roll.': 'Nenhuma jogada possível com esses dados.', ' {0} rolls again.': ' {0} lança de novo.'
+}, 'pachisi');
+PT({
+  'Dots and Boxes': 'Jogo dos Pontinhos', 'Small 3×3': 'Pequeno 3×3', 'Medium 4×4': 'Médio 4×4', 'Large 5×5': 'Grande 5×5', 'Huge 6×6': 'Enorme 6×6',
+  '#rules': '<p>Na sua vez, desenhe uma linha entre dois pontos vizinhos.</p><ul><li>Se a sua linha fechar o quarto lado de um quadrado, ele é seu e você desenha de novo.</li><li>Cuidado: se você desenhar o terceiro lado, o próximo jogador pode ficar com o quadrado.</li><li>Quando todos os quadrados tiverem dono, vence quem tiver mais.</li></ul>',
+  'Dots and boxes board': 'Tabuleiro do jogo dos pontinhos', 'Horizontal': 'horizontal', 'Vertical': 'vertical', '{0} line, row {1}, column {2}': 'Linha {0}, fileira {1}, coluna {2}', '{0} boxes left': n => n == 1 ? 'Falta 1 quadrado' : `Faltam ${n} quadrados`,
+  '{0}: <b>{1}</b> box{2}': (p, n) => `${p}: <b>${n}</b> ${n == 1 ? 'quadrado' : 'quadrados'}`, 'a box': 'um quadrado', '{0} boxes': '{0} quadrados', '{0} takes {1} and goes again': '{0} fecha {1} e joga de novo'
+}, 'dots');
+PT({
+  'Hedge Race': 'Corrida das Cercas-Vivas',
+  '#rules': '<p>Seja o primeiro a levar seu peão até o outro lado do tabuleiro.</p><ul><li>Na sua vez, <b>mova</b> seu peão uma casa (não na diagonal) ou <b>coloque uma cerca-viva</b> para atrasar alguém.</li><li>Cada cerca-viva tem o comprimento de duas casas e fica entre as casas. Elas não podem se sobrepor nem se cruzar, e você nunca pode prender alguém por completo: todo peão precisa ter um caminho até a chegada.</li><li>Se houver outro peão bem ao seu lado, você pode pular por cima dele em linha reta. Se atrás dele houver uma cerca-viva ou a borda, pode contornar na diagonal.</li><li>Cada jogador tem 10 cercas-vivas (5 se forem quatro jogadores).</li><li>Para colocar: toque em <b>Cerca-viva</b>, escolha horizontal ou vertical, toque em uma casa para ver como fica e toque em <b>Colocar</b>.</li></ul>',
+  'Hedge race board': 'Tabuleiro de cercas-vivas', '{0} · {1} hedges · {2} to go': (p, n, d) => `${p} · ${esN(n, 'cerca', 'cercas')} · ${d == 1 ? 'falta 1 casa' : `faltam ${d} casas`}`, 'Move': 'Mover', 'Hedge ({0})': 'Cerca-viva ({0})', 'Across ↔': 'Horizontal ↔', 'Up-down ↕': 'Vertical ↕', 'Tap a square to aim the hedge': 'Toque em uma casa para posicionar a cerca-viva', 'Tap a dot to move': 'Toque em um ponto para mover', '{0} reached the far side first.': '{0} chegou primeiro ao outro lado.'
+}, 'hedge');
+PT({
+  'Fence In': 'Cercados',
+  '#rules': '<p>Cerque a maior área do tabuleiro para as suas próprias peças.</p><ul><li>Primeiro, todos se revezam colocando suas peças em casas vazias (4 cada um com dois jogadores, 2 com três ou quatro).</li><li>Depois, na sua vez, escolha uma das suas peças e mova até duas casas (ou deixe onde está). As peças não podem atravessar cercas nem outras peças.</li><li>Em seguida, você <b>precisa</b> construir uma cerca em um lado da casa onde essa peça parou.</li><li>A partida termina quando nenhuma área tem peças de mais de um jogador. Cada um soma as casas das áreas onde só há peças suas. Vence o maior total.</li></ul>',
+  'Fence board': 'Tabuleiro de cercas', 'below': 'embaixo', 'above': 'em cima', 'right': 'à direita', 'left': 'à esquerda', 'Build fence {0}': 'Construir cerca {0}', '{0}/{1} placed': '{0}/{1} colocadas', '{0} squares': n => esN(n, 'casa', 'casas'), 'Move a different piece': 'Mover outra peça',
+  'None of your pieces can move or build a fence this turn.': 'Nenhuma das suas peças pode se mover nem construir uma cerca nesta vez.', 'Tap an empty square to place a piece.': 'Toque em uma casa vazia para colocar uma peça.', 'Now tap a dashed side to build a fence there.': 'Agora toque em um lado tracejado para construir uma cerca ali.',
+  'Tap a dot to move there, or tap the piece again to stay put.': 'Toque em um ponto para ir até lá, ou toque de novo na peça para ficar onde está.', 'Tap one of your pieces.': 'Toque em uma das suas peças.', 'Placing pieces': 'Colocando peças', 'That piece has no free side to fence': 'Essa peça não tem nenhum lado livre para cercar',
+  '{0}: <b>{1}</b> squares': (p, n) => `${p}: <b>${n}</b> ${n == 1 ? 'casa' : 'casas'}`, 'Every area is fenced off.<br>{0}': 'Todas as áreas estão cercadas.<br>{0}'
+}, 'fence');
+PT({
+  'Number Loop': 'Circuito Numérico', 'Easy 5×5': 'Fácil 5×5', 'Medium 6×6': 'Médio 6×6', 'Hard 8×8': 'Difícil 8×8', 'Expert 10×10': 'Especialista 10×10',
+  '#rules': '<p>Desenhe um único circuito fechado sobre a grade de pontos.</p><ul><li>Um número mostra quantos dos quatro lados daquele quadrado fazem parte do circuito. Quadrados sem número podem ter qualquer quantidade.</li><li>O circuito não pode se cruzar nem se dividir, e todas as linhas precisam fazer parte dele.</li><li>Toque entre dois pontos para desenhar uma linha. Toque de novo para marcar com × ("aqui não tem linha") e mais uma vez para apagar.</li><li>Os números ficam verdes quando têm a quantidade certa de linhas.</li></ul>',
+  'Show answer': 'Ver solução', 'Number loop puzzle': 'Circuito numérico', 'Across': 'horizontal', 'Down': 'vertical', 'line': 'linha', 'crossed': 'riscado', 'empty': 'vazio', '{0} edge row {1} column {2}: {3}': 'Borda {0}, linha {1}, coluna {2}: {3}',
+  'Show the answer?': 'Ver a solução?', '<p>This ends the puzzle without a time.</p>': '<p>O jogo termina sem registrar seu tempo.</p>', 'Keep trying': 'Continuar tentando', 'Answer shown': 'Solução à mostra'
+}, 'loop');
+PT({
+  'Go': 'Go', 'Small 9×9': 'Pequeno 9×9', 'Medium 13×13': 'Médio 13×13', 'Full 19×19': 'Completo 19×19',
+  '#rules': '<p>Cerque mais tabuleiro do que o rival. As pretas começam.</p><ul><li>Na sua vez, coloque uma pedra em um ponto vazio onde as linhas se cruzam. As pedras não se movem.</li><li>Pedras da mesma cor que se tocam pelas linhas formam um grupo. Um grupo sem pontos vazios ao lado (sem "liberdades") é capturado e retirado.</li><li>Você não pode colocar uma pedra que fique sem liberdades, a não ser que ela capture algo. Também não pode recapturar na hora uma única pedra se isso repetir o tabuleiro (a regra do "ko"): jogue antes em outro lugar.</li><li>Em vez de jogar, você pode <b>Passar</b>. Quando os dois passam em seguida, a partida termina.</li><li>No fim, toque nos grupos que estão claramente mortos (não têm como evitar a captura) para retirá-los e toque em <b>Contar pontos</b>. Cada lado soma suas pedras e os pontos vazios que cerca. As brancas recebem 6,5 pontos extras por jogarem em segundo.</li></ul><p>Jogadores computador: o <b>Fácil</b> segue regras simples. O <b>Médio</b> e o <b>Difícil</b> testam cada jogada promissora com centenas de partidas rápidas ao acaso até o fim e escolhem a que mais vence. Eles são mais fortes no tabuleiro pequeno.</p>',
+  'Go board {0} by {1}': 'Tabuleiro de go de {0} por {1}', '{0} captured': n => esN(n, 'captura', 'capturas'), '{0} passed. Pass too to end the game.': '{0} passou. Passe também para terminar a partida.', '{0} to play ({1})': 'Vez de {0} ({1})', 'Move {0}': 'Jogada {0}',
+  'Tap groups that are dead to remove them from the count, then count the score.': 'Toque nos grupos mortos para tirá-los da conta e depois conte os pontos.', 'Count score': 'Contar pontos', 'Both passed: mark dead stones': 'Os dois passaram: marque as pedras mortas', 'Black {0} · White {1}': (a, b) => `Pretas ${ptNum(a)} · Brancas ${ptNum(b)}`, '{0} points': n => `${ptNum(n)} ${n == 1 ? 'ponto' : 'pontos'}`,
+  'Ko: play somewhere else first': 'Ko: jogue antes em outro lugar', 'That stone would have no liberties': 'Essa pedra ficaria sem liberdades', '{0} passes': '{0} passou', 'Black ({0}): <b>{1}</b><br>White ({2}): <b>{3}</b> including 6.5 komi.': (a, x, b, y) => `Pretas (${a}): <b>${ptNum(x)}</b><br>Brancas (${b}): <b>${ptNum(y)}</b>, com 6,5 de komi.`
+}, 'go');
+PT({
+  'Cat Rooms': 'Quartos dos Gatos', 'Easy 6×6': 'Fácil 6×6', 'Medium 8×8': 'Médio 8×8', 'Hard 9×9': 'Difícil 9×9', 'Expert 10×10': 'Especialista 10×10', 'Mistakes': 'Erros', '3 hearts': '3 corações', 'No limit': 'Sem limite',
+  '#rules': '<p>Encontre o único lugar para um gato em cada quarto colorido.</p><ul><li>Cada quarto, cada linha e cada coluna tem exatamente um gato.</li><li>Os gatos nunca se encostam, nem mesmo pelo canto.</li><li><b>Toque</b> em um quadrado para marcar com × (aqui não tem gato). Deslize o dedo para marcar vários. Toque em um × para apagar.</li><li><b>Toque duas vezes</b> para colocar um gato. Se preferir um toque só, mude para <b>Pôr gato</b>.</li><li>Com 3 corações, cada gato errado custa um. Sem limite, os gatos que quebram uma regra ficam vermelhos, e você pode tocar em um gato para tirá-lo.</li><li><b>Auto ×</b> risca os quadrados que cada gato elimina.</li><li><b>Dica</b> mostra o próximo passo e explica o motivo.</li></ul><p>Cada tabuleiro tem uma única solução, e nunca é preciso chutar.</p>',
+  'pink': 'rosa', 'teal': 'turquesa', 'purple': 'roxo', 'gray': 'cinza', 'tan': 'bege', 'row': 'linha', 'column': 'coluna', 'empty': 'vazio', 'Cat Rooms puzzle': 'Tabuleiro de Quartos dos Gatos', 'What a tap does': 'O que o toque faz', 'Mark ×': 'Marcar ×', 'Place cat': 'Pôr gato',
+  'Tap a square to place a cat.': 'Toque em um quadrado para pôr um gato.', 'Tap to mark ×. Double-tap to place a cat.': 'Toque para marcar ×. Toque duas vezes para pôr um gato.', 'crossed off': 'riscado', 'cat': 'gato', 'Row {0}, column {1}, {2} room: {3}': 'Linha {0}, coluna {1}, quarto {2}: {3}',
+  '{0} hearts left': n => n == 1 ? 'Resta 1 coração' : `Restam ${n} corações`, '{0} of {1} cats': '{0} de {1} gatos', 'on': 'sim', 'off': 'não', 'Auto ×: {0}': 'Auto ×: {0}', 'A cat already on the board rules that square out.': 'Um gato que já está no tabuleiro elimina esse quadrado.',
+  'No cat there.': 'Não tem gato aí.', 'No cat there. {0} {1} left.': n => `Não tem gato aí. ${n == 1 ? 'Resta 1 coração' : `Restam ${n} corações`}.`, 'Out of hearts': 'Sem corações', '<p>That was the third wrong cat.</p>': '<p>Esse foi o terceiro gato errado.</p>', 'New puzzle': 'Outro tabuleiro', 'Keep going without hearts': 'Continuar sem corações', 'Try this one again': 'Tentar este de novo',
+  'Every room has its cat.': 'Cada quarto tem seu gato.', ', with {0} hint{1}': n => ', com ' + esN(n, 'dica', 'dicas'), 'Time <b>{0}</b>{1}.': 'Tempo: <b>{0}</b>{1}.', '{0} and {1}': '{0} e {1}',
+  'the {0} room{1}': (l, s) => s ? `os quartos ${l}` : `o quarto ${l}`, '{0}{1} {2}': (t, s, l) => s ? `as ${t}s ${l}` : `a ${t} ${l}`,
+  'The cat that was here is in the wrong spot, so I picked it up.': 'O gato que estava aqui estava no lugar errado, então eu o tirei.', "This square shouldn't be crossed off, so I cleared it.": 'Este quadrado não devia estar riscado, então eu o limpei.',
+  '{0} had only one square left, so the cat goes here.': a => uc1(a) + ' só tinha um quadrado livre, então o gato fica aqui.', 'any dashed square': 'qualquer quadrado tracejado', 'the dashed square': 'o quadrado tracejado', 'A cat in {0} would leave no spot for {1}.': (a, b) => `Um gato ${ptIn(a)} deixaria ${b} sem lugar.`,
+  'their cats': 'seus gatos', 'its cat': 'seu gato', '{0} can only put {1} in {2}, so no other cat fits there.': (a, b, c) => `${uc1(a)} só ${b === 'seus gatos' ? 'podem' : 'pode'} pôr ${b} ${ptIn(c)}, então nenhum outro gato cabe ali.`
+}, 'cats');
+[['king', 'rei', 'branco', 'preto'], ['queen', 'dama', 'branca', 'preta'], ['rook', 'torre', 'branca', 'preta'], ['bishop', 'bispo', 'branco', 'preto'], ['knight', 'cavalo', 'branco', 'preto'], ['pawn', 'peão', 'branco', 'preto']]
+  .forEach(([en, pt, w, b]) => PT({ ['white ' + en]: pt + ' ' + w, ['black ' + en]: pt + ' ' + b }, 'chess'));
+/* ---------- Brazilian Portuguese: dice, tiles, card and word games ---------- */
+PT({
+  'Hangman': 'Forca', 'Who picks the word': 'Quem escolhe a palavra', 'A friend (2 players)': 'Um amigo (2 jogadores)', 'The app (solo)': 'O app (1 jogador)',
+  '#rules': '<p>Uma pessoa escreve em segredo uma palavra ou frase (ou deixa o app escolher). Os outros chutam uma letra por vez.</p><p>Cada letra errada acrescenta uma parte ao desenho. Descubra a palavra inteira antes que o desenho fique pronto, com 6 erros.</p><p>Não precisa usar acentos: o A também vale para Á, Â e Ã, e o C vale para Ç.</p><p>Nas partidas de 2 jogadores, quem escolhe a palavra muda a cada rodada.</p>',
+  'You': 'Você', 'Hint: ': 'Dica: ', 'Guess the word': 'Adivinhe a palavra', '{0} is guessing': '{0} está adivinhando', '{0} miss{1} left': n => n == 1 ? 'Resta 1 erro' : `Restam ${n} erros`,
+  '{0} got it!': '{0} acertou!', 'You got it!': 'Você acertou!', 'The word was <b>{0}</b> with {1} miss{2}.': (w, n) => `A palavra era <b>${w}</b>, com ${esN(n, 'erro', 'erros')}.`, 'Out of guesses': 'Acabaram as tentativas', '{0} wins this round': '{0} venceu esta rodada', 'The word was <b>{0}</b>.': 'A palavra era <b>{0}</b>.',
+  '{0} picked a secret word': '{0} escolheu uma palavra secreta', '{0} guesses the word.': '{0} adivinha a palavra.', '{0} picks the secret word. {1}, look away!': '{0} escolhe a palavra secreta. {1}, não olhe!',
+  'e.g. Picnic basket': 'ex.: Pão de queijo', 'Optional, e.g. Things': 'Opcional, ex.: Coisas', 'Letters, spaces and hyphens only.': 'Só letras, espaços e hifens.', 'Secret word': 'Palavra secreta', 'Word or phrase': 'Palavra ou frase', 'Pick a random word': 'Sortear uma palavra', 'Hide it and pass': 'Esconder e passar',
+  'Type at least 2 letters. Use letters, spaces and hyphens only.': 'Digite pelo menos 2 letras. Use só letras, espaços e hifens.'
+}, 'hangman');
+PT({
+  'Mystery Word': 'Palavra Misteriosa', 'Who picks the word': 'Quem escolhe a palavra', 'A friend (2 players)': 'Um amigo (2 jogadores)', 'The app (solo)': 'O app (1 jogador)',
+  '#rules': '<p>Descubra a palavra secreta de 5 letras em 6 tentativas. Digite uma palavra e toque em Enviar.</p><ul><li><b>Verde</b>: a letra está no lugar certo.</li><li><b>Amarelo</b>: a letra está na palavra, mas em outro lugar.</li><li><b>Cinza</b>: a letra não está na palavra.</li></ul><p>Cada tentativa precisa ser uma palavra de verdade. Se ela não estiver na lista, você não perde a tentativa. As palavras vão sem acentos e sem cedilha (PRACA para praça). Uma palavra pode repetir uma letra; se você usar mais vezes do que ela aparece, as que sobram ficam cinza.</p><p>Nas partidas de 2 jogadores, uma pessoa digita a palavra em segredo e a outra adivinha. Vocês trocam a cada rodada.</p>',
+  'You': 'Você', 'Guess {0}': 'Tentativa {0}', 'Delete': 'Apagar', 'Enter': 'Enviar', 'Right spot': 'Lugar certo', 'Wrong spot': 'Outro lugar', 'Not in word': 'Não tem', 'Guess the word': 'Adivinhe a palavra', '{0} is guessing': '{0} está adivinhando', '{0} guess{1} left': n => n == 1 ? 'Resta 1 tentativa' : `Restam ${n} tentativas`,
+  'Type {0} letters first': 'Primeiro digite {0} letras', "{0} isn't in the word list": '{0} não está na lista', 'right spot': 'lugar certo', 'wrong spot': 'outro lugar', 'not in the word': 'não está na palavra', '{0}, {1}': '{0}, {1}', '{0} guess{1}': n => esN(n, 'tentativa', 'tentativas'),
+  'You got it!': 'Você acertou!', 'Out of guesses': 'Acabaram as tentativas', ', found in {0}': ', descoberta em {0}', 'The word was <b>{0}</b>{1}.<br>Won {2} of {3}. Win streak: {4} (best {5}).': 'A palavra era <b>{0}</b>{1}.<br>Vitórias: {2} de {3}. Sequência: {4} (recorde {5}).',
+  'Word found!': 'Palavra descoberta!', 'The word was <b>{0}</b>, found in {1}.': 'A palavra era <b>{0}</b>, descoberta em {1}.', 'The word was <b>{0}</b>. The word-picker wins this round.': 'A palavra era <b>{0}</b>. Quem escolheu a palavra vence a rodada.',
+  '{0} picks the word': '{0} escolhe a palavra', '{0} picked a secret word': '{0} escolheu uma palavra secreta', '{0} picks the secret word. {1}, look away!': '{0} escolhe a palavra secreta. {1}, não olhe!', 'e.g. PIANO': 'ex.: PIANO', 'Pick any real 5-letter word.': 'Escolha qualquer palavra de verdade com 5 letras.',
+  'Secret word': 'Palavra secreta', '5-letter word': 'Palavra de 5 letras', 'Pick a random word': 'Sortear uma palavra', 'Remember this word, then hide it.': 'Guarde esta palavra na memória e depois esconda.', 'Hide it and pass': 'Esconder e passar', 'Type exactly 5 letters.': 'Digite exatamente 5 letras.',
+  "{0} isn't in the word list. Try another word.": '{0} não está na lista. Tente outra palavra.', '{0} guesses the word.': '{0} adivinha a palavra.'
+}, 'mystery');
+PT({
+  'Crossword Tiles': 'Letras Cruzadas', 'Checking words': 'Conferir palavras', 'App checks the dictionary': 'O app confere no dicionário', 'Players decide': 'Os jogadores decidem',
+  '#rules': '<p>Forme palavras no tabuleiro como em uma cruzadinha e faça o maior número de pontos.</p><ul><li>Cada jogador tem 7 peças. Toque em uma peça do seu suporte e depois em uma casa para colocá-la. Toque em uma peça recém-colocada para pegá-la de volta.</li><li>Todas as peças de uma jogada precisam ficar na mesma linha ou coluna, sem espaços, e se ligar a peças que já estão no tabuleiro. A primeira palavra precisa cobrir a estrela do centro.</li><li>Vale cada palavra nova que você formar, também as que cruzam suas peças.</li><li>As casas coloridas multiplicam: <b>2L / 3L</b> dobram ou triplicam uma letra, <b>2P / 3P</b> dobram ou triplicam a palavra toda. Só valem na jogada em que são cobertas.</li><li>Usar as 7 peças em uma jogada vale 50 pontos extras. As peças em branco podem ser qualquer letra e valem 0.</li><li>As palavras vão sem acentos, e o C também vale para Ç.</li><li>Em vez de jogar, você pode trocar peças com o saco ou passar a vez.</li><li>A partida termina quando alguém usa a última peça com o saco vazio, ou quando todos passam duas vezes seguidas. As peças que sobram no suporte são descontadas dos pontos.</li></ul>',
+  'Dictionary unavailable here. Players decide instead.': 'O dicionário não está disponível aqui. Os jogadores decidem.', 'Play': 'Jogar', 'Recall': 'Recolher', 'Shuffle': 'Misturar', 'Swap': 'Trocar', 'Zoom': 'Ampliar', 'Fit board': 'Ver tudo',
+  'Tiles must be in one row or one column.': 'As peças precisam ficar em uma só linha ou coluna.', 'Leave no gaps between your tiles.': 'Não deixe espaços entre suas peças.', 'The first word must cover the centre star.': 'A primeira palavra precisa cobrir a estrela do centro.', 'The first word needs at least two letters.': 'A primeira palavra precisa ter pelo menos duas letras.', 'Your word must join tiles already on the board.': 'Sua palavra precisa se ligar às peças do tabuleiro.', 'Make a word of at least two letters.': 'Forme uma palavra de pelo menos duas letras.',
+  'Row {0} column {1}, {2}': 'Linha {0}, coluna {1}, {2}', 'Row {0} column {1}{2}': 'Linha {0}, coluna {1}{2}', '2W': '2P', '3W': '3P', '2L': '2L', '3L': '3L', 'Blank tile': 'Peça em branco', '{0}, {1} points': (l, n) => `${l}, ${esN(n, 'ponto', 'pontos')}`,
+  'Swap {0} tile{1}': n => 'Trocar ' + esN(n, 'peça', 'peças'), 'Pick tiles to swap': 'Escolha peças', 'Cancel swap': 'Cancelar troca', 'Play {0} pts': 'Jogar {0} pts', 'Tap the tiles you want to swap.': 'Toque nas peças que quer trocar.', ' + 50 bonus': ' + 50 extras', 'Tap a tile on your rack, then a square on the board.': 'Toque em uma peça do seu suporte e depois em uma casa do tabuleiro.',
+  ' · loading words': ' · carregando palavras', '{0} in bag{1}': '{0} no saco{1}', 'Pick a tile from your rack first': 'Primeiro escolha uma peça do seu suporte', 'Choose a letter for the blank': 'Escolha uma letra para a peça em branco', '{0} swapped {1} tile{2}.': (p, n) => `${p} trocou ${esN(n, 'peça', 'peças')}.`, '{0} swapped {1} tiles.': (p, n) => `${p} trocou ${esN(n, 'peça', 'peças')}.`,
+  'Not in the dictionary: {0}. Try again.': 'Não está no dicionário: {0}. Tente de novo.', 'The computer challenges: {0} is not a word.': 'O computador contesta: {0} não é uma palavra.', 'Does everyone accept?': 'Todos aceitam?',
+  "<p>{0} plays <b>{1}</b> for {2} points.</p><p>{3}: accept, or challenge if it isn't a real word.</p>": '<p>{0} joga <b>{1}</b> por {2} pontos.</p><p>{3}: aceitem, ou contestem se não for uma palavra de verdade.</p>', 'Not a word': 'Não é palavra', 'Accept': 'Aceitar', 'Challenged. Take your tiles back and try something else.': 'Contestada. Recolha suas peças e tente outra coisa.', 'Challenged. Try a different word, swap or pass.': 'Contestada. Tente outra palavra, troque peças ou passe.',
+  ' (all 7 tiles!)': ' (as 7 peças!)', '{0} played {1} for {2}{3}.': '{0} jogou {1} por {2}{3}.', '{0} passed.': '{0} passou.', 'Pass this turn?': 'Passar a vez?', '<p>You score nothing this turn.</p>': '<p>Você não faz pontos nesta vez.</p>',
+  '{0} used every tile. ': '{0} usou todas as peças. ', 'Everyone passed twice in a row. ': 'Todos passaram duas vezes seguidas. ', '{0}Tiles left on racks were subtracted.<br>{1}': '{0}As peças que sobraram nos suportes foram descontadas.<br>{1}'
+}, 'words');
+PT({
+  'Five Dice': 'Cinco Dados',
+  '#rules': '<p>Na sua vez, você pode lançar os cinco dados até três vezes. Entre os lançamentos, toque nos dados que quer guardar. Depois escolha uma casa vazia da sua tabela para marcar.</p><ul><li><b>Casas de cima</b> (Uns a Seis): some os dados daquele número. Chegue a 63 ou mais e ganhe 35 pontos extras.</li><li><b>Trinca / Quadra</b>: soma de todos os dados. <b>Full house</b> (3 + 2): 25. <b>Sequência curta</b> (4 seguidos): 30. <b>Sequência longa</b> (5 seguidos): 40. <b>Cinco iguais</b>: 50. <b>Chance</b>: soma de todos os dados.</li><li>Cada cinco iguais a mais vale 100 pontos extras (se você já marcou 50) e serve de curinga para o full house e as sequências.</li><li>Depois de 13 rodadas, vence o maior total.</li></ul>',
+  'Ones': 'Uns', 'Twos': 'Dois', 'Threes': 'Três', 'Fours': 'Quatros', 'Fives': 'Cincos', 'Sixes': 'Seis', 'Small straight': 'Sequência curta', 'Large straight': 'Sequência longa', 'Five of a kind': 'Cinco iguais', 'Chance': 'Chance',
+  'Die': 'Dado', 'Die showing {0}{1}': 'Dado com {0}{1}', ', held': ', guardado', 'Die, not rolled yet': 'Dado, ainda não lançado', 'Roll dice': 'Lançar dados', 'Roll again ({0} left)': n => `Lançar de novo (${n == 1 ? 'resta 1' : 'restam ' + n})`, 'Pick a box to score': 'Escolha uma casa', 'Round {0}/13': 'Rodada {0}/13', 'Score {0} in {1}': 'Marcar {0} em {1}',
+  'Bonus (63+)': 'Extra (63+)', 'Five-of-a-kind bonus': 'Extra de cinco iguais', 'Total': 'Total', 'Five of a kind!': 'Cinco iguais!', 'New high score! ': 'Novo recorde! ', 'High score: {0}. ': 'Recorde: {0}. '
+}, 'dice');
+PT({
+  'Tile Rummy': 'Rummy de Peças',
+  '#rules': '<p>Seja o primeiro a jogar todas as peças do seu suporte.</p><ul><li>Na mesa ficam as <b>combinações</b>: uma <b>sequência</b> de 3 ou mais números seguidos da mesma cor (5-6-7 vermelhos), ou um <b>grupo</b> de 3 ou 4 peças do mesmo número em cores diferentes (8 vermelho, 8 azul, 8 preto).</li><li>Sua primeira jogada precisa somar 30 pontos ou mais, só com peças do seu suporte. O curinga vale o mesmo que a peça que ele substitui.</li><li>Depois disso, você pode acrescentar peças a qualquer combinação e reorganizar a mesa toda, desde que tudo esteja válido no fim da sua vez.</li><li>Se não puder ou não quiser jogar, compre uma peça.</li><li>Para jogar: toque nas peças para escolher e depois em <b>Nova combinação</b> ou no botão <b>Pôr aqui</b>. Você também pode arrastar uma peça do suporte até uma combinação ou um espaço vazio da mesa.</li><li>A linha de cima mostra quantas peças restam para cada jogador. O número fica vermelho com 3 ou menos.</li><li>Arraste as peças no seu suporte para organizá-las. A peça que você comprou na vez anterior leva a marca <b>NOVA</b>.</li></ul>',
+  '{0} {1}': '{1} {0}', 'Joker': 'Curinga', 'Tiles left on each rack': 'Peças que restam em cada suporte', 'New set': 'Nova combinação', 'Back to rack': 'Ao suporte', 'Sort 7-8-9': 'Ordenar 7-8-9', 'Sort 7-7-7': 'Ordenar 7-7-7', 'Undo turn': 'Desfazer vez', 'Draw tile': 'Comprar peça', '{0}: {1} tiles': (p, n) => `${p}: ${esN(n, 'peça', 'peças')}`,
+  'The table is empty. Sets you play appear here.': 'A mesa está vazia. As combinações aparecem aqui.', 'Add here': 'Pôr aqui', '{0} in pool · {1} on rack': '{0} no monte · {1} no suporte',
+  'Make your first 30-point play from your rack before moving table tiles.': 'Faça sua primeira jogada de 30 pontos com o seu suporte antes de mexer nas peças da mesa.', 'Your first play must be new sets from your rack only.': 'Sua primeira jogada precisa ser de combinações novas, só com o seu suporte.', 'Only tiles you played this turn can go back to your rack.': 'Só as peças que você jogou nesta vez podem voltar ao suporte.', '{0} drew a tile': '{0} comprou uma peça',
+  's are': 's', ' is': '', 'them': '', 'it': '', '{0} set{1} not valid (shown in red). Fix {2} or tap Undo turn.': n => n == 1 ? 'Há 1 combinação inválida (em vermelho). Corrija ou toque em Desfazer vez.' : `Há ${n} combinações inválidas (em vermelho). Corrija ou toque em Desfazer vez.`,
+  'Your first play must use only tiles from your rack.': 'Sua primeira jogada precisa usar só peças do seu suporte.', 'Your first play needs 30 points. This one is {0}.': 'Sua primeira jogada precisa de 30 pontos. Esta soma {0}.', '{0}: {1} points left': (p, n) => `${p}: ${n == 1 ? 'resta 1 ponto' : `restam ${n} pontos`}`, '{0} played every tile.<br>{1}': '{0} jogou todas as peças.<br>{1}',
+  'The pool is empty and nobody can play. Lowest rack total wins.<br>{0}': 'O monte está vazio e ninguém pode jogar. Vence o suporte com menos pontos.<br>{0}', 'Your first play needs 30 points from your rack.': 'Sua primeira jogada precisa de 30 pontos do seu suporte.'
+}, 'rummy');
+PT({
+  'Go Fish': 'Pescaria',
+  '#rules': '<p>Junte grupos de quatro cartas iguais ("livros"). Vence quem tiver mais livros no final.</p><ul><li>Na sua vez, escolha um número ou figura que você já tenha e peça a outro jogador.</li><li>Se ele tiver alguma, entrega todas e você joga de novo.</li><li>Se não tiver, ele diz "Vá pescar!" e você compra uma carta. Se for a que você pediu, joga de novo.</li><li>Quatro iguais vão logo para a mesa como um livro. Se você ficar sem cartas, compra uma.</li></ul>',
+  'Ask another player for a rank you hold.': 'Peça a outro jogador uma carta como as que você tem.', '{0} book{1}': n => esN(n, 'livro', 'livros'), '{0} in the pond': '{0} no lago', '{0} in pond': '{0} no lago', 'The card you drew is raised.': 'A carta que você comprou está levantada.', 'Your turn is over.': 'Sua vez acabou.', 'Ask for {0}:': 'Pedir {0}:', 'Tap a card to choose which rank to ask for.': 'Toque em uma carta para escolher o que pedir.',
+  '{0}: <b>{1}</b> books': (p, n) => `${p}: <b>${n}</b> ${n == 1 ? 'livro' : 'livros'}`, "{0}'s books: {1}": 'Livros de {0}: {1}', '{0} asked {1} for {2} and got {3}.': '{0} pediu {2} a {1} e recebeu {3}.', '{0} asked {1} for {2}. <b>Go fish!</b>': '{0} pediu {2} a {1}. <b>Vá pescar!</b>', ' {0} fished up the {1} and goes again.': ' {0} pescou o que queria ({1}) e joga de novo.', ' {0} drew a card.': ' {0} comprou uma carta.', ' {0} made a book of {1}!': ' {0} completou um livro de {1}!', ' {0} made a book.': ' {0} completou um livro.'
+}, 'gofish');
+PT({
+  'Old Maid': 'Mico',
+  '#rules': '<p>Uma dama é retirada do baralho, então uma das damas nunca vai ter par. Ela é o mico, e ninguém quer ficar com ela.</p><ul><li>Todas as cartas são distribuídas. Todos baixam seus pares (duas cartas do mesmo número ou figura).</li><li>Na sua vez, pegue uma carta virada para baixo da mão do próximo jogador. Se ela formar par com uma sua, o par é baixado.</li><li>Quem fica sem cartas está salvo. Perde quem terminar com a dama sozinha.</li></ul>',
+  'Pairs were put down automatically.': 'Os pares foram baixados automaticamente.', 'Safe': 'Salvo', 'You took:': 'Você pegou:', 'Take a card from {0}': 'Pegue uma carta de {0}', 'No pair. It goes into your hand.': 'Não formou par. Ela vai para a sua mão.', 'It made a pair, so both cards are put down.': 'Formou par, então as duas cartas são baixadas.', 'Card {0} of {1}': 'Carta {0} de {1}', 'Waiting for the next player': 'Esperando o próximo jogador',
+  '{0} took a card from {1}': '{0} pegou uma carta de {1}', ' and made a pair.': ' e formou um par.', '{0} is left with the odd queen': '{0} ficou com a dama sozinha', '{0} is the Old Maid': '{0} ficou com o mico', '{0} was left holding the queen. Everyone else wins.': '{0} ficou com a dama. Todos os outros venceram.', ' {0} is out of cards and safe.': ' {0} ficou sem cartas e está a salvo.'
+}, 'oldmaid');
+PT({
+  'Color Clash': 'Duelo de Cores',
+  '#rules': '<p>Seja o primeiro a ficar sem cartas.</p><ul><li>Jogue uma carta que combine com a de cima na <b>cor</b> ou no <b>número ou símbolo</b>. Os curingas podem ser jogados sempre e deixam você escolher a cor.</li><li>Se não puder (ou não quiser) jogar, compre uma carta. Você pode jogá-la na hora se ela combinar.</li><li><b>Pular</b>: o próximo jogador perde a vez. <b>Inverter</b>: muda o sentido do jogo (com dois jogadores funciona como Pular). <b>+2</b>: o próximo jogador compra duas e perde a vez. <b>Curinga +4</b>: escolha uma cor, e o próximo jogador compra quatro e perde a vez.</li></ul>',
+  'CLASH': 'DUELO', 'Red': 'Vermelho', 'Yellow': 'Amarelo', 'Green': 'Verde', 'Blue': 'Azul', '{0} {1}': '{1} {0}', 'skip': 'pular', 'reverse': 'inverter', 'draw two': '+2', 'wild': 'curinga', 'wild draw four': 'curinga +4', 'First card turned over.': 'A primeira carta foi virada.', 'Last card!': 'Última carta!', 'Draw a card': 'Comprar uma carta', 'Direction of play': 'Sentido do jogo', 'You drew a card you can play.': 'Você comprou uma carta que pode jogar.', 'No match.': 'Não combina.', 'Keep it': 'Ficar com ela',
+  'Colour: {0}': 'Cor: {0}', 'Pick the new colour': 'Escolha a nova cor', '{0} played {1}': '{0} jogou {1}', ' and chose {0}.': ' e escolheu {0}.', '{0} played their last card. Cards left in other hands are worth {1} points.': '{0} jogou a última carta. As cartas nas outras mãos valem {1} pontos.', ' Direction reversed.': ' O sentido mudou.', ' {0} draws {1} and is skipped.': ' {0} compra {1} e perde a vez.', ' {0} has one card left!': ' {0} está com uma carta só!',
+  '{0} played a draw {1}, so you take {2} cards and miss this turn.': '{0} jogou um +{1}, então você compra {2} cartas e perde esta vez.', "{0}'s card skips you, so you miss this turn.": 'A carta de {0} pula você, então você perde esta vez.'
+}, 'clash');
+PT({
+  'Ten Phases': 'Dez Fases', 'Game length': 'Duração', 'All 10 phases': 'As 10 fases', 'Short: phases 1–5': 'Curta: fases 1–5',
+  '#rules': '<p>Complete as fases em ordem. Vence quem terminar primeiro a última fase (em caso de empate, quem tiver menos pontos de penalidade).</p><ul><li>Na sua vez: compre uma carta (do monte ou do descarte), baixe sua fase se puder e descarte uma carta.</li><li><b>Grupo</b>: cartas do mesmo número. <b>Sequência</b>: números seguidos (podem misturar cores). <b>Cor</b>: cartas de uma só cor.</li><li>O <b>curinga</b> (W) substitui qualquer carta. <b>Pular</b> (S) faz o jogador que você escolher perder a próxima vez.</li><li>Depois de baixar sua fase, você pode acrescentar cartas a qualquer fase da mesa para esvaziar a mão.</li><li>Quando alguém fica sem cartas, a mão termina. Quem baixou sua fase passa para a próxima. As cartas que sobram custam pontos: 1–9 = 5, 10–12 = 10, Pular = 15, Curinga = 25.</li></ul>',
+  'skip': 'pular', 'set': 'grupo', 'run': 'sequência', 'color': 'cor', 'Set of': 'Grupo de', 'Run of': 'Sequência de', 'Colour of': 'Cor de', '{0} of one colour': '{0} de uma cor', '{0} {1}': '{1} {0}', 'wild': 'curinga', 'a wild': 'um curinga', 'a skip': 'um pular', 'SKIP': 'PULAR',
+  'Hand {0}. {1} dealt.': 'Mão {0}. {1} deu as cartas.', 'Phase {0}{1}': 'Fase {0}{1}', '{0} cards · {1} pts': (n, p) => `${esN(n, 'carta', 'cartas')} · ${p} pts`, 'Tap the deck or the discard to draw': 'Toque no monte ou no descarte para comprar', 'Add here': 'Pôr aqui', 'Phase {0}: {1}': 'Fase {0}: {1}', 'Put selected here': 'Colocar aqui', 'Lay down phase': 'Baixar fase', 'Discard selected card': 'Descartar a carta escolhida', 'Select one card to discard': 'Escolha uma carta para descartar',
+  'Hand {0} · phase {1}': 'Mão {0} · fase {1}', '{0} drew from the deck.': '{0} comprou do monte.', '{0} took the {1} from the discard pile.': '{0} pegou do descarte: {1}.', '{0} laid down phase {1}!': '{0} baixou a fase {1}!', "Those cards don't fit that {0}.": t => `Essas cartas não servem ${t === 'grupo' ? 'nesse' : 'nessa'} ${t}.`, "{0} added to {1}'s {2}.": (a, b, t) => `${a} acrescentou cartas ${t === 'grupo' ? 'ao' : 'à'} ${t} de ${b}.`,
+  'Who should miss a turn?': 'Quem perde a vez?', '{0} discarded {1}.': '{0} descartou {1}.', ' {0} will miss a turn.': ' {0} vai perder a vez.', '<p>A Skip card was played on you, so you miss this turn.</p>': '<p>Jogaram um Pular em você, então você perde esta vez.</p>', ', on to phase {0}': ', passa para a fase {0}', ', repeats phase {0}': ', repete a fase {0}',
+  '{0} win{1}!': (p, s) => s ? `${p} venceu!` : `${p} venceram!`, '{0} went out.<br>': '{0} ficou sem cartas.<br>', '{0} went out': '{0} ficou sem cartas', 'Deal next hand': 'Dar a próxima mão', ' The first card is a Skip.': ' A primeira carta é um Pular.', ' {0} is skipped by the first card.': ' {0} perde a vez por causa da primeira carta.', '{0}: +{1} pts{2}': '{0}: +{1} pts{2}'
+}, 'phases');
+PT({
+  'Poker': 'Pôquer', 'Starting chips': 'Fichas iniciais',
+  '#rules': '<p>Texas Hold\'em. Ganhe fichas com a melhor mão de cinco cartas ou fazendo os outros desistirem.</p><ul><li>Cada jogador recebe duas cartas fechadas. Na mesa são abertas cinco cartas comunitárias em etapas: três (o flop), uma (o turn) e uma (o river). Há uma rodada de apostas antes do flop e depois de cada etapa.</li><li>Antes de cada mão entram o small blind e o big blind (10 e 20). Na sua vez: <b>Desistir</b>, <b>Mesa</b> (se não houver aposta a pagar), <b>Pagar</b> a aposta ou <b>Aumentar</b>.</li><li>Mãos da melhor para a pior: straight flush, quadra, full house, flush, sequência, trinca, dois pares, par, carta alta.</li><li>Quem fica sem fichas está fora. Vence o último jogador com fichas.</li></ul><p>O aparelho passa para quem vai jogar, e suas cartas ficam escondidas até você tocar para vê-las.</p>',
+  ' (dealer)': ' (dá as cartas)', 'Out': 'Fora', 'Folded': 'Desistiu', 'All in': 'All-in', 'Bet {0}': 'Aposta {0}', 'Pot {0}': 'Pote {0}', ' · wins {0}': ' · ganha {0}', 'Cards hidden': 'Cartas escondidas', '{0} chips · {1}': (n, c) => `${esN(n, 'ficha', 'fichas')} · ${c}`, 'Fold': 'Desistir', ' (all in)': ' (all-in)', 'Call {0}{1}': 'Pagar {0}{1}', 'Check': 'Mesa', 'Raise to ': 'Aumentar para ', 'Bet ': 'Apostar ', 'Raise amount': 'Valor', 'Min': 'Mín.', '½ pot': '½ pote', 'Pot': 'Pote',
+  '{0} to act': 'Vez de {0}', 'Hand {0} · {1}': 'Mão {0} · {1}', 'Pre-flop': 'Pré-flop', 'Flop': 'Flop', 'Turn': 'Turn', 'River': 'River', 'Hand {0}. {1} posts {2}, {3} posts {4}.': 'Mão {0}. {1} coloca {2} e {3} coloca {4}.', '{0} folds.': '{0} desiste.', '{0} checks.': '{0} pede mesa.', ' and is all in': ' e está all-in', '{0} calls {1}{2}.': '{0} paga {1}{2}.', 'raises to': 'aumenta para', 'bets': 'aposta', '{0} {1} {2}{3}.': '{0} {1} {2}{3}.', ' <b>{0}</b> is dealt.': ' Abre o <b>{0}</b>.',
+  '{0} wins {1}': '{0} ganha {1}', 'Showdown. {0}.': 'As cartas são mostradas. {0}.', 'Hand {0}': 'Mão {0}', '<p>Everyone else folded.</p>': '<p>Todos os outros desistiram.</p>', 'Look at the table': 'Ver a mesa', 'Next hand': 'Próxima mão', '{0} has all {1} chips after {2} hands.': (p, c, n) => `${p} ficou com todas as ${c} fichas depois de ${esN(n, 'mão', 'mãos')}.`
+}, 'poker');
+PT({
+  'Dominoes': 'Dominó', 'Play to': 'Jogar até', 'One round': 'Uma rodada', '100 points': '100 pontos', '150 points': '150 pontos',
+  '#rules': '<p>Dominó de duplo seis com compra. Seja o primeiro a jogar todas as suas peças.</p><ul><li>Cada jogador recebe 7 peças (5 se forem 4 jogadores). Começa quem tiver a maior carroça (peça dupla).</li><li>Na sua vez, jogue uma peça que combine com o número de uma das pontas abertas. Toque em uma peça e depois na ponta onde quer colocá-la.</li><li>Se não puder jogar, compre do monte até poder. Se o monte estiver vazio, você passa.</li><li>A rodada termina quando alguém joga a última peça ou quando ninguém pode jogar. Quem vence soma os pontos que sobraram nas mãos dos outros (se o jogo fechar, vence a mão mais baixa).</li></ul>',
+  'highest double': 'a maior carroça', 'heaviest tile': 'a peça mais alta', 'Round {0}. {1} has the {2} and starts.': 'Rodada {0}. {1} tem {2} e começa.', '{0} tile{1}': n => esN(n, 'peça', 'peças'), 'Play first tile': 'Jogar a primeira peça', 'No tiles played yet': 'Ainda não há peças na mesa', 'Play on the {0} end': 'Jogar na ponta {0}', '← Here': '← Aqui', 'Here →': 'Aqui →', 'Tiles hidden': 'Peças escondidas',
+  'Boneyard: {0}': 'Monte: {0}', ' · Open ends: {0} and {1}': ' · Pontas: {0} e {1}', 'Draw from boneyard': 'Comprar do monte', 'Now tap which end to play on.': 'Agora toque na ponta onde quer jogar.', 'Tap a tile you can play.': 'Toque em uma peça que você possa jogar.', 'Round {0} · to {1}': 'Rodada {0} · até {1}', '{0} played {1}-{2}.': '{0} jogou {1}-{2}.', '{0} drew a tile.': '{0} comprou uma peça.', "{0} can't play and passes.": '{0} não pode jogar e passa.', 'Nobody can play. ': 'Ninguém pode jogar. ', '{0} played their last tile. ': '{0} jogou a última peça. ', '{0} scores {1}.': '{0} soma {1}.', 'Round {0} to {1}': 'Rodada {0} para {1}', 'Next round': 'Próxima rodada'
+}, 'dominoes');
+const PT_HOUSE = { // shared by blackjack and pai gow
+  'Starting chips': 'Fichas iniciais', 'Length': 'Duração', '10 rounds': '10 rodadas', '20 rounds': '20 rodadas', 'Until I cash out': 'Até eu parar', '{0} chips': n => esN(n, 'ficha', 'fichas'), ' (all in)': ' (tudo)', 'Bet {0}{1}': 'Apostar {0}{1}', 'Add {0}': 'Somar {0}', 'Minimum': 'Mínimo', 'Half': 'Metade', 'All in': 'Tudo',
+  '{0}, place your bet (you have {1})': '{0}, faça sua aposta (você tem {1})', '{0}, place your bet': '{0}, faça sua aposta', 'Cash out': 'Sair com as fichas', 'Next round': 'Próxima rodada', 'Out of chips': 'Sem fichas', 'You finished with {0} chips': n => 'Você terminou com ' + esN(n, 'ficha', 'fichas'), "You're up {0}.": 'Você ganhou {0}.', "You're down {0}.": 'Você perdeu {0}.', 'You broke even.': 'Você ficou no zero a zero.',
+  " That's your best finish yet!": ' É o seu melhor resultado!', ' Your best is {0}.': ' Seu recorde é {0}.', 'You started with {0} and played {1} round{2}. {3}{4}': (a, n, _, d, b) => `Você começou com ${a} e jogou ${esN(n, 'rodada', 'rodadas')}. ${d}${b}`, "It's a tie!": 'Deu empate!', 'After {0} round{1}: {2}': (n, _, r) => `Depois de ${esN(n, 'rodada', 'rodadas')}: ${r}`, 'After {0} round{1}: ': n => `Depois de ${esN(n, 'rodada', 'rodadas')}: `,
+  ' of {0}': ' de {0}', 'Round {0}{1}': 'Rodada {0}{1}', 'Dealer': 'Crupiê', 'Round {0}. Place your bets.': 'Rodada {0}. Façam suas apostas.', 'Push': 'Empate', 'You win {0}': 'Você ganha {0}', 'You lose {0}': 'Você perde {0}', 'Round over': 'Fim da rodada'
+};
+PT(PT_HOUSE, 'blackjack'); PT(PT_HOUSE, 'paigow');
+PT({
+  'Blackjack': 'Blackjack',
+  '#rules': '<p>Todos jogam contra o crupiê. Chegue mais perto de 21 do que ele, sem passar.</p><ul><li>As cartas numéricas valem seu número; valete, dama e rei valem 10; e o ás vale 11 ou 1, o que for melhor. Uma mão com um ás valendo 11 é chamada de <b>mole</b>.</li><li>Faça uma aposta e todos recebem duas cartas abertas. O crupiê recebe uma aberta e uma fechada.</li><li><b>Pedir</b> para receber outra carta, <b>Parar</b> para ficar como está. Se passar de 21, você perde na hora.</li><li><b>Dobrar</b>: com suas duas primeiras cartas, dobre a aposta e receba exatamente mais uma carta.</li><li><b>Dividir</b>: com duas cartas do mesmo valor, separe em duas mãos com uma aposta em cada. Você pode chegar a quatro mãos. Ases divididos recebem uma carta cada.</li><li>Um ás e uma carta de valor 10 como primeiras duas cartas formam um <b>blackjack</b>, que paga 3 para 2. Se o crupiê mostra um ás ou um 10, ele confere primeiro se tem blackjack.</li><li>O crupiê precisa pedir até chegar a 17 ou mais e para em todos os 17. Se você vencer, recebe o dobro da aposta. Se der <b>empate</b>, recebe a aposta de volta.</li><li>São usados seis baralhos. Jogue um número fixo de rodadas ou até resolver sair. Com mais jogadores, vence quem tiver mais fichas no final.</li></ul>',
+  'Bust {0}': 'Estourou: {0}', 'Soft ': 'Mole ', 'shows {0}': 'mostra {0}', 'Dealer stands on all 17s · Blackjack pays 3 to 2': 'O crupiê para no 17 · Blackjack paga 3 para 2', '{0} · bet {1}': '{0} · aposta {1}', 'Hand {0} of {1}': 'Mão {0} de {1}', 'Dealer shows {0}': 'O crupiê mostra {0}', '{0} is thinking…': '{0} está pensando…', ' (hand {0})': ' (mão {0})', 'Hit': 'Pedir', 'Stand': 'Parar', 'Double': 'Dobrar', 'Split': 'Dividir',
+  '{0} stands on {1}.': '{0} para com {1}.', '{0} hits: {1}.': '{0} pede: {1}.', '{0} hits and busts with {1}.': '{0} pede e estoura com {1}.', ', bust': ' e estoura', '{0} doubles down and gets {1}{2}.': '{0} dobra e chega a {1}{2}.', '{0} splits {1}.': '{0} divide {1}.', 'The dealer shuffles a fresh six-deck shoe. Place your bets.': 'O crupiê embaralha seis baralhos novos. Façam suas apostas.', 'Cards are dealt.': 'As cartas são distribuídas.', 'Dealing': 'Distribuindo',
+  'The dealer checks the hidden card and has blackjack.': 'O crupiê confere a carta fechada e tem blackjack.', 'The dealer checks for blackjack. No blackjack.': 'O crupiê confere se tem blackjack. Não tem.', '{0} has blackjack!': '{0} tem blackjack!', 'The dealer turns over the hidden card.': 'O crupiê vira a carta fechada.', "Dealer's turn": 'Vez do crupiê', 'The dealer hits: {0}.': 'O crupiê pede: {0}.', 'Bust': 'Estourou', 'Blackjack!': 'Blackjack!', 'blackjack': 'blackjack', 'Dealer blackjack': 'Blackjack do crupiê', 'Win': 'Vitória', 'Lose': 'Derrota',
+  'wins {0}': 'ganha {0}', 'loses {0}': 'perde {0}', 'pushes': 'empata', 'Dealer busts with {0}. ': 'O crupiê estoura com {0}. ', 'Dealer has {0}. ': 'O crupiê tem {0}. '
+}, 'blackjack');
+PT({
+  'Pai Gow Poker': 'Pôquer Pai Gow',
+  '#rules': '<p>Todos jogam contra o crupiê. Você recebe sete cartas e as divide em duas mãos de pôquer: uma <b>mão alta</b> de cinco cartas e uma <b>mão baixa</b> de duas cartas.</p><ul><li>Sua mão de cinco cartas precisa valer mais que a de duas. O app não deixa você trocá-las.</li><li>As mãos de cinco cartas valem como no pôquer: straight flush, quadra, full house, flush, sequência, trinca, dois pares, par, carta alta. Na mão de duas cartas só contam pares e cartas altas.</li><li>O baralho tem um <b>curinga</b>. Ele vale como ás ou como qualquer carta que complete uma sequência, um flush ou um straight flush.</li><li>Toque em duas cartas para passá-las à sua mão baixa. <b>Como o crupiê</b> monta suas mãos do jeito da casa.</li><li>O crupiê também monta as mãos dele, e cada uma das suas é comparada com a dele. Se ganhar as duas, você ganha a aposta menos 5% de comissão. Se ganhar uma e perder a outra, é <b>empate</b> e você fica com a aposta. Se perder as duas, perde a aposta.</li><li>Quando uma mão é exatamente igual à do crupiê, ela é do crupiê.</li><li>Jogue um número fixo de rodadas ou até resolver sair. Com mais jogadores, vence quem tiver mais fichas no final.</li></ul>',
+  'Five aces': 'Cinco ases', '{0} high': 'Carta alta: {0}', 'Pair of {0}': 'Par de {0}', 'Two pair, {0} and {1}': 'Dois pares, {0} e {1}', 'Three {0}': 'Trinca de {0}', 'Four {0}': 'Quadra de {0}', '{0}-{1} high': 'Carta alta: {0} e {1}', 'Joker': 'Curinga', 'waiting for players': 'esperando os jogadores', 'Ties go to the dealer · 5% commission on wins': 'O crupiê ganha os empates · 5% de comissão nas vitórias', 'Setting hands…': 'Montando mãos…', 'Waiting': 'Esperando', 'Bet {0}': 'Aposta {0}',
+  '{0}, set your hands (bet {1})': '{0}, monte suas mãos (aposta {1})', 'High hand · 5 cards{0}': 'Mão alta · 5 cartas{0}', 'Low hand · 2 cards{0}': 'Mão baixa · 2 cartas{0}', 'two cards': 'duas cartas', 'one more card': 'mais uma carta', 'them': '', 'it': '', 'Tap {0} to move {1} to the low hand.': a => `Toque em ${a} para passar à mão baixa.`, 'Your 5-card hand has to rank higher than your 2-card hand.': 'Sua mão de 5 cartas precisa valer mais que a de 2.',
+  "Dealer's way": 'Como o crupiê', 'Set hands': 'Pronto', 'Seven cards each. Split them into a 5-card hand and a 2-card hand.': 'Sete cartas para cada um. Dividam em uma mão de 5 e uma de 2.', '{0}: set your hands': '{0}: monte suas mãos', '{0} is setting hands…': '{0} está montando as mãos…', '{0} set {1} / {2}.': '{0} montou {1} / {2}.', 'Dealer sets hands': 'O crupiê monta as mãos', 'The dealer turns over their cards and sets them the house way.': 'O crupiê vira suas cartas e monta as mãos do jeito da casa.',
+  'Wins both · +{0}': 'Ganha as duas · +{0}', '{0} wins {1}': '{0} ganha {1}', '{0} pushes': '{0} empata', 'Loses both · −{0}': 'Perde as duas · −{0}', '{0} loses {1}': '{0} perde {1}', 'Dealer: {0} / {1}. {2}.': 'Crupiê: {0} / {1}. {2}.'
+}, 'paigow');
+
+// Hangman words, without accents (A also stands for Á, Â and Ã, C for Ç).
+const HANG_PT = {
+  Animais: 'ELEFANTE GIRAFA PINGUIM GOLFINHO CAPIVARA POLVO TAMANDUA FLAMINGO TARTARUGA ESQUILO BORBOLETA JACARE TUCANO PELICANO ARARA TATU CAMALEAO GAMBA CEGONHA ARANHA MORCEGO ONCA RINOCERONTE VAGALUME PREGUICA CACHORRO',
+  Comida: 'ABACATE MACARRONADA BRIGADEIRO COXINHA ABACAXI BROCOLIS LASANHA COGUMELO CANELA PIPOCA ABOBORA ALMONDEGA TAPIOCA FEIJOADA CHOCOLATE GOIABADA SALADA GELEIA BERINJELA CENOURA MELANCIA HAMBURGUER PAMONHA AZEITONA MORANGO JABUTICABA',
+  Lugares: 'BIBLIOTECA VULCAO FAROL AEROPORTO MUSEU DESERTO LAGOA CASTELO PORTO MONTANHA FAZENDA ESTADIO PADARIA FLORESTA ILHA PANTANAL CACHOEIRA CABANA OBSERVATORIO MERCADO HOSPITAL PRAIA UNIVERSIDADE RESTAURANTE',
+  Coisas: 'TELESCOPIO MOCHILA TECLADO LANTERNA REDE SKATE BUSSOLA TRAMPOLIM BICICLETA CASTICAL MICROFONE MALA TERMOMETRO LENCO PINCEL CADERNO OCULOS SANFONA VIOLAO BONECA TESOURA ESPELHO TRAVESSEIRO GELADEIRA',
+  Atividades: 'ACAMPAR MALABARISMO MERGULHO JARDINAGEM TRICO PATINACAO BOLICHE ORIGAMI SURFE TRILHA COZINHAR PESCAR DANCAR CAPOEIRA ESQUIAR REMAR PINTAR ESCALAR NADAR DESENHAR CANTAR FOTOGRAFIA SONHAR FUTEBOL'
+};
+// Secret words for the five-letter game. Guesses can be any 5-letter word in words-pt.txt.
+const MYSTERY_PT = 'ABRIL ABRIR ACASO ACIMA ACIDO ADEUS AGORA AGUIA AINDA AJUDA ALGUM ALMAS ALTAR ALUNO AMADO AMIGA AMIGO AMORA ANDAR ANIMO ANTES ANZOL AREIA ARROZ ASSAR ASTRO ATLAS ATRAS AUTOR AVEIA AVIAO AVISO AZEDO BAIXO BALAO BALDE BALSA BAMBU BANCO BANDA BANHO BARCO BARRO BEIJO BICHO BLUSA BOLHA BOLSA BOLSO BOMBA BORDA BOTAO BRACO BRASA BRAVO BRIGA BRISA BRUXA BURRO BUSCA CABER CABOS CABRA CACAU CAIXA CALCA CALDO CALMA CALOR CAMPO CANAL CANTO CAPIM CARGA CARNE CARRO CARTA CASAL CASCA CAUDA CAUSA CERCA CERTO CESTA CHAVE CHEFE CHEGA CHEIO CHUVA CINCO CINTO CINZA CIRCO CLARO CLIMA COBRA COBRE COISA COLAR COMER COMUM CONTA COPIA CORAL CORDA COROA CORPO CORTE COSTA COURO COUVE CRAVO CREME CRISE CURSO CURVA DADOS DANCA DEDOS DENTE DIETA DISCO DOBRO DOIDO DUCHA DUPLA ENFIM ENTAO ENTRE ERROS ERVAS ESTAR ETAPA EXAME EXTRA FACIL FALAR FALSO FAROL FATIA FAVOR FEBRE FEIRA FELIZ FERRO FESTA FIBRA FICHA FINAL FIRME FOGAO FOLHA FORCA FORMA FORNO FORTE FRACO FRASE FREIO FRITO FROTA FRUTA FUGIR FUNDO FUROS GAITA GALHO GANSO GARFO GENTE GESTO GIRAR GLOBO GOLPE GORRO GOSTO GRACA GRADE GRAMA GRAOS GRITO GRUPO HASTE HEROI HINOS HOTEL HUMOR IDADE IDEAL IDEIA IGUAL ILHAS IRMAO ISCAS JANTA JARRA JAULA JEITO JOGAR JOVEM JULHO JUNHO JUNTO LAGOA LAPIS LARGO LAVAR LEITE LENTO LETRA LEVAR LICAO LIMAO LINDO LINHA LISTA LIVRE LIVRO LOUCA LUGAR LUTAR MACIO MAGIA MAIOR MALHA MANGA MANHA MANSO MANTA MARCO MASSA MEDIR MEIAS MELAO MENOR MENTA METAL METRO MILHO MOEDA MOLHO MONTE MORAR MOTOR MUNDO MUSEU NADAR NARIZ NAVIO NEGRO NEVES NINHO NIVEL NOITE NORTE NOVOS NUNCA NUVEM OESTE OLHAR OLHOS ONTEM OPERA ORDEM OSSOS OUTRO PALCO PALHA PALMA PANDA PAPEL PARAR PARDO PARTE PASSO PASTA PATAS PAUSA PEDAL PEDIR PEDRA PEITO PEIXE PERNA PERTO PESCA PIANO PILHA PINHO PISTA PIZZA PLACA PLANO POBRE PODER POEMA POETA POMBO PONTE PONTO PORCO PORTA POUCO PRACA PRADO PRAIA PRATA PRATO PRAZO PRECO PRETO PRIMO PULSO QUASE QUEDA RADIO RAIOS RAIVA RAMOS RAPAZ REINO REMAR RENDA RESTO RITMO ROCHA RODAS ROSTO ROUPA SABAO SABER SABOR SAGUI SALSA SALTO SALVO SAMBA SANTO SAPOS SAUDE SELVA SENHA SERRA SINAL SOBRE SOLAR SONHO SOPRO SORTE SUAVE SUBIR SUCOS SUJAR TAMPA TARDE TECLA TEMPO TENIS TENSO TERRA TEXTO TIGRE TINTA TOCAR TOMAR TORRE TORTA TOTAL TRACO TREVO TRIBO TRIGO TROCA TROCO TUNEL TURMA UNIAO UNICO URUBU USADO VALOR VAPOR VARAL VAZIO VELHO VENTO VERAO VERDE VIDRO VINHO VISAO VISTA VIVER VOLTA ZEBRA'.split(' ');
+/* ---------- Brazilian Portuguese: games 31-37 (text built inside the games is the third argument of LL) ---------- */
+PT({
+  'Tower Sort': 'Torres de Cores', 'Easy · 5 colors': 'Fácil · 5 cores', 'Medium · 8 colors': 'Médio · 8 cores', 'Hard · 12 colors': 'Difícil · 12 cores',
+  '#rules': '<p>Organize as peças até que cada torre tenha uma cor só, com quatro peças de altura.</p><ul><li>Toque em uma torre para levantar a peça de cima e depois toque onde quer colocá-la.</li><li>Para mover várias de uma vez, toque na mesma torre de novo. Cada toque levanta mais uma peça, desde que seja da mesma cor. Quando não houver mais iguais, outro toque abaixa todas.</li><li>Uma peça só pode ficar sobre a mesma cor ou em uma torre vazia, e em cada torre cabem quatro.</li><li><b>Desfazer</b> volta quantas jogadas você quiser. <b>Dica</b> faz uma boa jogada por você.</li><li>Travou? <b>Mais uma torre</b> dá uma torre vazia extra por partida.</li><li>Todos os desafios podem ser resolvidos sem a torre extra. Cada cor também tem seu próprio símbolo.</li></ul>'
+}, 'towers');
+PT({
+  'Spot the Difference': 'Jogo dos Erros', 'Differences': 'Diferenças', 'Picture': 'Imagem', 'Surprise me': 'Surpresa', 'Park': 'Parque', 'Beach': 'Praia', 'Living room': 'Sala', 'Town at night': 'Cidade à noite', 'Under the sea': 'Fundo do mar', 'Space': 'Espaço', 'Easy · 5': 'Fácil · 5', 'Medium · 7': 'Médio · 7', 'Hard · 10': 'Difícil · 10',
+  '#rules': '<p>As duas imagens parecem iguais, mas algumas coisas mudaram. Encontre todas.</p><ul><li>Toque em uma diferença em qualquer uma das imagens para marcá-la.</li><li>Alguma coisa pode ter sumido, estar virada, maior ou menor, ter outra cor ou usar outro chapéu.</li><li>Cada toque errado soma 5 segundos ao seu tempo.</li><li>Faça o gesto de pinça para ampliar os detalhes. <b>Dica</b> marca uma diferença por você.</li></ul><p>As imagens são desenhadas de novo a cada partida.</p>'
+}, 'spot');
+PT({
+  "Where's Whiskers?": 'Cadê o Bigode?', 'Crowd': 'Multidão', 'Small · 3 cats to find': 'Pequena · 3 gatos', 'Big · 5 cats to find': 'Grande · 5 gatos', 'Huge · 6 cats to find': 'Enorme · 6 gatos',
+  '#rules': '<p>Bigode e seus amigos estão escondidos em uma enorme multidão de gatos. Encontre todos os gatos que aparecem em cima.</p><ul><li>Bigode é o gato laranja listrado com gorro verde, óculos redondos e cachecol amarelo.</li><li>Arraste para olhar em volta. Faça o gesto de pinça, ou use <b>+</b> e <b>−</b>, para aproximar ou afastar.</li><li>Toque em um gato quando o encontrar. Toque em um desenho de cima para vê-lo maior.</li><li>Cuidado com os parecidos: eles sempre têm alguma coisa diferente.</li><li><b>Dica</b> mostra em que parte da multidão procurar.</li></ul>'
+}, 'whiskers');
+PT({
+  'Jigsaw Maker': 'Quebra-Cabeça', 'Pieces': 'Peças', 'Faint picture on the board': 'Imagem clarinha no tabuleiro', 'On': 'Sim', 'Off': 'Não',
+  '#rules': '<p>Escolha uma imagem, ou use uma das suas fotos, e ela vira um quebra-cabeça novo a cada vez.</p><ul><li>Arraste uma peça da bandeja para o tabuleiro. Ela se encaixa sozinha quando está perto do lugar certo.</li><li>Deslize a bandeja para os lados para ver mais peças. Você também pode tocar em uma peça e depois tocar onde ela vai.</li><li><b>Bordas</b> mostra só as peças da borda. <b>Imagem</b> deixa você espiar a imagem pronta.</li><li>As peças estão sempre na posição certa, então não é preciso girar nada.</li></ul><p>Suas fotos ficam neste aparelho. Elas nunca são enviadas nem salvas.</p>'
+}, 'jigsaw');
+PT({
+  'Bubble Pop': 'Estoura Bolhas', 'Easy · 4 colors': 'Fácil · 4 cores', 'Medium · 5 colors': 'Médio · 5 cores', 'Hard · 6 colors': 'Difícil · 6 cores',
+  '#rules': '<p>Atire bolhas para limpar o tabuleiro antes que ele chegue à linha.</p><ul><li>Arraste para mirar e solte para atirar, ou simplesmente toque onde quer que a bolha vá. Os tiros rebatem nas paredes laterais.</li><li>Três ou mais da mesma cor estouram. O que ficar pendurado também cai, e as bolhas que caem valem o dobro.</li><li>Toque na bolha pequena ao lado do lançador para trocar de cor.</li><li>Depois de alguns tiros sem estourar nada, desce uma fileira nova. Os pontinhos embaixo mostram quantos erros ainda restam.</li><li>Limpe o tabuleiro para passar à próxima rodada. O jogo acaba quando uma bolha cruza a linha.</li></ul><p>Cada cor também tem seu próprio símbolo.</p>'
+}, 'bubbles');
+PT({
+  'Cat Match': 'Memória dos Gatos', 'Cards': 'Cartas', 'Cats': 'Gatos', 'All different': 'Bem diferentes', 'Look-alikes': 'Parecidos',
+  '#rules': '<p>Cada gato tem um gêmeo. Vire duas cartas por vez e encontre todos os pares.</p><ul><li>Se os dois gatos forem iguais, o par fica virado para cima e você joga de novo.</li><li>Se não, as duas cartas viram de volta. Tente lembrar onde elas estavam.</li><li>Com mais de um jogador, a vez passa quando alguém erra, e vence quem encontrar mais pares.</li><li><b>Parecidos</b> usa gatos que só têm um pequeno detalhe diferente.</li></ul>'
+}, 'catmatch');
+PT({
+  'Cat Café': 'Café dos Gatos', 'Pace': 'Ritmo', 'Relaxed': 'Tranquilo', 'Regular': 'Normal', 'Rush hour': 'Hora do rush',
+  '#rules': '<p>Você cuida de um café movimentado para gatos. Deixe todo mundo feliz e ganhe moedas suficientes a cada dia.</p><ul><li><b>Acomodar:</b> toque em uma mesa vazia para acomodar o primeiro gato da fila, ou toque antes em um gato para escolher quem vai.</li><li><b>Servir:</b> quando eles pedirem, toque na comida no balcão e depois na mesa deles. O garçom pode levar duas coisas de cada vez.</li><li><b>Receber:</b> quando aparecerem as moedas, toque na mesa. O garçom recebe o dinheiro e limpa a mesa.</li><li>Você pode se adiantar: o garçom faz as coisas na ordem em que você tocou.</li><li>Os corações mostram a paciência. Com mais corações as gorjetas são melhores, e sem nenhum o gato vai embora.</li><li>Pegou a coisa errada? Toque na bandeja para devolver o último item.</li></ul><p>Alcance a meta para vencer o dia e escolher uma melhoria. Os dias ficam mais cheios, e os gatos começam a vir em duplas. Seu café é salvo depois de cada dia.</p>'
+}, 'cafe');
 /* ---------- shared playing-card helpers ---------- */
 const Cards = (() => {
   const SUITS = ['♠', '♥', '♦', '♣']; // spades hearts diamonds clubs
@@ -2612,7 +2949,7 @@ game({
     const solo = api.opts.mode === 'random';
     const P = solo ? [{ name: 'You', color: 'var(--felt)' }] : api.players;
     const MAX = 6;
-    const HWORDS = isES() ? HANG_ES : HANG_WORDS;
+    const HWORDS = byLang(HANG_WORDS, HANG_ES, HANG_PT);
     let word = '', hint = '', guessed = new Set(), misses = 0, done = false;
     let setter = 0, guesser = 1;
     if (!solo) { setter = store.get('hang-setter', 1) === 0 ? 1 : 0; store.set('hang-setter', setter); guesser = 1 - setter; }
@@ -2673,7 +3010,7 @@ game({
     // computer guesser: picks letters that fit known words with the same pattern, else common letters
     function aiGuess() {
       if (done) return;
-      const freq = (isES() ? 'EAOSRNIDLCTUMPBGVYQHFZJÑXKW' : 'EAIRTONSLCUDPMHGBFYWKVXZJQ').split('').filter(L => !guessed.has(L));
+      const freq = byLang('EAIRTONSLCUDPMHGBFYWKVXZJQ', 'EAOSRNIDLCTUMPBGVYQHFZJÑXKW', 'AEOSRINDMUTCLPVGHQBFZJXKWY').split('').filter(L => !guessed.has(L));
       let pick = freq[0];
       if (api.level > 0) {
         const pat = new RegExp('^' + word.split('').map(ch => !/[A-ZÑ]/.test(ch) ? '\\' + ch : guessed.has(ch) ? ch : '[^' + ([...guessed].join('') || '#') + ']').join('') + '$');
@@ -3361,13 +3698,13 @@ game({
   }
 });
 /* ---------- Crossword Tiles (Scrabble-style word game) ---------- */
-let WORDS = null, WORDS_LOADING = null, WORDS_FOR = null; // one list at a time: English or Spanish (accents removed, ñ kept)
+let WORDS = null, WORDS_LOADING = null, WORDS_FOR = null; // one list at a time: English, Spanish (ñ kept) or Portuguese, without accents
 function loadWords() {
   if (WORDS_FOR !== lang) { WORDS = null; WORDS_LOADING = null; WORDS_FOR = lang; }
   const want = lang;
   if (WORDS) return Promise.resolve(WORDS);
-  if (!WORDS_LOADING) WORDS_LOADING = fetch(want === 'es' ? 'words-es.txt' : 'words.txt').then(r => { if (!r.ok) throw new Error('no list'); return r.text(); })
-    .then(t => { const set = new Set(t.split(/\r?\n/).filter(Boolean)); if (WORDS_FOR === want) WORDS = set; return set; }).catch(() => { if (WORDS_FOR === want) WORDS_LOADING = null; return null; });
+  if (!WORDS_LOADING) WORDS_LOADING = fetch(want === 'en' ? 'words.txt' : 'words-' + want + '.txt').then(r => { if (!r.ok) throw new Error('no list'); return r.text(); })
+    .then(t => { const set = new Set(t.split(/\r?\n/).filter(w => w && w[0] !== '#')); if (WORDS_FOR === want) WORDS = set; return set; }).catch(() => { if (WORDS_FOR === want) WORDS_LOADING = null; return null; });
   return WORDS_LOADING;
 }
 game({
@@ -3380,8 +3717,8 @@ game({
   start(root, api) {
     const P = api.players, n = P.length, N = 15, C = 7;
     if (WORDS_FOR !== lang) WORDS = null;
-    const DIST = isES() ? 'A12 B2 C4 D5 E12 F1 G2 H2 I6 J1 L5 M3 N5 Ñ1 O9 P2 Q1 R6 S6 T4 U5 V1 X1 Y1 Z1 ?2' : 'A9 B2 C2 D4 E11 F2 G3 H3 I8 J1 K1 L4 M2 N6 O8 P2 Q1 R6 S5 T6 U4 V2 W2 X1 Y2 Z1 ?2';
-    const VAL = isES() ? { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 8, L: 1, M: 3, N: 1, 'Ñ': 8, O: 1, P: 3, Q: 5, R: 1, S: 1, T: 1, U: 1, V: 4, W: 8, X: 8, Y: 4, Z: 10, '?': 0 } : { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 3, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 3, Z: 10, '?': 0 };
+    const DIST = byLang('A9 B2 C2 D4 E11 F2 G3 H3 I8 J1 K1 L4 M2 N6 O8 P2 Q1 R6 S5 T6 U4 V2 W2 X1 Y2 Z1 ?2', 'A12 B2 C4 D5 E12 F1 G2 H2 I6 J1 L5 M3 N5 Ñ1 O9 P2 Q1 R6 S6 T4 U5 V1 X1 Y1 Z1 ?2', 'A14 B3 C6 D5 E11 F2 G2 H2 I10 J2 L5 M6 N4 O10 P4 Q1 R6 S8 T5 U7 V2 X1 Z1 ?3');
+    const VAL = byLang({ A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 3, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 3, Z: 10, '?': 0 }, { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 8, L: 1, M: 3, N: 1, 'Ñ': 8, O: 1, P: 3, Q: 5, R: 1, S: 1, T: 1, U: 1, V: 4, W: 8, X: 8, Y: 4, Z: 10, '?': 0 }, { A: 1, B: 3, C: 2, D: 2, E: 1, F: 4, G: 4, H: 4, I: 1, J: 5, K: 8, L: 2, M: 1, N: 3, O: 1, P: 2, Q: 6, R: 1, S: 1, T: 1, U: 1, V: 4, W: 8, X: 8, Y: 8, Z: 8, '?': 0 });
     // premium squares: one octant, mirrored 8 ways
     const PREM = Array.from({ length: N }, () => Array(N).fill(''));
     const oct = { '3W': [[0, 3]], '2W': [[1, 1], [4, 4], [7, 7]], '3L': [[1, 6], [5, 5]], '2L': [[0, 0], [2, 4], [3, 7], [6, 6]] };
@@ -5567,7 +5904,7 @@ game({
       boardEl.innerHTML = ''; boardEl.append(svg);
       const sc = phase === 'score' ? territory().sc : null;
       info.innerHTML = '';
-      P.forEach((p, i) => info.append(h('span', { class: i === turn && phase === 'play' && !done ? 'cur' : '' }, h('i', { style: { background: p.color } }), `${p.name} (${i ? 'White' : 'Black'}) · ` + (sc ? tx`${sc[i]} points` : tx`${caps[i]} captured`))));
+      P.forEach((p, i) => info.append(h('span', { class: i === turn && phase === 'play' && !done ? 'cur' : '' }, h('i', { style: { background: p.color } }), `${p.name} (${tx(i ? 'White' : 'Black')}) · ` + (sc ? tx`${sc[i]} points` : tx`${caps[i]} captured`))));
       ctl.innerHTML = '';
       if (!done && phase === 'play') {
         ctl.append(h('button', { class: 'btn', disabled: !hist.length, onclick: undo }, 'Undo'), h('button', { class: 'btn', onclick: pass }, 'Pass'), h('button', { class: 'btn', onclick: resign }, 'Resign'));
@@ -5720,7 +6057,7 @@ game({
 });
 /* ---------- shared helpers for card games played against the house ---------- */
 const House = (() => {
-  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const fmt = n => Math.round(n).toLocaleString(byLang('en-US', 'en-US', 'pt-BR'));
   document.head.append(h('style', {}, `
     .hz{display:flex;flex-direction:column;gap:10px;align-items:center;width:min(100%,720px)}
     .hz .pc-felt{border-radius:28px;padding:12px 10px 14px;gap:6px}
@@ -6189,7 +6526,7 @@ game({
   rules: '<p>Find the secret 5-letter word in 6 guesses. Type a word and press Enter.</p><ul><li><b>Green</b>: the letter is in the right spot.</li><li><b>Yellow</b>: the letter is in the word, but in the wrong spot.</li><li><b>Gray</b>: the letter is not in the word.</li></ul><p>Each guess has to be a real word. If it isn\'t in the word list, it doesn\'t use up a guess. A word can have the same letter twice; if you guess a letter more times than the word has it, the extras turn gray.</p><p>In 2-player games one person secretly types the word and the other guesses. You swap jobs every round.</p>',
   playersFor: o => o.mode === 'random' ? 1 : 2,
   start(root, api) {
-    const WORD_POOL = isES() ? MYSTERY_ES : MYSTERY_WORDS;
+    const WORD_POOL = byLang(MYSTERY_WORDS, MYSTERY_ES, MYSTERY_PT);
     const LEN = 5, MAX = 6, FLIP = 220;
     const solo = api.opts.mode === 'random';
     const P = solo ? [{ name: 'You', color: 'var(--felt)' }] : api.players;
@@ -6668,8 +7005,8 @@ game({
     reset();
   }
 });
-// Text in the newer games (31 and up) that is built on the spot: English and Spanish side by side.
-const LL = (en, es) => { const s = isES() ? es : en; if (window.__txOut) window.__txOut.add(s); return s; };
+// Text in the newer games (31 and up) that is built on the spot: English, Spanish and Portuguese side by side.
+const LL = (en, es, pt) => { const s = byLang(en, es, pt); if (window.__txOut) window.__txOut.add(s); return s; };
 // Piece colors and the symbol that goes with each one, on a 20x20 grid (also used by Bubble Pop)
 const PIECE_COL = ['#e5484d', '#2f7de1', '#f5b81c', '#2ea35f', '#8e55d6', '#f08a24', '#e86fb0', '#22b5bf', '#8a5a36', '#a4cf3a', '#3b4657', '#b9c4cf'];
 const PIECE_SYM = ['M10 5l5 9H5z', 'M6 6h8v8H6z', 'M10 4l1.8 4 4.2.4-3.2 2.8 1 4.300L10 13.3 6.2 15.500l1-4.300L4 8.4 8.2 8z', 'M10 4.500a5.5 5.5 0 1 0 .01 0z', 'M10 4l5 6-5 6-5-6z', 'M8 4h4v4h4v4h-4v4H8v-4H4V8h4z', 'M10 16C4 12 4 9 4 8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 1 0 4-6 8z', 'M12 4a6 6 0 1 0 4 9 5 5 0 0 1-4-9z', 'M4 8h12v4H4z', 'M8 4h4v12H8z', 'M5 5l10 10M15 5L5 15', 'M10 5a5 5 0 1 0 .01 0z'];
@@ -6753,7 +7090,7 @@ game({
       .tw-p.in{animation:tw-in .2s ease}
       @keyframes tw-in{from{transform:translateY(calc(var(--b)*-1.3))}to{transform:none}}`));
     const grid = h('div', { class: 'tw-grid' }), area = h('div', { class: 'tw' }, grid);
-    const bUndo = h('button', { class: 'btn', onclick: undo }, LL('Undo', 'Deshacer')), bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista')), bAdd = h('button', { class: 'btn', onclick: add }, LL('Add a tower', 'Añadir torre')), bReset = h('button', { class: 'btn', onclick: reset }, LL('Start again', 'Reiniciar'));
+    const bUndo = h('button', { class: 'btn', onclick: undo }, LL('Undo', 'Deshacer', 'Desfazer')), bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista', 'Dica')), bAdd = h('button', { class: 'btn', onclick: add }, LL('Add a tower', 'Añadir torre', 'Mais uma torre')), bReset = h('button', { class: 'btn', onclick: reset }, LL('Start again', 'Reiniciar', 'Recomeçar'));
     const tip = h('div', { class: 'tw-tip muted', 'aria-live': 'polite' });
     root.append(area, tip, h('div', { class: 'row' }, bUndo, bHint, bAdd, bReset));
     const first = T.deal(N, 2);
@@ -6773,16 +7110,16 @@ game({
       grid.innerHTML = '';
       ts.forEach((t, i) => {
         const r = sel === i ? lifted : 0, full = t.length && T.done(t);
-        const b = h('button', { class: 'tw-t' + (sel === i ? ' sel' : '') + (sel >= 0 && T.carry(ts, sel, i) ? ' can' : '') + (full ? ' ok' : ''), onclick: () => tap(i), 'aria-label': LL(`Tower ${i + 1}, ${t.length} of 4 pieces${full ? ', finished' : ''}`, `Torre ${i + 1}, ${t.length} de 4 piezas${full ? ', completa' : ''}`) });
+        const b = h('button', { class: 'tw-t' + (sel === i ? ' sel' : '') + (sel >= 0 && T.carry(ts, sel, i) ? ' can' : '') + (full ? ' ok' : ''), onclick: () => tap(i), 'aria-label': LL(`Tower ${i + 1}, ${t.length} of 4 pieces${full ? ', finished' : ''}`, `Torre ${i + 1}, ${t.length} de 4 piezas${full ? ', completa' : ''}`, `Torre ${i + 1}, ${t.length} de 4 peças${full ? ', completa' : ''}`) });
         t.forEach((c, k) => b.append(h('span', { class: 'tw-p' + (k >= t.length - r ? ' up' : '') + (into === i && k >= t.length - count ? ' in' : ''), style: { background: COL[c], bottom: `calc(8px + var(--b)*${k})` }, html: `<svg viewBox="0 0 20 20"><path d="${SYM[c]}" ${c === 10 || c === 3 || c === 11 ? `fill="none" stroke="${c === 11 ? '#3b4657' : '#fff'}" stroke-width="2.6"` : 'fill="#fff"'} stroke-linecap="round" opacity=".9"/></svg>` })));
         grid.append(b);
       });
       size();
       const more = sel >= 0 && T.run(ts[sel]) > lifted;
-      tip.textContent = sel < 0 ? '' : more ? LL('Tap the same tower again to lift one more.', 'Toca la misma torre otra vez para levantar una más.') : lifted > 1 ? LL(`${lifted} pieces lifted. Tap where they go.`, `${lifted} piezas levantadas. Toca dónde van.`) : LL('Tap where it goes.', 'Toca dónde va.');
+      tip.textContent = sel < 0 ? '' : more ? LL('Tap the same tower again to lift one more.', 'Toca la misma torre otra vez para levantar una más.', 'Toque na mesma torre de novo para levantar mais uma.') : lifted > 1 ? LL(`${lifted} pieces lifted. Tap where they go.`, `${lifted} piezas levantadas. Toca dónde van.`, `${lifted} peças levantadas. Toque onde elas vão.`) : LL('Tap where it goes.', 'Toca dónde va.', 'Toque onde ela vai.');
       bUndo.disabled = !hist.length; bAdd.disabled = added;
       const best = api.getBest(lvl);
-      api.status(LL(`${ts.filter(t => t.length && T.done(t)).length} of ${N} towers done`, `${ts.filter(t => t.length && T.done(t)).length} de ${N} torres listas`), null, LL(`Moves ${moves}`, `Movimientos ${moves}`) + (best != null ? LL(` · Best ${best}`, ` · Récord ${best}`) : ''));
+      api.status(LL(`${ts.filter(t => t.length && T.done(t)).length} of ${N} towers done`, `${ts.filter(t => t.length && T.done(t)).length} de ${N} torres listas`, `${ts.filter(t => t.length && T.done(t)).length} de ${N} torres prontas`), null, LL(`Moves ${moves}`, `Movimientos ${moves}`, `Jogadas ${moves}`) + (best != null ? LL(` · Best ${best}`, ` · Récord ${best}`, ` · Recorde ${best}`) : ''));
     }
     function tap(i) {
       if (over) return;
@@ -6794,20 +7131,20 @@ game({
     function go(a, b, most) {
       hist.push(ts.map(t => t.slice())); const n = T.move(ts, a, b, most); moves++; sel = -1; plan = null; draw(b, n);
       if (T.solved(ts)) return win();
-      if (!ts.some((t, x) => ts.some((u, y) => T.carry(ts, x, y)))) api.toast(added ? LL('No moves left. Undo a few or start again.', 'No quedan movimientos. Deshaz algunos o reinicia.') : LL('No moves left. Undo a few or add a tower.', 'No quedan movimientos. Deshaz algunos o añade una torre.'), 3000);
+      if (!ts.some((t, x) => ts.some((u, y) => T.carry(ts, x, y)))) api.toast(added ? LL('No moves left. Undo a few or start again.', 'No quedan movimientos. Deshaz algunos o reinicia.', 'Não há mais jogadas. Desfaça algumas ou recomece.') : LL('No moves left. Undo a few or add a tower.', 'No quedan movimientos. Deshaz algunos o añade una torre.', 'Não há mais jogadas. Desfaça algumas ou peça mais uma torre.'), 3000);
     }
     function undo() { if (over || !hist.length) return; const p = hist.pop(); while (p.length < ts.length) p.push([]); ts = p; moves++; sel = -1; plan = null; draw(); }
     function add() { if (over || added) return; added = true; ts.push([]); sel = -1; plan = null; draw(); }
     function hint() {
       if (over) return;
       const s = plan && plan.length ? plan : T.solve(ts); // keep following the same answer, so hints never go in circles
-      if (!s || !s.length) { api.toast(s === undefined ? LL('This one is too tangled for a hint. Try undoing a few moves.', 'Está muy enredado para dar una pista. Prueba a deshacer algunos movimientos.') : LL('It can\'t be finished from here. Undo a few moves' + (added ? '.' : ' or add a tower.'), 'Desde aquí no se puede terminar. Deshaz algunos movimientos' + (added ? '.' : ' o añade una torre.')), 3000); return; }
+      if (!s || !s.length) { api.toast(s === undefined ? LL('This one is too tangled for a hint. Try undoing a few moves.', 'Está muy enredado para dar una pista. Prueba a deshacer algunos movimientos.', 'Está embolado demais para uma dica. Tente desfazer algumas jogadas.') : LL('It can\'t be finished from here. Undo a few moves' + (added ? '.' : ' or add a tower.'), 'Desde aquí no se puede terminar. Deshaz algunos movimientos' + (added ? '.' : ' o añade una torre.'), 'Não dá para terminar a partir daqui. Desfaça algumas jogadas' + (added ? '.' : ' ou peça mais uma torre.')), 3000); return; }
       hints++; const [a, b] = s[0], rest = s.slice(1); go(a, b); plan = rest;
     }
     function win() {
       over = true; api.finish();
       const clean = !hints && !added, r = clean ? api.best(lvl, moves, true) : { prev: api.getBest(lvl) };
-      setTimeout(() => { if (api.alive()) api.over(LL('All sorted!', '¡Todo ordenado!'), LL(`You finished in <b>${moves}</b> moves${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.`, `Terminaste en <b>${moves}</b> movimientos${hints ? `, con ${hints} pista${hints > 1 ? 's' : ''}` : ''}.`) + (r.better && r.prev != null ? LL(' New best!', ' ¡Nuevo récord!') : r.prev != null ? LL(` Best: ${r.prev}.`, ` Récord: ${r.prev}.`) : '')); }, 600);
+      setTimeout(() => { if (api.alive()) api.over(LL('All sorted!', '¡Todo ordenado!', 'Tudo em ordem!'), LL(`You finished in <b>${moves}</b> moves${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.`, `Terminaste en <b>${moves}</b> movimientos${hints ? `, con ${hints} pista${hints > 1 ? 's' : ''}` : ''}.`, `Você terminou em <b>${moves}</b> jogadas${hints ? `, com ${hints} dica${hints > 1 ? 's' : ''}` : ''}.`) + (r.better && r.prev != null ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : r.prev != null ? LL(` Best: ${r.prev}.`, ` Récord: ${r.prev}.`, ` Recorde: ${r.prev}.`) : '')); }, 600);
     }
     api.listen(window, 'resize', size);
     fresh(); draw();
@@ -7028,7 +7365,7 @@ const Art = (() => {
   }
   function draw(c, sc, w, edits) { c.save(); c.scale(w / 1000, w / 1000); c.beginPath(); c.rect(0, 0, 1000, 750); c.clip(); BG[sc.kind](c, sc.ph); sc.L.forEach((o, i) => { const e = edits ? edits[i] : undefined; if (e === null) return; put(c, e || o); }); c.restore(); }
   const KINDS = ['park', 'beach', 'room', 'town', 'sea', 'space'];
-  const NAMES = { park: ['Park', 'Parque'], beach: ['Beach', 'Playa'], room: ['Living room', 'Sala'], town: ['Town at night', 'Ciudad de noche'], sea: ['Under the sea', 'Bajo el mar'], space: ['Space', 'Espacio'] };
+  const NAMES = { park: ['Park', 'Parque', 'Parque'], beach: ['Beach', 'Playa', 'Praia'], room: ['Living room', 'Sala', 'Sala'], town: ['Town at night', 'Ciudad de noche', 'Cidade à noite'], sea: ['Under the sea', 'Bajo el mar', 'Fundo do mar'], space: ['Space', 'Espacio', 'Espaço'] };
   const canvas = (w, hh) => { const e = document.createElement('canvas'); e.width = w; e.height = hh; return e; };
   // a small picture of one cat as a canvas element
   function portrait(o, px) { const s = px * Math.min(3, devicePixelRatio || 1), e = canvas(s, s), c = e.getContext('2d'); c.scale(s / 130, s / 130); c.translate(63, 127); c.scale(.89, .89); cat(c, o); e.style.width = e.style.height = px + 'px'; return e; }
@@ -7089,8 +7426,8 @@ game({
     root.append(h('style', {}, `
       .spd{flex:1;min-height:0;width:100%;display:flex;gap:8px;align-items:center;justify-content:center}
       .spd canvas{display:block;border-radius:10px;cursor:crosshair;touch-action:manipulation;-webkit-user-select:none;user-select:none;box-shadow:0 0 0 1px var(--line)}`));
-    const swap = rint(2), cvs = [0, 1].map(k => h('canvas', { role: 'img', 'aria-label': LL(`Picture ${k + 1} of 2`, `Imagen ${k + 1} de 2`), onclick: e => tap(e) })), pics = [null, null];
-    const area = h('div', { class: 'spd' }, cvs), bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista'));
+    const swap = rint(2), cvs = [0, 1].map(k => h('canvas', { role: 'img', 'aria-label': LL(`Picture ${k + 1} of 2`, `Imagen ${k + 1} de 2`, `Imagem ${k + 1} de 2`), onclick: e => tap(e) })), pics = [null, null];
+    const area = h('div', { class: 'spd' }, cvs), bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista', 'Dica'));
     root.append(area, h('div', { class: 'row' }, bHint));
     const t0 = Date.now(); let extra = 0, hints = 0, over = false, w = 300, miss = null, endSecs = 0;
     const secs = () => over ? endSecs : Math.round((Date.now() - t0) / 1000) + extra, left = () => G.spots.filter(s => !s.found).length;
@@ -7111,7 +7448,7 @@ game({
         c.restore();
       });
     }
-    function stat() { const b = api.getBest(lvl); api.status(LL(`Found ${N - left()} of ${N}`, `Encontradas ${N - left()} de ${N}`), null, fmtTime(secs()) + (b != null ? LL(' · Best ', ' · Récord ') + fmtTime(b) : '')); }
+    function stat() { const b = api.getBest(lvl); api.status(LL(`Found ${N - left()} of ${N}`, `Encontradas ${N - left()} de ${N}`, `Encontradas ${N - left()} de ${N}`), null, fmtTime(secs()) + (b != null ? LL(' · Best ', ' · Récord ', ' · Recorde ') + fmtTime(b) : '')); }
     let mt = 0;
     function tap(e) {
       if (over) return;
@@ -7130,7 +7467,7 @@ game({
     function hint() { if (over) return; const s = G.spots.filter(x => !x.found); hints++; found(s[rint(s.length)], 2); }
     function win() {
       api.finish(); const s = endSecs, r = hints ? { prev: api.getBest(lvl) } : api.best(lvl, s, true);
-      setTimeout(() => { if (api.alive()) api.over(LL('You found them all!', '¡Las encontraste todas!'), LL(`Time: <b>${fmtTime(s)}</b>${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.`, `Tiempo: <b>${fmtTime(s)}</b>${hints ? `, con ${hints} pista${hints > 1 ? 's' : ''}` : ''}.`) + (r.better && r.prev != null ? LL(' New best time!', ' ¡Nuevo récord!') : r.prev != null ? LL(' Best: ', ' Récord: ') + fmtTime(r.prev) + '.' : '')); }, 900);
+      setTimeout(() => { if (api.alive()) api.over(LL('You found them all!', '¡Las encontraste todas!', 'Você encontrou todas!'), LL(`Time: <b>${fmtTime(s)}</b>${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.`, `Tiempo: <b>${fmtTime(s)}</b>${hints ? `, con ${hints} pista${hints > 1 ? 's' : ''}` : ''}.`, `Tempo: <b>${fmtTime(s)}</b>${hints ? `, com ${hints} dica${hints > 1 ? 's' : ''}` : ''}.`) + (r.better && r.prev != null ? LL(' New best time!', ' ¡Nuevo récord!', ' Novo melhor tempo!') : r.prev != null ? LL(' Best: ', ' Récord: ', ' Recorde: ') + fmtTime(r.prev) + '.' : '')); }, 900);
     }
     api.listen(window, 'resize', size); api.every(1000, () => { if (!over) stat(); });
     api.onCleanup(() => { [...pics, ...cvs].forEach(p => { if (p) p.width = 0; }); });
@@ -7218,7 +7555,7 @@ game({
   rules: WHISK_RULES,
   start(root, api) {
     const lvl = api.opts.level, G = CatCrowd.make(lvl, rint(1e9)), N = G.wanted.length, q = Math.min(1.7, Math.sqrt(9.5e6 / (G.W * G.H)));
-    const names = [LL('Whiskers', 'Bigotes'), ...shuffle(['Mochi', 'Pepper', 'Luna', 'Oreo', 'Nacho', 'Coco', 'Simba', 'Olive', 'Churro', 'Nala']).slice(0, N - 1)];
+    const names = [LL('Whiskers', 'Bigotes', 'Bigode'), ...shuffle(['Mochi', 'Pepper', 'Luna', 'Oreo', 'Nacho', 'Coco', 'Simba', 'Olive', 'Churro', 'Nala']).slice(0, N - 1)];
     root.append(h('style', {}, `
       .wk{flex:1;min-height:0;width:100%;position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
       .wk canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
@@ -7231,10 +7568,10 @@ game({
       .wk-want button.got::after{content:"✓";position:absolute;inset:0 0 14px;display:grid;place-items:center;font-size:32px;color:var(--good);font-weight:900}
       .wk-big{display:flex;justify-content:center;background:var(--surface-2);border-radius:12px}
       .stage-whiskers{gap:8px!important;padding-bottom:10px!important}`));
-    const faces = h('div', { class: 'wk-want' }), cv = h('canvas', { role: 'img', 'aria-label': LL('A crowd of cats', 'Una multitud de gatos') }), px = isTablet() ? 72 : N > 5 ? 46 : 54;
-    const btn = G.wanted.map((w, i) => h('button', { 'aria-label': LL(`Show ${names[i]} bigger`, `Ver a ${names[i]} más grande`), onclick: () => api.modal({ title: names[i], body: h('div', { class: 'wk-big' }, Art.portrait(w, 220)) }) }, Art.portrait(w, px), names[i])); faces.append(...btn);
-    const box = h('div', { class: 'wk' }, cv, h('div', { class: 'wk-zoom' }, h('button', { 'aria-label': LL('Zoom in', 'Acercar'), onclick: () => zoomMid(1.45) }, '+'), h('button', { 'aria-label': LL('Zoom out', 'Alejar'), onclick: () => zoomMid(1 / 1.45) }, '−')));
-    const bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista'));
+    const faces = h('div', { class: 'wk-want' }), cv = h('canvas', { role: 'img', 'aria-label': LL('A crowd of cats', 'Una multitud de gatos', 'Uma multidão de gatos') }), px = isTablet() ? 72 : N > 5 ? 46 : 54;
+    const btn = G.wanted.map((w, i) => h('button', { 'aria-label': LL(`Show ${names[i]} bigger`, `Ver a ${names[i]} más grande`, `Ver ${names[i]} maior`), onclick: () => api.modal({ title: names[i], body: h('div', { class: 'wk-big' }, Art.portrait(w, 220)) }) }, Art.portrait(w, px), names[i])); faces.append(...btn);
+    const box = h('div', { class: 'wk' }, cv, h('div', { class: 'wk-zoom' }, h('button', { 'aria-label': LL('Zoom in', 'Acercar', 'Aproximar'), onclick: () => zoomMid(1.45) }, '+'), h('button', { 'aria-label': LL('Zoom out', 'Alejar', 'Afastar'), onclick: () => zoomMid(1 / 1.45) }, '−')));
+    const bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista', 'Dica'));
     root.append(faces, box, h('div', { class: 'row' }, bHint));
     const pic = CatCrowd.render(G, q), c = cv.getContext('2d'), got = new Set(), t0 = Date.now();
     let z = 0, ox = 0, oy = 0, vw = 1, vh = 1, over = false, end = 0, hints = 0, mark = null, glow = null, raf = 0;
@@ -7279,16 +7616,16 @@ game({
     }
     function found(i) {
       got.add(i); btn[i].classList.add('got'); ask();
-      if (got.size < N) { api.toast(LL(`You found ${names[i]}!`, `¡Encontraste a ${names[i]}!`), 1300); stat(); return; }
+      if (got.size < N) { api.toast(LL(`You found ${names[i]}!`, `¡Encontraste a ${names[i]}!`, `Você encontrou ${names[i]}!`), 1300); stat(); return; }
       end = secs(); over = true; bHint.disabled = true; api.finish(); stat();
       const r = hints ? { prev: api.getBest(lvl) } : api.best(lvl, end, true);
-      setTimeout(() => { if (api.alive()) api.over(LL('You found everyone!', '¡Los encontraste a todos!'), LL(`You searched ${G.cats} cats in <b>${fmtTime(end)}</b>${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.`, `Buscaste entre ${G.cats} gatos en <b>${fmtTime(end)}</b>${hints ? `, con ${hints} pista${hints > 1 ? 's' : ''}` : ''}.`) + (r.better && r.prev != null ? LL(' New best time!', ' ¡Nuevo récord!') : r.prev != null ? LL(' Best: ', ' Récord: ') + fmtTime(r.prev) + '.' : '')); }, 900);
+      setTimeout(() => { if (api.alive()) api.over(LL('You found everyone!', '¡Los encontraste a todos!', 'Você encontrou todos!'), LL(`You searched ${G.cats} cats in <b>${fmtTime(end)}</b>${hints ? `, with ${hints} hint${hints > 1 ? 's' : ''}` : ''}.`, `Buscaste entre ${G.cats} gatos en <b>${fmtTime(end)}</b>${hints ? `, con ${hints} pista${hints > 1 ? 's' : ''}` : ''}.`, `Você procurou entre ${G.cats} gatos em <b>${fmtTime(end)}</b>${hints ? `, com ${hints} dica${hints > 1 ? 's' : ''}` : ''}.`) + (r.better && r.prev != null ? LL(' New best time!', ' ¡Nuevo récord!', ' Novo melhor tempo!') : r.prev != null ? LL(' Best: ', ' Récord: ', ' Recorde: ') + fmtTime(r.prev) + '.' : '')); }, 900);
     }
-    function stat() { const b = api.getBest(lvl); api.status(LL(`Found ${got.size} of ${N}`, `Encontrados ${got.size} de ${N}`), null, fmtTime(secs()) + (b != null ? LL(' · Best ', ' · Récord ') + fmtTime(b) : '')); }
+    function stat() { const b = api.getBest(lvl); api.status(LL(`Found ${got.size} of ${N}`, `Encontrados ${got.size} de ${N}`, `Encontrados ${got.size} de ${N}`), null, fmtTime(secs()) + (b != null ? LL(' · Best ', ' · Récord ', ' · Recorde ') + fmtTime(b) : '')); }
     function hint() {
       if (over) return; const i = G.spots.findIndex((_, k) => !got.has(k)), s = G.spots[i]; hints++;
       glow = { x: s.x + rint(160) - 80, y: s.y - 60 + rint(120) - 60, t: Date.now() }; ox = vw / 2 - glow.x * z; oy = vh / 2 - glow.y * z; clampView(); ask();
-      api.toast(LL(`${names[i]} is somewhere in here.`, `${names[i]} está por aquí.`), 2200);
+      api.toast(LL(`${names[i]} is somewhere in here.`, `${names[i]} está por aquí.`, `${names[i]} está por aqui.`), 2200);
     }
     api.listen(window, 'resize', size); api.every(1000, () => { if (!over) stat(); });
     api.onCleanup(() => { cancelAnimationFrame(raf); pic.width = 0; cv.width = 0; });
@@ -7334,14 +7671,14 @@ game({
 
     function picker() {
       sess.finished = true; // nothing to lose yet
-      api.status(LL('Choose a picture', 'Elige una imagen'));
+      api.status(LL('Choose a picture', 'Elige una imagen', 'Escolha uma imagem'));
       const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { if (file.files[0]) photo(file.files[0]); file.value = ''; } });
       const grid = h('div', { class: 'jg-pick' }), wrap = [file,
-        h('button', { class: 'jg-photo', onclick: () => file.click() }, h('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>', style: { display: 'grid' } }), h('span', {}, LL('Use my own photo', 'Usar mi propia foto'), h('small', {}, LL('It stays on this device.', 'Se queda en este dispositivo.')))),
-        grid, h('button', { class: 'btn', onclick: fill }, LL('Draw new pictures', 'Dibujar imágenes nuevas'))];
+        h('button', { class: 'jg-photo', onclick: () => file.click() }, h('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>', style: { display: 'grid' } }), h('span', {}, LL('Use my own photo', 'Usar mi propia foto', 'Usar minha própria foto'), h('small', {}, LL('It stays on this device.', 'Se queda en este dispositivo.', 'Ela fica neste aparelho.')))),
+        grid, h('button', { class: 'btn', onclick: fill }, LL('Draw new pictures', 'Dibujar imágenes nuevas', 'Desenhar novas imagens'))];
       function fill() {
         grid.innerHTML = ''; seeds = [...Art.KINDS, 'crowd'].map(k => [k, rint(1e9)]);
-        seeds.forEach(([k, s]) => { const cv = keep(Art.canvas(400, 300)); render(cv, k, s); grid.append(h('button', { onclick: () => { const p = Art.canvas(1600, 1200); render(p, k, s); begin(p); } }, cv, k === 'crowd' ? LL('Cat crowd', 'Multitud de gatos') : LL(...Art.NAMES[k]))); });
+        seeds.forEach(([k, s]) => { const cv = keep(Art.canvas(400, 300)); render(cv, k, s); grid.append(h('button', { onclick: () => { const p = Art.canvas(1600, 1200); render(p, k, s); begin(p); } }, cv, k === 'crowd' ? LL('Cat crowd', 'Multitud de gatos', 'Multidão de gatos') : LL(...Art.NAMES[k]))); });
       }
       fill(); root.append(...wrap); picker.close = () => wrap.forEach(e => e.remove());
     }
@@ -7352,7 +7689,7 @@ game({
       c.restore();
     }
     function photo(f) {
-      const fail = () => api.toast(LL('That file could not be opened as a picture. Try another one.', 'No se pudo abrir ese archivo como imagen. Prueba con otro.'), 3200), rd = new FileReader();
+      const fail = () => api.toast(LL('That file could not be opened as a picture. Try another one.', 'No se pudo abrir ese archivo como imagen. Prueba con otro.', 'Não foi possível abrir esse arquivo como imagem. Tente outro.'), 3200), rd = new FileReader();
       rd.onerror = fail;
       rd.onload = () => {
         const im = new Image(); im.onerror = fail;
@@ -7373,8 +7710,8 @@ game({
       const N = C * Rw, vert = Array.from({ length: N }, () => rint(2) ? 1 : -1), horz = Array.from({ length: N }, () => rint(2) ? 1 : -1);
       const P = Array.from({ length: N }, (_, i) => { const c = i % C, r = i / C | 0; return { i, c, r, edge: !c || !r || c === C - 1 || r === Rw - 1, t: r ? -horz[i - C] : 0, b: r < Rw - 1 ? horz[i] : 0, l: c ? -vert[i - 1] : 0, rt: c < C - 1 ? vert[i] : 0, where: 'tray' }; });
       let order = shuffle(P.map(p => p.i)), edges = false, sel = -1, over = false, drag = null, peek = null, end = 0, cw = 0, ch = 0, m = 0, bw = 0, bh = 0, ts = 1; const t0 = Date.now();
-      const base = h('canvas', {}), board = h('div', { class: 'jg-board', 'aria-label': LL('Puzzle board', 'Tablero del rompecabezas'), onclick: e => tapBoard(e) }, base), tray = h('div', { class: 'jg-tray' });
-      const bEdge = h('button', { class: 'btn', onclick: () => { edges = !edges; bEdge.classList.toggle('on', edges); fillTray(); } }, LL('Edges', 'Bordes')), bPeek = h('button', { class: 'btn', onclick: togglePeek }, LL('Picture', 'Imagen'));
+      const base = h('canvas', {}), board = h('div', { class: 'jg-board', 'aria-label': LL('Puzzle board', 'Tablero del rompecabezas', 'Tabuleiro do quebra-cabeça'), onclick: e => tapBoard(e) }, base), tray = h('div', { class: 'jg-tray' });
+      const bEdge = h('button', { class: 'btn', onclick: () => { edges = !edges; bEdge.classList.toggle('on', edges); fillTray(); } }, LL('Edges', 'Bordes', 'Bordas')), bPeek = h('button', { class: 'btn', onclick: togglePeek }, LL('Picture', 'Imagen', 'Imagem'));
       const area = h('div', { class: 'jg' }, board, tray); root.append(area, h('div', { class: 'row' }, bEdge, bPeek));
       api.onCleanup(() => { P.forEach(p => { if (p.cv) p.cv.width = 0; }); base.width = 0; if (drag && drag.fly) drag.fly.remove(); });
       const D = () => Math.min(2.5, devicePixelRatio || 1);
@@ -7398,7 +7735,7 @@ game({
         const d = D(); base.width = bw * d; base.height = bh * d; base.style.width = bw + 'px'; base.style.height = bh + 'px';
         const room = H - bh - 22 - 14, item = Math.max(cw, ch) + 2 * m; let rows = Math.max(1, Math.min(3, Math.floor((room + 4) / (Math.max(item, 62) + 4)))); ts = Math.min(1.6, Math.max(.35, ((room - 4 * (rows - 1)) / rows) / (ch + 2 * m))); ts = Math.min(ts, Math.max(1, 62 / item), 110 / item * (ts < 1 ? 1 : 1.2)); tray.style.gridTemplateRows = `repeat(${rows},auto)`;
         P.forEach(p => {
-          const cv = p.cv || (p.cv = h('canvas', { onpointerdown: e => down(e, p), onclick: e => { e.stopPropagation(); tapPiece(p); } })); p.cv.setAttribute('aria-label', LL('Puzzle piece', 'Pieza')); cv.width = Math.ceil((cw + 2 * m) * d); cv.height = Math.ceil((ch + 2 * m) * d); const c = cv.getContext('2d'); c.scale(d, d); cut(c, p, m, m);
+          const cv = p.cv || (p.cv = h('canvas', { onpointerdown: e => down(e, p), onclick: e => { e.stopPropagation(); tapPiece(p); } })); p.cv.setAttribute('aria-label', LL('Puzzle piece', 'Pieza', 'Peça')); cv.width = Math.ceil((cw + 2 * m) * d); cv.height = Math.ceil((ch + 2 * m) * d); const c = cv.getContext('2d'); c.scale(d, d); cut(c, p, m, m);
         });
         paintBase(); fillTray(); P.forEach(p => { if (p.where === 'loose') loose(p); });
       }
@@ -7435,10 +7772,10 @@ game({
       api.listen(window, 'pointercancel', e => { if (drag && e.pointerId === drag.id) stop(); });
       function togglePeek() { if (peek) { peek.remove(); peek = null; } else if (!over) { peek = h('canvas', { class: 'jg-peek', onclick: e => { e.stopPropagation(); togglePeek(); } }); peek.width = pic.width; peek.height = pic.height; peek.getContext('2d').drawImage(pic, 0, 0); board.append(peek); } bPeek.classList.toggle('on', !!peek); }
       const secs = () => over ? end : Math.round((Date.now() - t0) / 1000), key = 'n' + N;
-      function stat() { const s = P.filter(p => p.where === 'set').length, b = api.getBest(key); api.status(LL(`${s} of ${N} pieces placed`, `${s} de ${N} piezas puestas`), null, fmtTime(secs()) + (b != null ? LL(' · Best ', ' · Récord ') + fmtTime(b) : '')); }
+      function stat() { const s = P.filter(p => p.where === 'set').length, b = api.getBest(key); api.status(LL(`${s} of ${N} pieces placed`, `${s} de ${N} piezas puestas`, `${s} de ${N} peças colocadas`), null, fmtTime(secs()) + (b != null ? LL(' · Best ', ' · Récord ', ' · Recorde ') + fmtTime(b) : '')); }
       function win() {
         end = secs(); over = true; if (peek) togglePeek(); bEdge.disabled = bPeek.disabled = true; paintBase(); tray.style.visibility = 'hidden'; api.finish(); stat(); const r = api.best(key, end, true);
-        setTimeout(() => { if (api.alive()) api.over(LL('Puzzle finished!', '¡Rompecabezas terminado!'), LL(`All ${N} pieces in <b>${fmtTime(end)}</b>.`, `Las ${N} piezas en <b>${fmtTime(end)}</b>.`) + (r.better && r.prev != null ? LL(' New best time!', ' ¡Nuevo récord!') : r.prev != null ? LL(' Best: ', ' Récord: ') + fmtTime(r.prev) + '.' : '')); }, 1300);
+        setTimeout(() => { if (api.alive()) api.over(LL('Puzzle finished!', '¡Rompecabezas terminado!', 'Quebra-cabeça completo!'), LL(`All ${N} pieces in <b>${fmtTime(end)}</b>.`, `Las ${N} piezas en <b>${fmtTime(end)}</b>.`, `As ${N} peças em <b>${fmtTime(end)}</b>.`) + (r.better && r.prev != null ? LL(' New best time!', ' ¡Nuevo récord!', ' Novo melhor tempo!') : r.prev != null ? LL(' Best: ', ' Récord: ', ' Recorde: ') + fmtTime(r.prev) + '.' : '')); }, 1300);
       }
       tray.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tray.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
       let rt = 0; api.listen(window, 'resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (api.alive()) size(); }, 120); }); api.every(1000, () => { if (!over) stat(); });
@@ -7464,7 +7801,7 @@ game({
       .bp{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
       .bp canvas{display:block;border-radius:12px;touch-action:none;background:#1d2747;cursor:crosshair;-webkit-user-select:none;user-select:none}
       .stage-bubbles{padding-bottom:10px!important}`));
-    const cv = h('canvas', { role: 'img', 'aria-label': LL('Bubble board', 'Tablero de burbujas') }), c = cv.getContext('2d'), area = h('div', { class: 'bp' }, cv); root.append(area);
+    const cv = h('canvas', { role: 'img', 'aria-label': LL('Bubble board', 'Tablero de burbujas', 'Tabuleiro de bolhas') }), c = cv.getContext('2d'), area = h('div', { class: 'bp' }, cv); root.append(area);
     let u = 20, rows = [], cur = 0, next = 0, shot = null, aim = null, misses = 0, score = 0, round = 1, over = false, parts = [], sprites = [], last = 0, push = 0, busy = false;
     const syms = PIECE_SYM.map(d => new Path2D(d));
     const cx = (r, k) => .5 + k + (rows[r].off ? .5 : 0), cy = r => .5 + r * RH;
@@ -7508,7 +7845,7 @@ game({
       for (let i = 0; i < MISS; i++) { c.beginPath(); c.arc(W - .5 - i * .42, SY + .55, .13, 0, 7); c.fillStyle = i < MISS - misses ? '#ffe27a' : 'rgba(255,255,255,.2)'; c.fill(); }
       parts.forEach(p => bub(p.i, p.x, p.y, p.fall ? 1 : 1 + p.t * 1.6, p.fall ? 1 : Math.max(0, 1 - p.t * 4)));
     }
-    function stat() { const b = api.getBest(lvl); api.status(LL(`Round ${round}`, `Ronda ${round}`), null, LL(`Score ${score}`, `Puntos ${score}`) + (b != null ? LL(` · Best ${b}`, ` · Récord ${b}`) : '')); }
+    function stat() { const b = api.getBest(lvl); api.status(LL(`Round ${round}`, `Ronda ${round}`, `Rodada ${round}`), null, LL(`Score ${score}`, `Puntos ${score}`, `Pontos ${score}`) + (b != null ? LL(` · Best ${b}`, ` · Récord ${b}`, ` · Recorde ${b}`) : '')); }
     function fire(a) { if (over || shot || busy) return; const t = trace(a); if (!t.cell) return; shot = { x: SX, y: SY, pts: t.pts, seg: 1, cell: t.cell }; aim = null; }
     function land() {
       const { r, k } = shot.cell; shot = null; rows[r].b[k] = cur;
@@ -7520,16 +7857,16 @@ game({
         const ok = new Set(), q = []; rows[0].b.forEach((x, b) => { if (x >= 0) { ok.add(b); q.push([0, b]); } });
         while (q.length) for (const [a, b] of neigh(...q.pop())) if (rows[a].b[b] >= 0 && !ok.has(a * 99 + b)) { ok.add(a * 99 + b); q.push([a, b]); }
         rows.forEach((w, a) => w.b.forEach((x, b) => { if (x >= 0 && !ok.has(a * 99 + b)) { parts.push({ i: x, x: cx(a, b), y: cy(a), t: 0, v: -Math.random() * 3, fall: true }); w.b[b] = -1; fell++; } }));
-        score += gone * 10 + fell * 20; if (fell >= 5) api.toast(LL(`${fell} bubbles dropped!`, `¡Cayeron ${fell} burbujas!`), 1100);
+        score += gone * 10 + fell * 20; if (fell >= 5) api.toast(LL(`${fell} bubbles dropped!`, `¡Cayeron ${fell} burbujas!`, `${fell} bolhas caíram!`), 1100);
       } else if (++misses >= MISS) { misses = 0; rows.pop(); rows.unshift(rowNew(!rows[0].off, true)); const l = live(); rows[0].b = rows[0].b.map(() => l[rint(l.length)]); push = 1; }
       const left = live(); cur = next; next = draw1(); if (left.length && !left.includes(cur)) cur = draw1();
-      if (!left.length) { score += 200 * round; busy = true; stat(); api.toast(LL(`Board cleared! +${200 * round}`, `¡Tablero vacío! +${200 * round}`), 1500); setTimeout(() => { if (!api.alive()) return; round++; busy = false; board(); stat(); }, 1300); }
+      if (!left.length) { score += 200 * round; busy = true; stat(); api.toast(LL(`Board cleared! +${200 * round}`, `¡Tablero vacío! +${200 * round}`, `Tabuleiro limpo! +${200 * round}`), 1500); setTimeout(() => { if (!api.alive()) return; round++; busy = false; board(); stat(); }, 1300); }
       else if (rows.some((q, a) => a >= LAST && q.b.some(x => x >= 0))) return lose();
       stat();
     }
     function lose() {
       over = true; aim = null; api.finish(); stat(); const r = score ? api.best(lvl, score) : { prev: null };
-      setTimeout(() => { if (api.alive()) api.over(LL('The bubbles reached the line', 'Las burbujas llegaron a la línea'), LL(`You scored <b>${score}</b> and got to round ${round}.`, `Hiciste <b>${score}</b> puntos y llegaste a la ronda ${round}.`) + (r.better && r.prev != null ? LL(' New best!', ' ¡Nuevo récord!') : r.prev != null ? LL(` Best: ${r.prev}.`, ` Récord: ${r.prev}.`) : '')); }, 700);
+      setTimeout(() => { if (api.alive()) api.over(LL('The bubbles reached the line', 'Las burbujas llegaron a la línea', 'As bolhas chegaram à linha'), LL(`You scored <b>${score}</b> and got to round ${round}.`, `Hiciste <b>${score}</b> puntos y llegaste a la ronda ${round}.`, `Você fez <b>${score}</b> pontos e chegou à rodada ${round}.`) + (r.better && r.prev != null ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : r.prev != null ? LL(` Best: ${r.prev}.`, ` Récord: ${r.prev}.`, ` Recorde: ${r.prev}.`) : '')); }, 700);
     }
     function step(dt) {
       if (shot) { let go = dt * 26; while (shot && go > 0) { const [tx1, ty1] = shot.pts[shot.seg], d = Math.hypot(tx1 - shot.x, ty1 - shot.y); if (d <= go) { shot.x = tx1; shot.y = ty1; go -= d; if (++shot.seg >= shot.pts.length) land(); } else { shot.x += (tx1 - shot.x) * go / d; shot.y += (ty1 - shot.y) * go / d; go = 0; } } }
@@ -7595,12 +7932,12 @@ game({
     const cards = deck.map((k, i) => { const b = h('button', { class: 'cm-c', onclick: () => tap(i) }, h('span', { class: 'cm-i' }, h('span', { class: 'cm-f cm-b', html: PAW }), h('span', { class: 'cm-f cm-a' }, Art.portrait(kinds[k], isTablet() ? 150 : 90)))); return b; });
     grid.append(...cards); root.append(solo ? '' : sc, area);
     let turn = 0, busy = false, moves = 0, over = false, t0 = 0, end = 0; const score = pl.map(() => 0);
-    const label = i => cards[i].setAttribute('aria-label', owner[i] >= 0 ? LL(`Card ${i + 1}, matched`, `Carta ${i + 1}, emparejada`) : up.has(i) ? LL(`Card ${i + 1}, face up`, `Carta ${i + 1}, boca arriba`) : LL(`Card ${i + 1}, face down`, `Carta ${i + 1}, boca abajo`));
+    const label = i => cards[i].setAttribute('aria-label', owner[i] >= 0 ? LL(`Card ${i + 1}, matched`, `Carta ${i + 1}, emparejada`, `Carta ${i + 1}, com par`) : up.has(i) ? LL(`Card ${i + 1}, face up`, `Carta ${i + 1}, boca arriba`, `Carta ${i + 1}, virada para cima`) : LL(`Card ${i + 1}, face down`, `Carta ${i + 1}, boca abajo`, `Carta ${i + 1}, virada para baixo`));
     function size() { const W = area.clientWidth, H = area.clientHeight, g = N > 20 ? 6 : 8; let b = { s: 0 }; for (let c = 2; c <= N; c++) { if (N % c) continue; const rw = N / c, s = Math.min((W - g * (c - 1)) / c, (H - g * (rw - 1)) / rw, 170); if (s > b.s) b = { s, c }; } grid.style.cssText = `--s:${Math.max(36, Math.floor(b.s))}px;--g:${g}px;grid-template-columns:repeat(${b.c},var(--s))`; }
     const secs = () => over ? end : t0 ? Math.round((Date.now() - t0) / 1000) : 0;
     function stat() {
-      if (solo) { const b = api.getBest(N + like); api.status(LL(`Pairs ${score[0]} of ${pairs}`, `Parejas ${score[0]} de ${pairs}`), null, LL(`Tries ${moves}`, `Intentos ${moves}`) + ' · ' + fmtTime(secs()) + (b != null ? LL(` · Best ${b}`, ` · Récord ${b}`) : '')); return; }
-      api.status(tx`${pl[turn].name}'s turn`, pl[turn], LL(`${pairs - score.reduce((a, b) => a + b, 0)} pairs left`, `Quedan ${pairs - score.reduce((a, b) => a + b, 0)} parejas`));
+      if (solo) { const b = api.getBest(N + like); api.status(LL(`Pairs ${score[0]} of ${pairs}`, `Parejas ${score[0]} de ${pairs}`, `Pares ${score[0]} de ${pairs}`), null, LL(`Tries ${moves}`, `Intentos ${moves}`, `Tentativas ${moves}`) + ' · ' + fmtTime(secs()) + (b != null ? LL(` · Best ${b}`, ` · Récord ${b}`, ` · Recorde ${b}`) : '')); return; }
+      api.status(tx`${pl[turn].name}'s turn`, pl[turn], LL(`${pairs - score.reduce((a, b) => a + b, 0)} pairs left`, `Quedan ${pairs - score.reduce((a, b) => a + b, 0)} parejas`, `Pares restantes: ${pairs - score.reduce((a, b) => a + b, 0)}`));
       sc.innerHTML = ''; pl.forEach((p, i) => sc.append(h('span', { class: i === turn && !over ? 'now' : '' }, h('i', { style: { background: p.color } }), p.name + ': ' + score[i])));
     }
     function flip(i, on) { on ? up.add(i) : up.delete(i); cards[i].classList.toggle('up', on || owner[i] >= 0); label(i); if (on) seen.add(i); }
@@ -7622,8 +7959,8 @@ game({
     function go() { if (!over) api.turnOf(pl[turn], bot); }
     function win() {
       end = secs(); over = true; api.finish(); api.turnOf(null); stat();
-      if (solo) { const r1 = api.best(N + like, moves, true); setTimeout(() => { if (api.alive()) api.over(LL('All the cats are paired up!', '¡Todos los gatos tienen pareja!'), LL(`You needed <b>${moves}</b> tries and ${fmtTime(end)}.`, `Necesitaste <b>${moves}</b> intentos y ${fmtTime(end)}.`) + (r1.better && r1.prev != null ? LL(' New best!', ' ¡Nuevo récord!') : r1.prev != null ? LL(` Best: ${r1.prev}.`, ` Récord: ${r1.prev}.`) : '')); }, 600); return; }
-      const top = Math.max(...score), w = pl.filter((_, i) => score[i] === top).map(p => p.name), title = w.length === 1 ? tx`${w[0]} wins` : LL(`Tie: ${w.join(' and ')}`, `Empate: ${w.join(' y ')}`); api.status(title);
+      if (solo) { const r1 = api.best(N + like, moves, true); setTimeout(() => { if (api.alive()) api.over(LL('All the cats are paired up!', '¡Todos los gatos tienen pareja!', 'Todos os gatos têm seu par!'), LL(`You needed <b>${moves}</b> tries and ${fmtTime(end)}.`, `Necesitaste <b>${moves}</b> intentos y ${fmtTime(end)}.`, `Você precisou de <b>${moves}</b> tentativas e ${fmtTime(end)}.`) + (r1.better && r1.prev != null ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : r1.prev != null ? LL(` Best: ${r1.prev}.`, ` Récord: ${r1.prev}.`, ` Recorde: ${r1.prev}.`) : '')); }, 600); return; }
+      const top = Math.max(...score), w = pl.filter((_, i) => score[i] === top).map(p => p.name), title = w.length === 1 ? tx`${w[0]} wins` : LL(`Tie: ${w.join(' and ')}`, `Empate: ${w.join(' y ')}`, `Empate: ${w.join(' e ')}`); api.status(title);
       setTimeout(() => { if (api.alive()) api.over(title, pl.map((p, i) => h('i', {}, p.name).innerHTML + ': <b>' + score[i] + '</b>').join(' · ')); }, 600);
     }
     api.listen(window, 'resize', size); api.every(1000, () => { if (solo && t0 && !over) stat(); });
@@ -7707,8 +8044,8 @@ game({
   rules: CAFE_RULES,
   start(root, api) {
     const pace = CafeSim.PACE[api.opts.pace] ? api.opts.pace : 'relaxed', KEY = 'cafe:' + pace, sess = session;
-    const FOOD = { coffee: LL('Coffee', 'Café'), fish: LL('Fish', 'Pescado'), cake: LL('Cake', 'Pastel'), sundae: LL('Ice cream', 'Helado') };
-    const UPS = { shoes: [3, LL('Fast shoes', 'Zapatos veloces'), LL('Your waiter walks faster.', 'El mesero camina más rápido.')], tray: [2, LL('Bigger tray', 'Bandeja más grande'), LL('Carry one more thing at once.', 'Lleva una cosa más a la vez.')], table: [2, LL('New table', 'Mesa nueva'), LL('Room for more cats.', 'Espacio para más gatos.')], oven: [3, LL('Faster kitchen', 'Cocina más rápida'), LL('Food is ready sooner.', 'La comida está lista antes.')], comfy: [3, LL('Comfy cushions', 'Cojines cómodos'), LL('Cats wait longer before they get upset.', 'Los gatos esperan más antes de molestarse.')] };
+    const FOOD = { coffee: LL('Coffee', 'Café', 'Café'), fish: LL('Fish', 'Pescado', 'Peixe'), cake: LL('Cake', 'Pastel', 'Bolo'), sundae: LL('Ice cream', 'Helado', 'Sorvete') };
+    const UPS = { shoes: [3, LL('Fast shoes', 'Zapatos veloces', 'Sapatos velozes'), LL('Your waiter walks faster.', 'El mesero camina más rápido.', 'O garçom anda mais rápido.')], tray: [2, LL('Bigger tray', 'Bandeja más grande', 'Bandeja maior'), LL('Carry one more thing at once.', 'Lleva una cosa más a la vez.', 'Leva uma coisa a mais de cada vez.')], table: [2, LL('New table', 'Mesa nueva', 'Mesa nova'), LL('Room for more cats.', 'Espacio para más gatos.', 'Espaço para mais gatos.')], oven: [3, LL('Faster kitchen', 'Cocina más rápida', 'Cozinha mais rápida'), LL('Food is ready sooner.', 'La comida está lista antes.', 'A comida fica pronta antes.')], comfy: [3, LL('Comfy cushions', 'Cojines cómodos', 'Almofadas macias'), LL('Cats wait longer before they get upset.', 'Los gatos esperan más antes de molestarse.', 'Os gatos esperam mais antes de se irritar.')] };
     root.append(h('style', {}, `
       .cf{flex:1;min-height:0;width:100%;position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
       .cf canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -7717,7 +8054,7 @@ game({
       .cf-up button small{font-weight:600;color:var(--muted);font-size:13.5px}
       .cf-up button[aria-pressed="true"]{border-color:var(--felt);box-shadow:0 0 0 3px var(--felt)}
       .stage-cafe{padding-bottom:10px!important}`));
-    const cv = h('canvas', { role: 'img', 'aria-label': LL('The café', 'El café') }), c = cv.getContext('2d'), box = h('div', { class: 'cf' }, cv); root.append(box);
+    const cv = h('canvas', { role: 'img', 'aria-label': LL('The café', 'El café', 'O café') }), c = cv.getContext('2d'), box = h('div', { class: 'cf' }, cv); root.append(box);
     let save = store.get(KEY, null); if (!save || !save.day) save = { day: 1, up: {} };
     let S = null, geo = null, sel = -1, run = false, last = 0, raf = 0, fx = [], bg = null, clock = 0;
     const cats = new Map(), look = (g, k) => { const id = g.id + '/' + k; if (!cats.has(id)) { const r = Art.rng(g.look[k] * 1e9), o = Art.randCat(r); o.item = 'none'; cats.set(id, o); } return cats.get(id); };
@@ -7778,16 +8115,16 @@ game({
       const tw = S.trayMax * 42 + 16, tx0 = geo.W - tw - 10, ty = H - 62; Art.R(c, tx0, ty, tw, 52, 12, 'rgba(60,40,30,.75)'); for (let i = 0; i < S.trayMax; i++) { Art.R(c, tx0 + 10 + i * 42, ty + 7, 38, 38, 8, 'rgba(255,255,255,.18)'); if (S.tray[i]) food(S.tray[i], tx0 + 29 + i * 42, ty + 43, .78); }
       fx.forEach(f => { c.globalAlpha = Math.max(0, 1 - f.t / f.d); const y = f.y - f.t * 45; if (f.s) { c.lineWidth = 6; c.strokeStyle = '#fff'; c.font = '800 27px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(f.s, f.x, y); text(f.s, f.x, y, 27, f.c); } c.globalAlpha = 1; });
     }
-    function stat() { if (!S) return; const left = Math.max(0, CafeSim.DAY - S.t); api.status(LL(`Day ${S.day} · ${S.coins} of ${S.goal} coins`, `Día ${S.day} · ${S.coins} de ${S.goal} monedas`), null, S.open ? fmtTime(Math.ceil(left)) : LL('Closing', 'Cerrando')); }
+    function stat() { if (!S) return; const left = Math.max(0, CafeSim.DAY - S.t); api.status(LL(`Day ${S.day} · ${S.coins} of ${S.goal} coins`, `Día ${S.day} · ${S.coins} de ${S.goal} monedas`, `Dia ${S.day} · ${S.coins} de ${S.goal} moedas`), null, S.open ? fmtTime(Math.ceil(left)) : LL('Closing', 'Cerrando', 'Fechando')); }
     function pop(x, y, s, col) { fx.push({ x, y, s, c: col, t: 0, d: 1.3 }); }
     let lastS = '';
     function tick(dt) {
       S.step(dt); clock += dt; fx.forEach(f => { f.t += dt; }); fx = fx.filter(f => f.t < f.d);
       S.ev.splice(0).forEach(([e, a, b]) => {
         if (e === 'coins') { const [x, y] = geo.tb(a); pop(x, y - 60, '+' + b, '#b87400'); }
-        if (e === 'angry') { const [x, y] = a === 'q' ? geo.q(b) : geo.tb(b); pop(x, y - 60, LL('Left!', '¡Se fue!'), '#c0392b'); }
-        if (e === 'full') pop(S.w.x, S.w.y - 95, LL('Tray is full', 'Bandeja llena'), '#c0392b');
-        if (e === 'nothing') pop(S.w.x, S.w.y - 95, LL('Not what they ordered', 'No pidieron eso'), '#c0392b');
+        if (e === 'angry') { const [x, y] = a === 'q' ? geo.q(b) : geo.tb(b); pop(x, y - 60, LL('Left!', '¡Se fue!', 'Foi embora!'), '#c0392b'); }
+        if (e === 'full') pop(S.w.x, S.w.y - 95, LL('Tray is full', 'Bandeja llena', 'Bandeja cheia'), '#c0392b');
+        if (e === 'nothing') pop(S.w.x, S.w.y - 95, LL('Not what they ordered', 'No pidieron eso', 'Não foi isso que pediram'), '#c0392b');
       });
       if (sel >= 0 && !S.queue.some(g => g.id === sel)) sel = -1;
       const s = S.coins + '/' + Math.ceil(CafeSim.DAY - S.t) + S.open; if (s !== lastS) { lastS = s; stat(); }
@@ -7812,23 +8149,23 @@ game({
       sess.finished = true; run = false; sel = -1; fx = []; cats.clear(); S = null; size();
       const d = save.day, n = CafeSim.items(d), fresh = d > 1 && n > CafeSim.items(d - 1) ? CafeSim.MENU[n - 1][0] : null, goal = CafeSim.goal(pace, d);
       S = CafeSim.create(pace, d, save.up, { ...geo }); paint(); stat();
-      const body = '<p>' + LL(`Earn <b>${goal} coins</b> before closing time.`, `Gana <b>${goal} monedas</b> antes de cerrar.`) + '</p>' + (d === 1 ? '<p>' + LL('Tap an empty table to seat a cat. When it orders, tap the food, then the table. Tap again to collect the coins.', 'Toca una mesa vacía para sentar a un gato. Cuando pida, toca la comida y luego la mesa. Toca otra vez para cobrar.') + '</p>' : '') + (fresh ? '<p>' + LL(`New on the menu: <b>${FOOD[fresh]}</b>.`, `Nuevo en el menú: <b>${FOOD[fresh]}</b>.`) + '</p>' : '') + (d === 3 ? '<p>' + LL('Cats may now come in pairs, each with their own order.', 'Ahora los gatos pueden venir en parejas, cada uno con su pedido.') + '</p>' : '');
-      const v = await api.modal({ title: LL(`Day ${d}`, `Día ${d}`), body, dismissable: false, actions: [...(d > 1 ? [{ label: LL('Back to day 1', 'Volver al día 1'), value: 'reset' }] : []), { label: LL('Open the café', 'Abrir el café'), value: 'go', primary: true }] });
+      const body = '<p>' + LL(`Earn <b>${goal} coins</b> before closing time.`, `Gana <b>${goal} monedas</b> antes de cerrar.`, `Ganhe <b>${goal} moedas</b> antes de fechar.`) + '</p>' + (d === 1 ? '<p>' + LL('Tap an empty table to seat a cat. When it orders, tap the food, then the table. Tap again to collect the coins.', 'Toca una mesa vacía para sentar a un gato. Cuando pida, toca la comida y luego la mesa. Toca otra vez para cobrar.', 'Toque em uma mesa vazia para acomodar um gato. Quando ele pedir, toque na comida e depois na mesa. Toque de novo para receber as moedas.') + '</p>' : '') + (fresh ? '<p>' + LL(`New on the menu: <b>${FOOD[fresh]}</b>.`, `Nuevo en el menú: <b>${FOOD[fresh]}</b>.`, `Novidade no cardápio: <b>${FOOD[fresh]}</b>.`) + '</p>' : '') + (d === 3 ? '<p>' + LL('Cats may now come in pairs, each with their own order.', 'Ahora los gatos pueden venir en parejas, cada uno con su pedido.', 'Agora os gatos podem vir em duplas, cada um com seu pedido.') + '</p>' : '');
+      const v = await api.modal({ title: LL(`Day ${d}`, `Día ${d}`, `Dia ${d}`), body, dismissable: false, actions: [...(d > 1 ? [{ label: LL('Back to day 1', 'Volver al día 1', 'Voltar ao dia 1'), value: 'reset' }] : []), { label: LL('Open the café', 'Abrir el café', 'Abrir o café'), value: 'go', primary: true }] });
       if (!api.alive()) return;
       if (v === 'reset') {
-        const sure = await api.modal({ title: LL('Start from day 1?', '¿Empezar desde el día 1?'), body: '<p>' + LL('You will lose your upgrades for this pace.', 'Perderás tus mejoras en este ritmo.') + '</p>', actions: [{ label: LL('Keep my café', 'Conservar mi café'), value: false, primary: true }, { label: LL('Start again', 'Empezar de nuevo'), value: true }] });
+        const sure = await api.modal({ title: LL('Start from day 1?', '¿Empezar desde el día 1?', 'Recomeçar do dia 1?'), body: '<p>' + LL('You will lose your upgrades for this pace.', 'Perderás tus mejoras en este ritmo.', 'Você vai perder suas melhorias neste ritmo.') + '</p>', actions: [{ label: LL('Keep my café', 'Conservar mi café', 'Manter meu café'), value: false, primary: true }, { label: LL('Start again', 'Empezar de nuevo', 'Recomeçar'), value: true }] });
         if (!api.alive()) return; if (sure) { save = { day: 1, up: {} }; store.set(KEY, save); } return open();
       }
       sess.finished = false; run = true;
     }
     async function close() {
-      sess.finished = true; const won = S.coins >= S.goal, d = S.day, sum = '<p>' + LL(`You earned <b>${S.coins}</b> of ${S.goal} coins and served ${S.served} cats.`, `Ganaste <b>${S.coins}</b> de ${S.goal} monedas y atendiste a ${S.served} gatos.`) + (S.left ? ' ' + LL(`${S.left} left without paying.`, `${S.left} se fueron sin pagar.`) : ' ' + LL('Nobody walked out!', '¡Nadie se fue molesto!')) + '</p>';
-      if (!won) { const v = await api.modal({ title: LL('Not quite enough', 'Faltó un poco'), body: sum, dismissable: false, actions: [{ label: LL('All games', 'Todos los juegos'), value: 'home' }, { label: LL('Try the day again', 'Repetir el día'), value: 'again', primary: true }] }); if (!api.alive()) return; return v === 'home' ? goHome() : open(); }
+      sess.finished = true; const won = S.coins >= S.goal, d = S.day, sum = '<p>' + LL(`You earned <b>${S.coins}</b> of ${S.goal} coins and served ${S.served} cats.`, `Ganaste <b>${S.coins}</b> de ${S.goal} monedas y atendiste a ${S.served} gatos.`, `Você ganhou <b>${S.coins}</b> de ${S.goal} moedas e atendeu ${S.served} gatos.`) + (S.left ? ' ' + LL(`${S.left} left without paying.`, `${S.left} se fueron sin pagar.`, `Saíram sem pagar: ${S.left}.`) : ' ' + LL('Nobody walked out!', '¡Nadie se fue molesto!', 'Ninguém foi embora irritado!')) + '</p>';
+      if (!won) { const v = await api.modal({ title: LL('Not quite enough', 'Faltó un poco', 'Faltou um pouquinho'), body: sum, dismissable: false, actions: [{ label: LL('All games', 'Todos los juegos', 'Todos os jogos'), value: 'home' }, { label: LL('Try the day again', 'Repetir el día', 'Repetir o dia'), value: 'again', primary: true }] }); if (!api.alive()) return; return v === 'home' ? goHome() : open(); }
       api.best(pace, d);
       const ids = shuffle(Object.keys(UPS).filter(k => (save.up[k] || 0) < UPS[k][0])).slice(0, 3); let pick = ids[0] || null;
       save = { day: d + 1, up: { ...save.up } }; store.set(KEY, save);
       const list = h('div', { class: 'cf-up' }); ids.forEach(k => list.append(h('button', { 'aria-pressed': String(k === pick), onclick: e => { pick = k; list.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, UPS[k][1], h('small', {}, UPS[k][2]))));
-      const v = await api.modal({ title: LL(`Day ${d} complete!`, `¡Día ${d} completado!`), body: [h('div', { html: sum }), ids.length ? h('div', { class: 'field' }, h('label', {}, LL('Choose an upgrade', 'Elige una mejora')), list) : null].filter(Boolean), dismissable: false, actions: [{ label: LL('Save and leave', 'Guardar y salir'), value: 'home' }, { label: LL('Next day', 'Siguiente día'), value: 'next', primary: true }] });
+      const v = await api.modal({ title: LL(`Day ${d} complete!`, `¡Día ${d} completado!`, `Dia ${d} completo!`), body: [h('div', { html: sum }), ids.length ? h('div', { class: 'field' }, h('label', {}, LL('Choose an upgrade', 'Elige una mejora', 'Escolha uma melhoria')), list) : null].filter(Boolean), dismissable: false, actions: [{ label: LL('Save and leave', 'Guardar y salir', 'Salvar e sair'), value: 'home' }, { label: LL('Next day', 'Siguiente día', 'Próximo dia'), value: 'next', primary: true }] });
       if (pick) { save.up[pick] = (save.up[pick] || 0) + 1; store.set(KEY, save); }
       if (!api.alive()) return; v === 'home' ? goHome() : open();
     }
