@@ -6681,7 +6681,7 @@ const TowerSort = (() => {
   const run = t => { let n = 0; while (n < t.length && t[t.length - 1 - n] === t[t.length - 1]) n++; return n; };
   // how many pieces a move from a to b carries (0 = not allowed)
   const carry = (ts, a, b) => a === b || !ts[a].length || ts[b].length >= H || (ts[b].length && ts[b][ts[b].length - 1] !== ts[a][ts[a].length - 1]) ? 0 : Math.min(run(ts[a]), H - ts[b].length);
-  function move(ts, a, b) { const n = carry(ts, a, b); for (let k = 0; k < n; k++) ts[b].push(ts[a].pop()); return n; }
+  function move(ts, a, b, most = H) { const n = Math.min(most, carry(ts, a, b)); for (let k = 0; k < n; k++) ts[b].push(ts[a].pop()); return n; }
   // moves worth trying: never break up a one-color tower to fill an empty one
   function moves(ts) {
     const out = [], firstEmpty = ts.findIndex(t => !t.length);
@@ -6724,10 +6724,10 @@ const TowerSort = (() => {
   }
   return { H, done, solved, run, carry, move, moves, solve, deal };
 })();
-const TOWER_RULES = '<p>Sort the pieces until every tower is a single color, four pieces high.</p><ul><li>Tap a tower to lift its top piece, then tap where it should go. Matching pieces on top move together.</li><li>A piece can only land on the same color or on an empty tower, and a tower holds four.</li><li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> makes one good move for you.</li><li>Stuck? <b>Add a tower</b> gives you one extra empty tower per puzzle.</li><li>Every puzzle can be solved without the extra tower. Each color also has its own symbol.</li></ul>';
+const TOWER_RULES = '<p>Sort the pieces until every tower is a single color, four pieces high.</p><ul><li>Tap a tower to lift its top piece, then tap where it should go.</li><li>To move several at once, tap the same tower again. Each tap lifts one more piece, as long as it is the same color. When no more match, another tap puts them all back down.</li><li>A piece can only land on the same color or on an empty tower, and a tower holds four.</li><li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> makes one good move for you.</li><li>Stuck? <b>Add a tower</b> gives you one extra empty tower per puzzle.</li><li>Every puzzle can be solved without the extra tower. Each color also has its own symbol.</li></ul>';
 ES({
   'Tower Sort': 'Torres de Colores', '1 player': '1 jugador', 'Difficulty': 'Dificultad', 'Easy · 5 colors': 'Fácil · 5 colores', 'Medium · 8 colors': 'Media · 8 colores', 'Hard · 12 colors': 'Difícil · 12 colores',
-  [TOWER_RULES]: '<p>Ordena las piezas hasta que cada torre sea de un solo color, con cuatro piezas de altura.</p><ul><li>Toca una torre para levantar la pieza de arriba y luego toca dónde quieres ponerla. Las piezas iguales de arriba se mueven juntas.</li><li>Una pieza solo puede ir sobre el mismo color o en una torre vacía, y en cada torre caben cuatro.</li><li><b>Deshacer</b> anula todos los movimientos que quieras. <b>Pista</b> hace un buen movimiento por ti.</li><li>¿Te atascaste? <b>Añadir torre</b> te da una torre vacía extra por partida.</li><li>Todos los puzles se pueden resolver sin la torre extra. Cada color tiene además su propio símbolo.</li></ul>'
+  [TOWER_RULES]: '<p>Ordena las piezas hasta que cada torre sea de un solo color, con cuatro piezas de altura.</p><ul><li>Toca una torre para levantar la pieza de arriba y luego toca dónde quieres ponerla.</li><li>Para mover varias a la vez, toca la misma torre otra vez. Cada toque levanta una pieza más, siempre que sea del mismo color. Cuando ya no haya más iguales, otro toque las baja todas.</li><li>Una pieza solo puede ir sobre el mismo color o en una torre vacía, y en cada torre caben cuatro.</li><li><b>Deshacer</b> anula todos los movimientos que quieras. <b>Pista</b> hace un buen movimiento por ti.</li><li>¿Te atascaste? <b>Añadir torre</b> te da una torre vacía extra por partida.</li><li>Todos los puzles se pueden resolver sin la torre extra. Cada color tiene además su propio símbolo.</li></ul>'
 }, 'towers');
 game({
   id: 'towers', name: 'Tower Sort', meta: '1 player', solo: true,
@@ -6739,6 +6739,7 @@ game({
     const COL = PIECE_COL, SYM = PIECE_SYM;
     root.append(h('style', {}, `
       .tw{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+      .tw-tip{min-height:22px;text-align:center;font-weight:700}
       .tw-grid{display:grid;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
       .tw-t{position:relative;border:0;background:none;padding:0;width:var(--w);height:calc(var(--b)*5.35)}
       .tw-t::before{content:"";position:absolute;left:50%;bottom:6px;width:8px;height:calc(var(--b)*4.25);margin-left:-4px;border-radius:4px 4px 0 0;background:var(--wood);opacity:.55}
@@ -6753,9 +6754,10 @@ game({
       @keyframes tw-in{from{transform:translateY(calc(var(--b)*-1.3))}to{transform:none}}`));
     const grid = h('div', { class: 'tw-grid' }), area = h('div', { class: 'tw' }, grid);
     const bUndo = h('button', { class: 'btn', onclick: undo }, LL('Undo', 'Deshacer')), bHint = h('button', { class: 'btn', onclick: hint }, LL('Hint', 'Pista')), bAdd = h('button', { class: 'btn', onclick: add }, LL('Add a tower', 'Añadir torre')), bReset = h('button', { class: 'btn', onclick: reset }, LL('Start again', 'Reiniciar'));
-    root.append(area, h('div', { class: 'row' }, bUndo, bHint, bAdd, bReset));
+    const tip = h('div', { class: 'tw-tip muted', 'aria-live': 'polite' });
+    root.append(area, tip, h('div', { class: 'row' }, bUndo, bHint, bAdd, bReset));
     const first = T.deal(N, 2);
-    let ts, hist, sel, moves, hints, added, over = false, plan = null;
+    let ts, hist, sel, lifted = 0, moves, hints, added, over = false, plan = null;
     function fresh() { ts = first.map(t => t.slice()); hist = []; sel = -1; moves = 0; hints = 0; added = false; plan = null; }
     function reset() { if (over) return; fresh(); draw(); }
     function size() {
@@ -6770,25 +6772,27 @@ game({
     function draw(into, count) {
       grid.innerHTML = '';
       ts.forEach((t, i) => {
-        const r = sel === i ? T.run(t) : 0, full = t.length && T.done(t);
+        const r = sel === i ? lifted : 0, full = t.length && T.done(t);
         const b = h('button', { class: 'tw-t' + (sel === i ? ' sel' : '') + (sel >= 0 && T.carry(ts, sel, i) ? ' can' : '') + (full ? ' ok' : ''), onclick: () => tap(i), 'aria-label': LL(`Tower ${i + 1}, ${t.length} of 4 pieces${full ? ', finished' : ''}`, `Torre ${i + 1}, ${t.length} de 4 piezas${full ? ', completa' : ''}`) });
         t.forEach((c, k) => b.append(h('span', { class: 'tw-p' + (k >= t.length - r ? ' up' : '') + (into === i && k >= t.length - count ? ' in' : ''), style: { background: COL[c], bottom: `calc(8px + var(--b)*${k})` }, html: `<svg viewBox="0 0 20 20"><path d="${SYM[c]}" ${c === 10 || c === 3 || c === 11 ? `fill="none" stroke="${c === 11 ? '#3b4657' : '#fff'}" stroke-width="2.6"` : 'fill="#fff"'} stroke-linecap="round" opacity=".9"/></svg>` })));
         grid.append(b);
       });
       size();
+      const more = sel >= 0 && T.run(ts[sel]) > lifted;
+      tip.textContent = sel < 0 ? '' : more ? LL('Tap the same tower again to lift one more.', 'Toca la misma torre otra vez para levantar una más.') : lifted > 1 ? LL(`${lifted} pieces lifted. Tap where they go.`, `${lifted} piezas levantadas. Toca dónde van.`) : LL('Tap where it goes.', 'Toca dónde va.');
       bUndo.disabled = !hist.length; bAdd.disabled = added;
       const best = api.getBest(lvl);
       api.status(LL(`${ts.filter(t => t.length && T.done(t)).length} of ${N} towers done`, `${ts.filter(t => t.length && T.done(t)).length} de ${N} torres listas`), null, LL(`Moves ${moves}`, `Movimientos ${moves}`) + (best != null ? LL(` · Best ${best}`, ` · Récord ${best}`) : ''));
     }
     function tap(i) {
       if (over) return;
-      if (sel < 0) { if (ts[i].length && !T.done(ts[i])) { sel = i; draw(); } return; }
-      if (sel === i) { sel = -1; draw(); return; }
-      if (T.carry(ts, sel, i)) return go(sel, i);
-      sel = ts[i].length && !T.done(ts[i]) ? i : -1; draw();
+      if (sel < 0) { if (ts[i].length && !T.done(ts[i])) { sel = i; lifted = 1; draw(); } return; }
+      if (sel === i) { if (lifted < T.run(ts[i])) lifted++; else sel = -1; draw(); return; }
+      if (T.carry(ts, sel, i)) return go(sel, i, lifted);
+      sel = ts[i].length && !T.done(ts[i]) ? i : -1; lifted = 1; draw();
     }
-    function go(a, b) {
-      hist.push(ts.map(t => t.slice())); const n = T.move(ts, a, b); moves++; sel = -1; plan = null; draw(b, n);
+    function go(a, b, most) {
+      hist.push(ts.map(t => t.slice())); const n = T.move(ts, a, b, most); moves++; sel = -1; plan = null; draw(b, n);
       if (T.solved(ts)) return win();
       if (!ts.some((t, x) => ts.some((u, y) => T.carry(ts, x, y)))) api.toast(added ? LL('No moves left. Undo a few or start again.', 'No quedan movimientos. Deshaz algunos o reinicia.') : LL('No moves left. Undo a few or add a tower.', 'No quedan movimientos. Deshaz algunos o añade una torre.'), 3000);
     }
