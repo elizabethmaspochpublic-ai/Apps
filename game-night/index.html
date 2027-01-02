@@ -840,7 +840,7 @@ async function openGame(g) {
     wrap.append(h('div', { class: 'field' }, h('label', {}, txPlain(o.label, g.id)), seg));
   });
   wrap.append(namesField, lvlField);
-  if (g.rules) wrap.append(h('button', { class: 'linkbtn', onclick: () => showRules(g) }, ICON.help ? h('span', { html: ICON.help }) : null, tx`How to play ${txPlain(g.name, g.id)}`));
+  if (g.rules) wrap.append(h('button', { class: 'linkbtn', onclick: () => showRules(g, opts) }, ICON.help ? h('span', { html: ICON.help }) : null, tx`How to play ${txPlain(g.name, g.id)}`));
   drawNames();
   const go = await modal({ title: txPlain(g.name, g.id), body: wrap, actions: [{ label: 'Cancel', value: false }, { label: 'Start', value: true, primary: true }] });
   if (!go) return;
@@ -929,13 +929,15 @@ function setStatus(text, player, sub) {
   el.append(h('span', { class: 'sub' }, sub || ''));
 }
 
+// A game can have ruleNote(opts): a line above its rules that says which of its rule choices is on.
 // Games with a generic name: the name most people know them by (shown in the rules).
 const AKA = { blocks: 'Tetris', four: 'Connect Four', dice: 'Yahtzee', rummy: 'Rummikub', territory: 'Blokus', words: 'Scrabble', clash: 'Uno', phases: 'Phase 10', pachisi: 'Parcheesi', fence: 'Wall Go', hedge: 'Quoridor', loop: 'Slitherlink', mystery: 'Wordle', cats: 'Meowdoku', towers: 'Ball Sort Puzzle', whiskers: 'Where\'s Waldo?', bubbles: 'Puzzle Bobble' };
-function showRules(g) {
-  g = g && g.rules ? g : session && session.g;
+function showRules(g, opts) {
+  if (!(g && g.rules)) { g = session && session.g; opts = session && session.opts; }
   if (!g) return;
+  const note = g.ruleNote && opts ? `<p><b>${g.ruleNote(opts)}</b></p>` : '';
   const aka = AKA[g.id] ? tx`<p class="aka">Commonly known as <b>${AKA[g.id]}</b>. This is an independent version and isn't affiliated with that game or its makers.</p>` : '';
-  modal({ title: tx`How to play ${txPlain(g.name, g.id)}`, body: aka + (trFind('#rules', g.id) || txPlain(g.rules, g.id)), actions: [{ label: session && !$('#play').hidden ? 'Back to the game' : 'Got it', value: true, primary: true }] });
+  modal({ title: tx`How to play ${txPlain(g.name, g.id)}`, body: aka + note + (trFind('#rules', g.id) || txPlain(g.rules, g.id)), actions: [{ label: session && !$('#play').hidden ? 'Back to the game' : 'Got it', value: true, primary: true }] });
 }
 
 /* ---------- looks (skins) ---------- */
@@ -1072,9 +1074,10 @@ ES({
   '<p>{0} offers a draw. {1}, do you accept?</p>': '<p>{0} ofrece tablas. {1}, ¿aceptas?</p>', 'Decline': 'Rechazar', 'Accept draw': 'Aceptar tablas', 'Both players agreed to a draw.': 'Los dos jugadores acordaron tablas.'
 }, 'chess');
 ES({
-  'Checkers': 'Damas', 'Captures': 'Capturas', 'Must jump when you can': 'Es obligatorio saltar', 'Jumping is optional': 'Saltar es opcional',
-  '#rules': '<p>Las fichas avanzan una casilla en diagonal sobre las casillas oscuras. Salta en diagonal sobre una ficha rival para capturarla y sigue saltando si puedes.</p><ul><li>Llega a la última fila para convertirte en dama (marcada con una corona). Las damas también se mueven y saltan hacia atrás.</li><li>Normalmente debes saltar cuando puedes hacerlo.</li><li>Ganas cuando tu rival no tiene fichas o no puede moverse.</li></ul>',
-  ' king': ' dama', '{0}, keep jumping': '{0}, sigue saltando', 'Jump available': 'Puedes saltar', 'You must jump': 'Tienes que saltar', '{0} has no moves left.': '{0} no puede moverse más.'
+  'Checkers': 'Damas', 'Kings move': 'Las damas se mueven', 'Any distance': 'Cualquier distancia', 'One square': 'Una casilla', 'Captures': 'Capturas', 'Must jump when you can': 'Es obligatorio saltar', 'Jumping is optional': 'Saltar es opcional',
+  '#rules': '<p>Las fichas avanzan una casilla en diagonal sobre las casillas oscuras. Salta en diagonal sobre una ficha rival para capturarla y sigue saltando si puedes.</p><ul><li>Llega a la última fila para convertirte en dama (marcada con una corona). Las damas también se mueven y saltan hacia atrás.</li><li>Una dama puede moverse <b>todas las casillas libres que quiera</b> en diagonal. También puede saltar una ficha desde lejos y caer en cualquier casilla libre detrás de ella, si no hay nada más en el camino.</li><li>¿Prefieres la regla americana? Elige <b>Una casilla</b> para las damas al preparar la partida.</li><li>Normalmente debes saltar cuando puedes hacerlo.</li><li>Ganas cuando tu rival no tiene fichas o no puede moverse.</li><li>Cuando las damas se mueven cualquier distancia, hay empate si cada jugador hace 25 jugadas seguidas solo con damas y sin capturas.</li></ul>',
+  ' king': ' dama', '{0}, keep jumping': '{0}, sigue saltando', 'Jump available': 'Puedes saltar', 'You must jump': 'Tienes que saltar', '{0} has no moves left.': '{0} no puede moverse más.',
+  'Draw': 'Empate', '25 moves each with only kings moving and no captures.': '25 jugadas de cada uno solo con damas y sin capturas.'
 }, 'checkers');
 ES({
   'Chinese Checkers': 'Damas Chinas',
@@ -1374,9 +1377,10 @@ PT({
   '<p>{0} offers a draw. {1}, do you accept?</p>': '<p>{0} propõe empate. {1}, você aceita?</p>', 'Decline': 'Recusar', 'Accept draw': 'Aceitar empate', 'Both players agreed to a draw.': 'Os dois jogadores concordaram com o empate.'
 }, 'chess');
 PT({
-  'Checkers': 'Damas', 'Captures': 'Capturas', 'Must jump when you can': 'Captura obrigatória', 'Jumping is optional': 'Captura opcional',
-  '#rules': '<p>As peças andam uma casa na diagonal, para a frente, pelas casas escuras. Pule na diagonal por cima de uma peça rival para capturá-la e continue pulando se puder.</p><ul><li>Chegue à última fileira para virar dama (marcada com uma coroa). As damas também andam e pulam para trás.</li><li>Normalmente você é obrigado a pular quando pode.</li><li>Você vence quando o rival fica sem peças ou não consegue se mover.</li></ul>',
-  ' king': ' dama', '{0}, keep jumping': '{0}, continue pulando', 'Jump available': 'Você pode pular', 'You must jump': 'Você precisa pular', '{0} has no moves left.': '{0} não pode mais se mover.'
+  'Checkers': 'Damas', 'Kings move': 'As damas andam', 'Any distance': 'Qualquer distância', 'One square': 'Uma casa', 'Captures': 'Capturas', 'Must jump when you can': 'Captura obrigatória', 'Jumping is optional': 'Captura opcional',
+  '#rules': '<p>As peças andam uma casa na diagonal, para a frente, pelas casas escuras. Pule na diagonal por cima de uma peça rival para capturá-la e continue pulando se puder.</p><ul><li>Chegue à última fileira para virar dama (marcada com uma coroa). As damas também andam e pulam para trás.</li><li>Uma dama pode andar <b>quantas casas livres quiser</b> na diagonal. Ela também pode pular uma peça de longe e parar em qualquer casa livre atrás dela, se não houver mais nada no caminho.</li><li>Prefere a regra americana? Escolha <b>Uma casa</b> para as damas ao preparar a partida.</li><li>Normalmente você é obrigado a pular quando pode.</li><li>Você vence quando o rival fica sem peças ou não consegue se mover.</li><li>Quando as damas andam qualquer distância, há empate se cada jogador fizer 25 jogadas seguidas só com damas e sem capturas.</li></ul>',
+  ' king': ' dama', '{0}, keep jumping': '{0}, continue pulando', 'Jump available': 'Você pode pular', 'You must jump': 'Você precisa pular', '{0} has no moves left.': '{0} não pode mais se mover.',
+  'Draw': 'Empate', '25 moves each with only kings moving and no captures.': '25 jogadas de cada um só com damas e sem capturas.'
 }, 'checkers');
 PT({
   'Chinese Checkers': 'Dama Chinesa',
@@ -2364,18 +2368,20 @@ game({
     render(); kick();
   }
 });
-/* ---------- Checkers (American rules) ---------- */
+/* ---------- Checkers (kings fly by default, or American one-square kings) ---------- */
 game({
   id: 'checkers', name: 'Checkers', meta: '2 players', players: 2, multi: true, ai: true,
   colors: ['var(--p1)', '#2a2a2e'],
-  options: [{ key: 'force', label: 'Captures', def: 'must', choices: [{ v: 'must', label: 'Must jump when you can' }, { v: 'free', label: 'Jumping is optional' }] }],
+  options: [{ key: 'kings', label: 'Kings move', def: 'fly', choices: [{ v: 'fly', label: 'Any distance' }, { v: 'one', label: 'One square' }] }, { key: 'force', label: 'Captures', def: 'must', choices: [{ v: 'must', label: 'Must jump when you can' }, { v: 'free', label: 'Jumping is optional' }] }],
   icon: '<svg viewBox="0 0 60 60"><rect x="6" y="6" width="48" height="48" fill="var(--board-light)"/>' + [0,1,2,3].map(r => [0,1,2,3].map(c => (r + c) % 2 ? `<rect x="${6 + c * 12}" y="${6 + r * 12}" width="12" height="12" fill="var(--board-dark)"/>` : '').join('')).join('') + '<circle cx="24" cy="12" r="4.5" fill="var(--ink)"/><circle cx="36" cy="24" r="4.5" fill="var(--ink)"/><circle cx="24" cy="36" r="4.5" fill="var(--p1)"/><circle cx="12" cy="48" r="4.5" fill="var(--p1)"/><circle cx="36" cy="48" r="4.5" fill="var(--p1)" stroke="var(--p3)" stroke-width="2"/></svg>',
-  rules: '<p>Pieces move one square diagonally forward onto dark squares. Jump diagonally over an opponent\'s piece to capture it, and keep jumping if you can.</p><ul><li>Reach the far row to become a king (marked with a crown). Kings move and jump backwards too.</li><li>By default you must jump when a jump is available.</li><li>You win when your opponent has no pieces or no moves left.</li></ul>',
+  rules: '<p>Pieces move one square diagonally forward onto dark squares. Jump diagonally over an opponent\'s piece to capture it, and keep jumping if you can.</p><ul><li>Reach the far row to become a king (marked with a crown). Kings move and jump backwards too.</li><li>A king can move <b>any number of free squares</b> along a diagonal. It can also jump a piece from a distance and land on any free square behind it, as long as nothing else is in the way.</li><li>Prefer the American rule? Choose <b>One square</b> for kings when you set up the game.</li><li>By default you must jump when a jump is available.</li><li>You win when your opponent has no pieces or no moves left.</li><li>When kings move any distance, 25 moves each in a row with only kings moving and no captures is a draw.</li></ul>',
+  ruleNote: o => o.kings === 'one' ? byLang('In this game, kings move one square at a time.', 'En esta partida, las damas se mueven una casilla a la vez.', 'Nesta partida, as damas andam uma casa por vez.') : byLang('In this game, kings move any distance.', 'En esta partida, las damas se mueven cualquier distancia.', 'Nesta partida, as damas andam qualquer distância.'),
   start(root, api) {
-    const P = api.players, force = api.opts.force !== 'free';
+    const P = api.players, force = api.opts.force !== 'free', fly = api.opts.kings !== 'one';
     // piece: {p:0|1, k:bool}; player 0 starts at bottom and moves up
     let B = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => (r + c) % 2 === 1 ? (r < 3 ? { p: 1, k: false } : r > 4 ? { p: 0, k: false } : null) : null));
     let turn = 0, sel = null, chain = null, done = false, last = [], history = [];
+    let quiet = 0; // turns in a row with only kings moving and nothing captured
     root.append(h('style', {}, `
       .ck{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,1fr);width:min(100%,520px,calc(100vh - 230px));min-width:280px;aspect-ratio:1;border:6px solid var(--wood-dark);border-radius:8px;overflow:hidden}
       .ck button{border:0;padding:0;background:var(--board-light);position:relative;display:grid;place-items:center;min-width:0}
@@ -2392,14 +2398,25 @@ game({
     const undoBtn = h('button', { class: 'btn', onclick: undo }, 'Undo');
     root.append(board, h('div', { class: 'row' }, info, undoBtn));
     const CROWN = '<svg viewBox="0 0 20 20"><path d="M3 15h14l1-9-4.5 3.5L10 4 6.5 9.5 2 6z" fill="var(--p3)" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>';
+    // Moves on any board b. With flying kings, a king slides any distance and can jump a piece from afar, landing on any free square behind it.
     const dirs = pc => pc.k ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : pc.p === 0 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
     const inb = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-    function jumps(r, c) {
-      const pc = B[r][c], out = [];
-      for (const [dr, dc] of dirs(pc)) { const mr = r + dr, mc = c + dc, tr = r + 2 * dr, tc = c + 2 * dc; if (inb(tr, tc) && B[mr][mc] && B[mr][mc].p !== pc.p && !B[tr][tc]) out.push({ r: tr, c: tc, cap: [mr, mc] }); }
+    function jumpsOn(b, r, c) {
+      const pc = b[r][c], far = pc.k && fly, out = [];
+      for (const [dr, dc] of dirs(pc)) {
+        let mr = r + dr, mc = c + dc;
+        if (far) while (inb(mr, mc) && !b[mr][mc]) { mr += dr; mc += dc; }
+        if (!inb(mr, mc) || !b[mr][mc] || b[mr][mc].p === pc.p) continue;
+        for (let tr = mr + dr, tc = mc + dc; inb(tr, tc) && !b[tr][tc]; tr += dr, tc += dc) { out.push({ r: tr, c: tc, cap: [mr, mc] }); if (!far) break; }
+      }
       return out;
     }
-    function steps(r, c) { const pc = B[r][c], out = []; for (const [dr, dc] of dirs(pc)) { const tr = r + dr, tc = c + dc; if (inb(tr, tc) && !B[tr][tc]) out.push({ r: tr, c: tc }); } return out; }
+    function stepsOn(b, r, c) {
+      const pc = b[r][c], out = [];
+      for (const [dr, dc] of dirs(pc)) for (let tr = r + dr, tc = c + dc; inb(tr, tc) && !b[tr][tc]; tr += dr, tc += dc) { out.push({ r: tr, c: tc }); if (!(pc.k && fly)) break; }
+      return out;
+    }
+    const jumps = (r, c) => jumpsOn(B, r, c), steps = (r, c) => stepsOn(B, r, c);
     function anyJump(p) { for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (B[r][c] && B[r][c].p === p && jumps(r, c).length) return true; return false; }
     function movesFor(r, c) {
       if (chain) return chain[0] === r && chain[1] === c ? jumps(r, c) : [];
@@ -2438,11 +2455,12 @@ game({
       render();
     }
     function move(r, c, m) {
-      if (!chain) history.push(JSON.stringify({ B, turn }));
+      if (!chain) history.push(JSON.stringify({ B, turn, quiet }));
       const pc = B[r][c]; B[m.r][m.c] = pc; B[r][c] = null;
       if (!chain) last = [[r, c]];
       last.push([m.r, m.c]);
       let crowned = false;
+      quiet = m.cap || !pc.k ? 0 : quiet + 1;
       if (m.cap) B[m.cap[0]][m.cap[1]] = null;
       if (!pc.k && ((pc.p === 0 && m.r === 0) || (pc.p === 1 && m.r === 7))) { pc.k = true; crowned = true; }
       if (m.cap && !crowned && jumps(m.r, m.c).length) { chain = [m.r, m.c]; sel = [m.r, m.c]; render(); return true; }
@@ -2452,31 +2470,28 @@ game({
         api.status(tx`${P[w].name} wins!`, { color: w === 0 ? 'var(--p1)' : '#2a2a2e', cpu: P[w].cpu });
         setTimeout(() => api.over(tx`${P[w].name} wins`, tx`${P[turn].name} has no moves left.`), 500); return;
       }
+      if (fly && quiet >= 50) { done = true; render(); api.status('Draw'); setTimeout(() => api.over('Draw', '25 moves each with only kings moving and no captures.'), 500); return; }
       render(); kick();
     }
     function undo() {
       if (!history.length || done) return;
-      do { const s = JSON.parse(history.pop()); B = s.B; turn = s.turn; } while (history.length && P[turn].cpu && api.humans().length);
+      do { const s = JSON.parse(history.pop()); B = s.B; turn = s.turn; quiet = s.quiet; } while (history.length && P[turn].cpu && api.humans().length);
       chain = null; sel = null; last = []; render(); kick();
     }
     const kick = () => api.turnOf(P[turn], aiMove, 450);
     // ---- computer player: full move sequences (multi-jumps) + alpha-beta
     const cloneB = b => b.map(row => row.map(x => x && { p: x.p, k: x.k }));
     function genMoves(b, p) {
-      const out = [], inb2 = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-      const ds = pc => pc.k ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : pc.p === 0 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
+      const out = [];
       function jumpSeqs(b, r, c, path) {
-        const pc = b[r][c]; let ext = false;
-        for (const [dr, dc] of ds(pc)) {
-          const mr = r + dr, mc = c + dc, tr = r + 2 * dr, tc = c + 2 * dc;
-          if (inb2(tr, tc) && b[mr][mc] && b[mr][mc].p !== pc.p && !b[tr][tc]) {
-            ext = true;
-            const nb = cloneB(b); const np = nb[r][c]; nb[tr][tc] = np; nb[r][c] = null; nb[mr][mc] = null;
-            const crown = !np.k && ((np.p === 0 && tr === 0) || (np.p === 1 && tr === 7));
-            if (crown) np.k = true;
-            const step = path.concat([{ r: tr, c: tc, cap: [mr, mc] }]);
-            if (crown) out.push({ seq: step, b: nb }); else jumpSeqs(nb, tr, tc, step);
-          }
+        let ext = false;
+        for (const j of jumpsOn(b, r, c)) {
+          ext = true;
+          const nb = cloneB(b), np = nb[r][c]; nb[j.r][j.c] = np; nb[r][c] = null; nb[j.cap[0]][j.cap[1]] = null;
+          const crown = !np.k && ((np.p === 0 && j.r === 0) || (np.p === 1 && j.r === 7));
+          if (crown) np.k = true;
+          const step = path.concat([j]);
+          if (crown) out.push({ seq: step, b: nb }); else jumpSeqs(nb, j.r, j.c, step);
         }
         if (!ext && path.length) out.push({ seq: path, b });
       }
@@ -2486,13 +2501,13 @@ game({
       const steps = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const pc = b[r][c]; if (!pc || pc.p !== p) continue;
-        for (const [dr, dc] of ds(pc)) { const tr = r + dr, tc = c + dc; if (inb2(tr, tc) && !b[tr][tc]) { const nb = cloneB(b); const np = nb[r][c]; nb[tr][tc] = np; nb[r][c] = null; if (!np.k && ((np.p === 0 && tr === 0) || (np.p === 1 && tr === 7))) np.k = true; steps.push({ from: [r, c], seq: [{ r: tr, c: tc }], b: nb }); } }
+        for (const { r: tr, c: tc } of stepsOn(b, r, c)) { const nb = cloneB(b), np = nb[r][c]; nb[tr][tc] = np; nb[r][c] = null; if (!np.k && ((np.p === 0 && tr === 0) || (np.p === 1 && tr === 7))) np.k = true; steps.push({ from: [r, c], seq: [{ r: tr, c: tc }], b: nb }); }
       }
       return jumpsOut.concat(steps);
     }
     function evalFor(b, me) {
       let v = 0;
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const pc = b[r][c]; if (!pc) continue; let x = pc.k ? 160 : 100 + (pc.p === 0 ? 7 - r : r) * 3; if (c === 0 || c === 7) x += 4; v += pc.p === me ? x : -x; }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const pc = b[r][c]; if (!pc) continue; let x = pc.k ? (fly ? 260 : 160) : 100 + (pc.p === 0 ? 7 - r : r) * 3; if (c === 0 || c === 7) x += 4; v += pc.p === me ? x : -x; }
       return v;
     }
     async function aiMove() {
@@ -2520,6 +2535,7 @@ game({
       }
     }
     render(); kick();
+    if (window.__test) window.__checkers = { tap, movesFor, genMoves, get B() { return B; }, get turn() { return turn; }, get done() { return done; }, get quiet() { return quiet; }, set(b, t, q = 0) { B = b; turn = t; quiet = q; sel = chain = null; render(); kick(); } };
   }
 });
 /* ---------- Chinese Checkers (star halma) ---------- */
@@ -8935,14 +8951,15 @@ game({
 const Klon = (() => {
   const S = id => id / 13 | 0, R = id => id % 13 + 1, red = id => S(id) === 1 || S(id) === 2, last = a => a[a.length - 1];
   // stock: last card is drawn next. tab[i] = { c: cards, up: how many at the end are face up }.
-  function deal() {
+  // any: true = any card can go in an empty column, false = only kings
+  function deal(any) {
     const d = shuffle(Array.from({ length: 52 }, (_, i) => i)), tab = [];
     for (let i = 0; i < 7; i++) tab.push({ c: d.splice(0, i + 1), up: 1 });
-    return { stock: d, waste: [], found: [0, 0, 0, 0], tab }; // found = top rank on each suit's pile
+    return { stock: d, waste: [], found: [0, 0, 0, 0], tab, any }; // found = top rank on each suit's pile
   }
-  const copy = s => ({ stock: s.stock.slice(), waste: s.waste.slice(), found: s.found.slice(), tab: s.tab.map(t => ({ c: t.c.slice(), up: t.up })) });
+  const copy = s => ({ stock: s.stock.slice(), waste: s.waste.slice(), found: s.found.slice(), any: s.any, tab: s.tab.map(t => ({ c: t.c.slice(), up: t.up })) });
   const toFound = (s, id) => s.found[S(id)] === R(id) - 1;
-  const toTab = (s, id, t) => { const c = s.tab[t].c; return c.length ? red(last(c)) !== red(id) && R(last(c)) === R(id) + 1 : R(id) === 13; };
+  const toTab = (s, id, t) => { const c = s.tab[t].c; return c.length ? red(last(c)) !== red(id) && R(last(c)) === R(id) + 1 : s.any || R(id) === 13; };
   // where a face-up card is: { z: 'w' | 'f' | 't', t: column, i: place in the column }, or null if it can't be picked up
   function find(s, id) {
     if (last(s.waste) === id) return { z: 'w' };
@@ -8972,8 +8989,9 @@ const Klon = (() => {
   function auto(s, id) {
     if (can(s, id, 'f')) return 'f';
     const f = find(s, id); if (!f || f.z === 'f') return null;
-    const ts = [0, 1, 2, 3, 4, 5, 6].filter(t => can(s, id, t) && !(f.z === 't' && f.i === 0 && !s.tab[t].c.length)); // no king from one empty column to another
-    return ts.length ? ts[0] : null;
+    const ts = [0, 1, 2, 3, 4, 5, 6].filter(t => can(s, id, t) && !(f.z === 't' && f.i === 0 && !s.tab[t].c.length)); // no whole column into another empty one
+    const t = ts.find(t => s.tab[t].c.length); // an empty column is the last resort
+    return ts.length ? t != null ? t : ts[0] : null;
   }
   // cards the stock can still bring to the top of the waste pile
   function reach(s, n) {
@@ -8986,6 +9004,7 @@ const Klon = (() => {
   }
   // { id, to } = a helpful move, { stock: true } = turn over cards, null = nothing helpful found
   function hint(s, n) {
+    const good = id => { const to = auto(s, id); return to != null && to !== 'f' && (s.tab[to].c.length || R(id) === 13) ? to : null; }; // a place that doesn't use up an empty column on a lesser card
     const tops = s.tab.filter(t => t.c.length).map(t => last(t.c)), w = last(s.waste);
     const need = (w == null ? tops : [...tops, w]).filter(id => can(s, id, 'f'));
     const safe = need.find(id => R(id) <= 2 || [0, 1, 2, 3].filter(k => (k === 1 || k === 2) !== red(id)).every(k => s.found[k] >= R(id) - 1));
@@ -8993,33 +9012,39 @@ const Klon = (() => {
     const kings = [...s.tab.flatMap(t => t.c.length > t.up ? t.c.slice(-t.up) : []), ...s.stock, ...s.waste].some(id => R(id) === 13);
     const cols = s.tab.map((t, i) => i).filter(i => s.tab[i].c.length).sort((a, b) => (s.tab[b].c.length - s.tab[b].up) - (s.tab[a].c.length - s.tab[a].up));
     for (const i of cols) { // whole face-up runs that turn a card over, or empty a column for a waiting king
-      const t = s.tab[i], id = t.c[t.c.length - t.up], hid = t.c.length - t.up, to = auto(s, id);
-      if (to != null && to !== 'f' && (hid || (kings && R(id) !== 13))) return { id, to };
+      const t = s.tab[i], id = t.c[t.c.length - t.up], hid = t.c.length - t.up, to = good(id);
+      if (to != null && (hid || (!s.any && kings && R(id) !== 13))) return { id, to };
     }
     if (need.length) return { id: need[0], to: 'f' };
-    if (w != null && auto(s, w) != null) return { id: w, to: auto(s, w) };
+    if (w != null && good(w) != null) return { id: w, to: good(w) };
     for (const i of cols) { const t = s.tab[i]; for (let k = t.c.length - t.up + 1; k < t.c.length; k++) if (toFound(s, t.c[k - 1]) && auto(s, t.c[k]) != null) return { id: t.c[k], to: auto(s, t.c[k]) }; } // part of a run, to free the card under it
-    if (reach(s, n).some(id => toFound(s, id) || [0, 1, 2, 3, 4, 5, 6].some(t => toTab(s, id, t)))) return { stock: true };
+    if (s.any) {
+      for (const i of cols) { const t = s.tab[i]; if (t.up === t.c.length && good(t.c[0]) != null) return { id: t.c[0], to: good(t.c[0]) }; } // join two open columns to empty one
+      for (const i of cols.slice().reverse()) { const t = s.tab[i], id = t.c[t.c.length - t.up]; if (t.up < t.c.length && auto(s, id) != null) return { id, to: auto(s, id) }; } // use an empty column to turn a card over
+    }
+    if (reach(s, n).some(id => toFound(s, id) || [0, 1, 2, 3, 4, 5, 6].some(t => (s.tab[t].c.length || R(id) === 13) && toTab(s, id, t)))) return { stock: true };
+    if (s.any && s.tab.some(t => !t.c.length)) { if (w != null) return { id: w, to: auto(s, w) }; if (s.stock.length) return { stock: true }; }
     return null;
   }
   return { S, R, deal, copy, find, run, can, move, draw, won, easy, auto, reach, hint };
 })();
-const KLON_RULES = '<p>Build all four suits up from ace to king on the four piles at the top right.</p><ul><li>In the seven columns, stack cards <b>downwards in alternating colours</b>: a red 6 goes on a black 7.</li><li>Tap a card and it goes to the best place for it. To choose the place yourself, drag it. A card brings everything stacked on top of it along.</li><li>When you move the last face-up card off a column, the card below turns over.</li><li>Only a <b>king</b> (or a stack that starts with one) can go in an empty column.</li><li>Tap the deck to turn over one or three cards. You can play the top one. When the deck runs out, tap it to go through again, as often as you like.</li><li><b>Undo</b> takes back as many moves as you like, and <b>Hint</b> points out a move. Once every card is face up, <b>Finish</b> plays the rest for you.</li><li>Cards are dealt at random, so now and then a deal can\'t be won.</li></ul>';
+const KLON_RULES = '<p>Build all four suits up from ace to king on the four piles at the top right.</p><ul><li>In the seven columns, stack cards <b>downwards in alternating colours</b>: a red 6 goes on a black 7.</li><li>Tap a card and it goes to the best place for it. To choose the place yourself, drag it. A card brings everything stacked on top of it along.</li><li>When you move the last face-up card off a column, the card below turns over.</li><li><b>Any card or stack</b> can go in an empty column. For the stricter rule, choose <b>Kings only</b> when you set up the game.</li><li>Tap the deck to turn over one or three cards. You can play the top one. When the deck runs out, tap it to go through again, as often as you like.</li><li><b>Undo</b> takes back as many moves as you like, and <b>Hint</b> points out a move. Once every card is face up, <b>Finish</b> plays the rest for you.</li><li>Cards are dealt at random, so now and then a deal can\'t be won.</li></ul>';
 ES({
-  'Solitaire': 'Solitario', '1 player': '1 jugador', 'Cards to turn over': 'Cartas que se voltean', 'One': 'Una', 'Three (harder)': 'Tres (más difícil)', 'Undo': 'Deshacer', 'Hint': 'Pista', 'Finish': 'Terminar',
-  [KLON_RULES]: '<p>Forma los cuatro palos, del as al rey, en los cuatro montones de arriba a la derecha.</p><ul><li>En las siete columnas, coloca las cartas <b>de mayor a menor alternando colores</b>: un 6 rojo va sobre un 7 negro.</li><li>Toca una carta y se irá al mejor lugar. Si quieres elegir tú el lugar, arrástrala. Cada carta se lleva todo lo que tenga encima.</li><li>Cuando quitas la última carta descubierta de una columna, la de abajo se voltea.</li><li>Solo un <b>rey</b> (o una pila que empiece con uno) puede ir en una columna vacía.</li><li>Toca el mazo para voltear una o tres cartas. Puedes jugar la de arriba. Cuando el mazo se acabe, tócalo para repasarlo, todas las veces que quieras.</li><li><b>Deshacer</b> anula todos los movimientos que quieras y <b>Pista</b> te señala una jugada. Cuando todas las cartas están descubiertas, <b>Terminar</b> juega el resto por ti.</li><li>Las cartas se reparten al azar, así que de vez en cuando sale una partida imposible de ganar.</li></ul>'
+  'Solitaire': 'Solitario', '1 player': '1 jugador', 'Cards to turn over': 'Cartas que se voltean', 'One': 'Una', 'Three (harder)': 'Tres (más difícil)', 'Empty columns take': 'En una columna vacía va', 'Any card': 'Cualquier carta', 'Kings only': 'Solo reyes', 'Undo': 'Deshacer', 'Hint': 'Pista', 'Finish': 'Terminar',
+  [KLON_RULES]: '<p>Forma los cuatro palos, del as al rey, en los cuatro montones de arriba a la derecha.</p><ul><li>En las siete columnas, coloca las cartas <b>de mayor a menor alternando colores</b>: un 6 rojo va sobre un 7 negro.</li><li>Toca una carta y se irá al mejor lugar. Si quieres elegir tú el lugar, arrástrala. Cada carta se lleva todo lo que tenga encima.</li><li>Cuando quitas la última carta descubierta de una columna, la de abajo se voltea.</li><li><b>Cualquier carta o pila</b> puede ir en una columna vacía. Si quieres la regla más estricta, elige <b>Solo reyes</b> al preparar la partida.</li><li>Toca el mazo para voltear una o tres cartas. Puedes jugar la de arriba. Cuando el mazo se acabe, tócalo para repasarlo, todas las veces que quieras.</li><li><b>Deshacer</b> anula todos los movimientos que quieras y <b>Pista</b> te señala una jugada. Cuando todas las cartas están descubiertas, <b>Terminar</b> juega el resto por ti.</li><li>Las cartas se reparten al azar, así que de vez en cuando sale una partida imposible de ganar.</li></ul>'
 }, 'solitaire');
 PT({
-  'Solitaire': 'Paciência', '1 player': '1 jogador', 'Cards to turn over': 'Cartas viradas por vez', 'One': 'Uma', 'Three (harder)': 'Três (mais difícil)', 'Undo': 'Desfazer', 'Hint': 'Dica', 'Finish': 'Terminar',
-  [KLON_RULES]: '<p>Monte os quatro naipes, do ás ao rei, nas quatro pilhas no alto à direita.</p><ul><li>Nas sete colunas, coloque as cartas <b>em ordem decrescente e alternando as cores</b>: um 6 vermelho vai sobre um 7 preto.</li><li>Toque em uma carta e ela vai para o melhor lugar. Para escolher o lugar você mesmo, arraste. Cada carta leva junto tudo o que estiver sobre ela.</li><li>Quando você tira a última carta aberta de uma coluna, a de baixo é virada.</li><li>Só um <b>rei</b> (ou uma sequência que comece com ele) pode ocupar uma coluna vazia.</li><li>Toque no monte para virar uma ou três cartas. Você pode jogar a de cima. Quando o monte acabar, toque nele para passar de novo, quantas vezes quiser.</li><li><b>Desfazer</b> volta quantas jogadas você quiser e <b>Dica</b> mostra uma jogada. Quando todas as cartas estiverem abertas, <b>Terminar</b> joga o resto para você.</li><li>As cartas são distribuídas ao acaso, então de vez em quando sai uma partida impossível de vencer.</li></ul>'
+  'Solitaire': 'Paciência', '1 player': '1 jogador', 'Cards to turn over': 'Cartas viradas por vez', 'One': 'Uma', 'Three (harder)': 'Três (mais difícil)', 'Empty columns take': 'Na coluna vazia entra', 'Any card': 'Qualquer carta', 'Kings only': 'Só reis', 'Undo': 'Desfazer', 'Hint': 'Dica', 'Finish': 'Terminar',
+  [KLON_RULES]: '<p>Monte os quatro naipes, do ás ao rei, nas quatro pilhas no alto à direita.</p><ul><li>Nas sete colunas, coloque as cartas <b>em ordem decrescente e alternando as cores</b>: um 6 vermelho vai sobre um 7 preto.</li><li>Toque em uma carta e ela vai para o melhor lugar. Para escolher o lugar você mesmo, arraste. Cada carta leva junto tudo o que estiver sobre ela.</li><li>Quando você tira a última carta aberta de uma coluna, a de baixo é virada.</li><li><b>Qualquer carta ou sequência</b> pode ocupar uma coluna vazia. Se quiser a regra mais rígida, escolha <b>Só reis</b> ao preparar a partida.</li><li>Toque no monte para virar uma ou três cartas. Você pode jogar a de cima. Quando o monte acabar, toque nele para passar de novo, quantas vezes quiser.</li><li><b>Desfazer</b> volta quantas jogadas você quiser e <b>Dica</b> mostra uma jogada. Quando todas as cartas estiverem abertas, <b>Terminar</b> joga o resto para você.</li><li>As cartas são distribuídas ao acaso, então de vez em quando sai uma partida impossível de vencer.</li></ul>'
 }, 'solitaire');
 game({
   id: 'solitaire', name: 'Solitaire', meta: '1 player', solo: true, multi: false,
-  options: [{ key: 'draw', label: 'Cards to turn over', def: 1, choices: [{ v: 1, label: 'One' }, { v: 3, label: 'Three (harder)' }] }],
+  options: [{ key: 'draw', label: 'Cards to turn over', def: 1, choices: [{ v: 1, label: 'One' }, { v: 3, label: 'Three (harder)' }] }, { key: 'empty', label: 'Empty columns take', def: 'any', choices: [{ v: 'any', label: 'Any card' }, { v: 'king', label: 'Kings only' }] }],
   icon: '<svg viewBox="0 0 60 60"><g stroke="#33413a" stroke-opacity=".4"><rect x="5" y="14" width="24" height="34" rx="3.5" fill="#fffdf8" transform="rotate(-12 17 31)"/><rect x="18" y="11" width="24" height="34" rx="3.5" fill="#fffdf8"/><rect x="31" y="14" width="24" height="34" rx="3.5" fill="#fffdf8" transform="rotate(12 43 31)"/></g><path d="M11 24c3-5 9-1 6 4l-4 6-6-4c-5-4 1-9 4-6z" fill="#c8312a" transform="translate(3 2)"/><path d="M30 18c6 6 10 9 10 14a5 5 0 0 1-8 4l2 5h-8l2-5a5 5 0 0 1-8-4c0-5 4-8 10-14z" fill="#1f1f24"/><path d="M46 21l6 9-7 8-5-9z" fill="#c8312a"/></svg>',
   rules: KLON_RULES,
+  ruleNote: o => o.empty === 'king' ? byLang('In this game, only kings can go in an empty column.', 'En esta partida, solo los reyes pueden ir en una columna vacía.', 'Nesta partida, só reis podem ocupar uma coluna vazia.') : byLang('In this game, any card can go in an empty column.', 'En esta partida, cualquier carta puede ir en una columna vacía.', 'Nesta partida, qualquer carta pode ocupar uma coluna vazia.'),
   start(root, api) {
-    const N = +api.opts.draw === 3 ? 3 : 1;
+    const N = +api.opts.draw === 3 ? 3 : 1, ANY = api.opts.empty !== 'king', BEST = 'draw' + N + (ANY ? 'any' : ''); // each rule has its own best time
     root.append(h('style', {}, `
       .so{flex:1;min-height:0;width:100%;display:flex;justify-content:center;overflow:hidden}
       .so-b{position:relative;isolation:isolate;flex:none;user-select:none;-webkit-user-select:none}
@@ -9035,7 +9060,7 @@ game({
       .so-n{position:absolute;pointer-events:none;z-index:200;font-size:12px;font-weight:800;line-height:1;padding:3px 6px;border-radius:99px;background:var(--ink);color:var(--bg);transform:translate(-50%,-50%)}
       @keyframes so-no{25%{margin-left:-4px}75%{margin-left:4px}}
       @media (prefers-reduced-motion:reduce){.so .pc-card{transition:none;animation:none!important}}`));
-    let s = Klon.deal(), hist = [], moves = 0, t0 = 0, end = 0, over = false, busy = false;
+    let s = Klon.deal(ANY), hist = [], moves = 0, t0 = 0, end = 0, over = false, busy = false;
     const board = h('div', { class: 'so-b' }), area = h('div', { class: 'so' }, board);
     const bUndo = h('button', { class: 'btn', onclick: undo }, 'Undo'), bHint = h('button', { class: 'btn', onclick: hint }, 'Hint'), bEnd = h('button', { class: 'btn primary', onclick: finish, hidden: true }, 'Finish');
     root.append(area, h('div', { class: 'row' }, bUndo, bHint, bEnd));
@@ -9091,7 +9116,7 @@ game({
     const secs = () => over ? end : t0 ? Math.round((Date.now() - t0) / 1000) : 0;
     function stat() {
       if (over) return;
-      const b = api.getBest('draw' + N), left = 52 - s.found.reduce((a, c) => a + c, 0);
+      const b = api.getBest(BEST), left = 52 - s.found.reduce((a, c) => a + c, 0);
       api.status(LL(`${left} cards to go`, left === 1 ? 'Falta 1 carta' : `Faltan ${left} cartas`, left === 1 ? 'Falta 1 carta' : `Faltam ${left} cartas`), null, fmtTime(secs()) + (b != null ? LL(` · Best ${fmtTime(b)}`, ` · Récord ${fmtTime(b)}`, ` · Recorde ${fmtTime(b)}`) : ''));
     }
 
@@ -9162,7 +9187,7 @@ game({
     function win() {
       end = secs(); over = true; api.finish(); draw();
       api.status(LL('You won!', '¡Ganaste!', 'Você venceu!'), null, fmtTime(end));
-      const r = api.best('draw' + N, end, true);
+      const r = api.best(BEST, end, true);
       setTimeout(() => { if (api.alive()) api.over(LL('You won!', '¡Ganaste!', 'Você venceu!'), LL(`All 52 cards home in <b>${fmtTime(end)}</b>, with ${moves} moves.`, `Las 52 cartas en su sitio en <b>${fmtTime(end)}</b>, con ${moves} movimientos.`, `As 52 cartas no lugar em <b>${fmtTime(end)}</b>, com ${moves} jogadas.`) + (r.prev != null ? r.better ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : LL(` Best: ${fmtTime(r.prev)}.`, ` Récord: ${fmtTime(r.prev)}.`, ` Recorde: ${fmtTime(r.prev)}.`) : '')); }, 600);
     }
     api.listen(window, 'resize', size); api.every(1000, () => { if (t0) stat(); });
