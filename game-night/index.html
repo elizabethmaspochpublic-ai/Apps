@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Game Night"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Game Night</title>
-<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle, spot the difference, a Where's Waldo-style cat search, a jigsaw maker, a bubble shooter, cat memory, a cat cafe time management game, a catch-and-stack sandwich game and more, with switchable looks. A game night arcade or parlor games app. Plays in English, Spanish (español) or Brazilian Portuguese (português).">
+<meta name="claude:search" content="A pass-and-play game collection for one phone or tablet: board games, card games, dice, puzzles and word games, played against friends or computer players. Includes chess, checkers, go, poker, blackjack, pai gow poker, sudoku, minesweeper, dominoes, a Wordle-style word guessing game, a Meowdoku-style cat logic puzzle, spot the difference, a Where's Waldo-style cat search, a jigsaw maker, a bubble shooter, cat memory, a cat cafe time management game, a catch-and-stack sandwich game, card solitaire (Klondike), snakes and ladders, mahjong solitaire, four-player mahjong and more, with switchable looks. A game night arcade or parlor games app. Plays in English, Spanish (español) or Brazilian Portuguese (português).">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f6f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -399,6 +399,11 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
   :root .go-board{width:min(100%,860px,calc(var(--vh) - 285px))}
   :root .pa-board{width:min(100%,800px,calc(var(--vh) - 355px))}
   :root .pa-die{width:60px;height:60px;padding:7px}
+  :root .sl{width:100%}
+  :root .sl-board{width:min(100%,800px,calc((var(--vh) - 330px)*.91))}
+  :root .sl-die{width:64px;height:64px}
+  :root .sl-log{font-size:18px}
+  :root .sl .pc-seat{min-width:0;padding:8px 12px}
   :root .wt-board{width:min(100%,800px,calc(var(--vh) - 350px))}
   :root .wt-board.zoom{width:1120px}
   :root .wt-scroll{justify-content:safe center}
@@ -513,13 +518,16 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spaci
 @media (min-width:1000px) and (min-height:560px) and (min-aspect-ratio:11/10){
   :root{--side:300px;--bd:min(calc(var(--vh) - 156px),calc(100vw - var(--side) - 90px))}
   :root .stage-sudoku,:root .stage-chess,:root .stage-checkers,:root .stage-star,
-  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .ct,:root .go,:root .pa,:root .wt{
+  :root .tb,:root .db,:root .hr,:root .fi,:root .nl,:root .ct,:root .go,:root .pa,:root .sl,:root .wt{
     display:grid;grid-template-columns:auto var(--side);grid-template-rows:auto auto auto auto 1fr;gap:18px 32px;justify-content:center;align-content:center;align-items:start}
   :root .stage-sudoku>*,:root .stage-chess>*,:root .stage-checkers>*,:root .stage-star>*,
-  :root .tb>*,:root .db>*,:root .hr>*,:root .fi>*,:root .nl>*,:root .ct>*,:root .go>*,:root .pa>*,:root .wt>*{grid-column:2;min-width:0}
-  :root .sd,:root .ch-wrap,:root .ck,:root .sh,:root .tb-board,:root .db-board,:root .hr-board,:root .fi-board,:root .nl-board,:root .ct-board,:root .go-board,:root .pa-board,:root .wt-scroll{
+  :root .tb>*,:root .db>*,:root .hr>*,:root .fi>*,:root .nl>*,:root .ct>*,:root .go>*,:root .pa>*,:root .sl>*,:root .wt>*{grid-column:2;min-width:0}
+  :root .sd,:root .ch-wrap,:root .ck,:root .sh,:root .tb-board,:root .db-board,:root .hr-board,:root .fi-board,:root .nl-board,:root .ct-board,:root .go-board,:root .pa-board,:root .sl-board,:root .wt-scroll{
     grid-column:1;grid-row:1 / span 5;width:var(--bd)}
   :root .ch-wrap{width:calc(var(--bd) - 76px)}
+  :root .sl-board{width:calc(var(--bd)*.91)}
+  :root .sl-ctl{flex-wrap:wrap}
+  :root .sl-log{flex:1 0 100%;text-align:center;min-height:4em}
   :root .ch button{font-size:calc((var(--bd) - 76px) / 8 * .78)}
   :root .sh{width:calc(var(--bd) * .89)}
   :root .sd button{font-size:calc(var(--bd) / 9 * .5)}
@@ -756,10 +764,10 @@ let filter = 'all', query = '';
 const favs = new Set(store.get('favs', [])); // favourite games, saved on this device
 function toggleFav(g) { favs.has(g.id) ? favs.delete(g.id) : favs.add(g.id); store.set('favs', [...favs]); renderHome(); }
 // extra search words (other names people use) on top of AKA
-const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters', cats: 'cat sudoku kitty queens star battle', towers: 'color tower sorting ball sort water sort stack', spot: 'find the differences photo hunt', whiskers: 'waldo wally wheres find the cat hidden cats seek and find', jigsaw: 'puzzle generator photo puzzles', bubbles: 'bubble shooter bust a move puzzle bobble', catmatch: 'memory matching pairs concentration', cafe: 'time management restaurant diner dash cooking serve', sandwich: 'catch falling food stacking burger stacker tower catching sandwiches' };
+const ALSO = { four: 'connect 4', dice: 'yatzy', star: 'halma', go: 'baduk weiqi igo', dots: 'boxes pigs in a pen', hangman: 'word guess', mancala: 'kalah oware', tictactoe: 'noughts and crosses xo', clash: 'uno', poker: 'texas holdem hold em', pachisi: 'ludo', rummy: 'rummikub', loop: 'slither link fences', fence: 'wall go devils plan', hedge: 'quoridor corridor', territory: 'blokus', words: 'scrabble words with friends', blocks: 'tetris', mines: 'minesweeper', phases: 'phase ten', blackjack: 'twenty one 21 vingt et un casino', paigow: 'pai gow pai-gow casino double hand', mystery: 'five letter word guess guessing 5 letters', cats: 'cat sudoku kitty queens star battle', towers: 'color tower sorting ball sort water sort stack', spot: 'find the differences photo hunt', whiskers: 'waldo wally wheres find the cat hidden cats seek and find', jigsaw: 'puzzle generator photo puzzles', bubbles: 'bubble shooter bust a move puzzle bobble', catmatch: 'memory matching pairs concentration', cafe: 'time management restaurant diner dash cooking serve', sandwich: 'catch falling food stacking burger stacker tower catching sandwiches', mahjong: 'mah jong majong mahjongg majohng shanghai taipei matching tiles tile match', mahjong4: 'mah jong majong mahjongg majohng hong kong riichi four player tiles pung chow kong', solitaire: 'klondike patience card solitaire cards', snakes: 'chutes and ladders slides snake ladder dice race' };
 // Spanish and Portuguese search words, matched in any language
-const ALSO_ES = { four: 'conecta 4 cuatro en linea', dice: 'generala yatzy dados', star: 'estrella china', dots: 'timbiriche cuadritos', hangman: 'colgado', tictactoe: 'gato tatetí tres en raya michi', poker: 'cartas', pachisi: 'parchis parques', blocks: 'bloques', mines: 'minas', words: 'letras palabras cruzadas', mystery: 'adivina la palabra cinco letras', cats: 'gatos gatitos', blackjack: 'veintiuno 21', rummy: 'rumi fichas', checkers: 'damas', oldmaid: 'mona solterona vieja', gofish: 'pesca cartas', clash: 'cartas colores', dominoes: 'domino', towers: 'ordenar torres pelotas', spot: 'diferencias busca', whiskers: 'wally gatos buscar', jigsaw: 'puzle puzzle foto', bubbles: 'burbujas bolas', catmatch: 'memoria parejas memorama gatos', cafe: 'restaurante gatos cocina tiempo cafeteria', sandwich: 'atrapar comida apilar hamburguesa sanduche bocadillo torta emparedado' };
-const ALSO_PT = { four: 'ligue 4 quatro em linha', dice: 'general yam dados', star: 'dama chinesa estrela', dots: 'pontinhos quadradinhos', hangman: 'forca', tictactoe: 'jogo da velha galo', poker: 'baralho cartas', pachisi: 'ludo', blocks: 'blocos', mines: 'minas bombas', words: 'letras palavras cruzadas', mystery: 'termo adivinhe a palavra cinco letras', cats: 'gatos gatinhos', blackjack: 'vinte e um 21', rummy: 'rummi pecas', checkers: 'dama damas', oldmaid: 'mico burro', gofish: 'pescaria baralho', clash: 'cartas cores', dominoes: 'domino', towers: 'ordenar torres bolas', spot: 'sete erros diferencas', whiskers: 'wally gatos procurar', jigsaw: 'quebra cabeca foto', bubbles: 'bolhas bolinhas', catmatch: 'memoria pares gatos', cafe: 'restaurante gatos cozinha cafeteria', sandwich: 'pegar comida empilhar hamburguer lanche sanduba' };
+const ALSO_ES = { four: 'conecta 4 cuatro en linea', dice: 'generala yatzy dados', star: 'estrella china', dots: 'timbiriche cuadritos', hangman: 'colgado', tictactoe: 'gato tatetí tres en raya michi', poker: 'cartas', pachisi: 'parchis parques', blocks: 'bloques', mines: 'minas', words: 'letras palabras cruzadas', mystery: 'adivina la palabra cinco letras', cats: 'gatos gatitos', blackjack: 'veintiuno 21', rummy: 'rumi fichas', checkers: 'damas', oldmaid: 'mona solterona vieja', gofish: 'pesca cartas', clash: 'cartas colores', dominoes: 'domino', towers: 'ordenar torres pelotas', spot: 'diferencias busca', whiskers: 'wally gatos buscar', jigsaw: 'puzle puzzle foto', bubbles: 'burbujas bolas', catmatch: 'memoria parejas memorama gatos', cafe: 'restaurante gatos cocina tiempo cafeteria', sandwich: 'atrapar comida apilar hamburguesa sanduche bocadillo torta emparedado', mahjong: 'majong fichas chinas parejas solitario', mahjong4: 'majong fichas chinas cuatro', solitaire: 'solitario cartas baraja klondike', snakes: 'serpientes escaleras culebras toboganes dados' };
+const ALSO_PT = { four: 'ligue 4 quatro em linha', dice: 'general yam dados', star: 'dama chinesa estrela', dots: 'pontinhos quadradinhos', hangman: 'forca', tictactoe: 'jogo da velha galo', poker: 'baralho cartas', pachisi: 'ludo', blocks: 'blocos', mines: 'minas bombas', words: 'letras palavras cruzadas', mystery: 'termo adivinhe a palavra cinco letras', cats: 'gatos gatinhos', blackjack: 'vinte e um 21', rummy: 'rummi pecas', checkers: 'dama damas', oldmaid: 'mico burro', gofish: 'pescaria baralho', clash: 'cartas cores', dominoes: 'domino', towers: 'ordenar torres bolas', spot: 'sete erros diferencas', whiskers: 'wally gatos procurar', jigsaw: 'quebra cabeca foto', bubbles: 'bolhas bolinhas', catmatch: 'memoria pares gatos', cafe: 'restaurante gatos cozinha cafeteria', sandwich: 'pegar comida empilhar hamburguer lanche sanduba', mahjong: 'majong pecas chinesas pares paciencia', mahjong4: 'majong pecas chinesas quatro', solitaire: 'paciencia cartas baralho klondike', snakes: 'cobras serpentes escadas escorregador dados' };
 const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const squash = t => norm(t).replace(/ /g, '');
 function matches(g, q) {
@@ -801,7 +809,7 @@ async function openGame(g) {
   const needsSetup = (g.options && g.options.length) || playerCount(g, opts) > 1 || g.ai;
   if (!needsSetup) return launch(g, opts);
   const names = store.get('names', ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6']);
-  const cpu = g.ai ? store.get('cpu:' + g.id, [false, false, false, false, false, false]) : [];
+  const cpu = g.ai ? store.get('cpu:' + g.id, (g.cpuDef || [false, false, false, false, false, false]).slice()) : [];
   let level = store.get('cpuLevel:' + g.id, store.get('cpuLevel', 1));
   const wrap = h('div', { class: 'sheet-body' });
   const lvlSeg = h('div', { class: 'seg', role: 'group' });
@@ -821,7 +829,7 @@ async function openGame(g) {
       if (g.ai) row.append(h('button', { class: 'who-btn', 'aria-pressed': String(isCpu), 'aria-label': tx`${isCpu ? 'Computer' : 'Person'} plays ${i + 1}. Tap to switch.`, title: 'Switch between a person and the computer', onclick: () => { cpu[i] = !cpu[i]; drawNames(); }, html: (isCpu ? ICON.robot : ICON.person) + '<span>' + tx(isCpu ? 'Computer' : 'Person') + '</span>' }));
       namesBox.append(row);
     }
-    lvlField.hidden = !g.ai || n < 2 || !cpu.slice(0, n).some(Boolean);
+    lvlField.hidden = !g.ai || g.luck || n < 2 || !cpu.slice(0, n).some(Boolean);
   }
   (g.options || []).forEach(o => {
     const seg = h('div', { class: 'seg', role: 'group' });
@@ -1614,6 +1622,16 @@ PT({
   'Sandwich Stack': 'Torre de Sanduíche', 'Game': 'Jogo', 'Tall tower': 'Torre alta', 'Cat orders': 'Pedidos dos gatos', 'Speed': 'Velocidade', 'Relaxed': 'Tranquila', 'Regular': 'Normal', 'Fast': 'Rápida',
   '#rules': '<p>Está chovendo comida. Pegue tudo com o seu pão e monte um sanduíche.</p><ul><li>Deslize o dedo em qualquer lugar para mover o pão. Também dá para usar o mouse ou as setas do teclado.</li><li>Tente fazer a comida cair perto do meio. Se a pilha inclinar demais, a parte de cima escorrega. Quando cai bem no centro, a pilha se endireita e você ganha pontos extras.</li><li>Desvie das meias, botas e espinhas de peixe. Elas derrubam até três camadas e tiram um coração. Deixar comida cair não custa nada.</li><li>O jogo vai ficando mais rápido e termina quando acabam os corações.</li></ul><p><b>Torre alta:</b> pegue o que quiser. Quando cair uma fatia de cima brilhante, pegue-a para fechar o sanduíche e ganhar o bônus, ou deixe passar e continue empilhando. O bônus cresce rápido com a altura, e com 10 recheios ou mais você recupera um coração.</p><p><b>Pedidos dos gatos:</b> cada gato quer certos recheios, em qualquer ordem. Pegar outra coisa tira um coração. Quando tiver todos, pegue a fatia de cima para servir. A cada quatro pedidos você recupera um coração.</p>'
 }, 'sandwich');
+PT({
+  'Mahjong Solitaire': 'Mahjong Paciência', '1 player': '1 jogador', 'Layout': 'Figura', 'Cat · 68 tiles': 'Gato · 68 peças', 'Heart · 94 tiles': 'Coração · 94 peças', 'Pyramid · 120 tiles': 'Pirâmide · 120 peças', 'Turtle · 144 tiles': 'Tartaruga · 144 peças',
+  'Blocked tiles': 'Peças bloqueadas', 'Darker': 'Mais escuras', 'Look the same': 'Iguais às outras', 'Undo': 'Desfazer', 'Hint': 'Dica', 'Shuffle': 'Embaralhar',
+  '#rules': '<p>Limpe o tabuleiro tirando as peças de duas em duas.</p><ul><li>Toque em duas peças iguais para tirá-las.</li><li>Você só pode pegar uma peça <b>livre</b>: sem nada em cima e com o lado esquerdo ou o direito aberto.</li><li>A maioria das peças só combina com outra idêntica. Dois grupos são mais flexíveis: qualquer <b>flor</b> (moldura rosa) combina com outra flor, e qualquer <b>estação</b> (moldura laranja) combina com outra estação.</li><li><b>Desfazer</b> volta quantas jogadas você quiser.</li><li><b>Dica</b> mostra um par. <b>Embaralhar</b> mistura as peças que sobraram para que o tabuleiro possa ser limpo de novo. Cada uma soma 30 segundos ao seu tempo.</li><li>Toda partida pode ser completada, mas tirar o par errado pode deixar você sem jogadas. Tente liberar primeiro as pilhas altas e as fileiras longas.</li></ul>'
+}, 'mahjong');
+PT({
+  '1–4 players': '1–4 jogadores', 'Hands': 'Mãos', '1 hand': '1 mão', '4 hands': '4 mãos', '8 hands': '8 mãos', 'Discard': 'Descartar', 'Hint': 'Dica', 'Pass': 'Passar', 'Win!': 'Ganhar!', 'Next hand': 'Próxima mão', 'Final scores': 'Placar final',
+  'Thirteen orphans': 'Treze órfãos', 'Drew the winning tile': 'Comprou a peça vencedora', 'Nothing claimed': 'Sem pegar descartes', 'All winds and dragons': 'Só ventos e dragões', 'One suit with honors': 'Um naipe com honras', 'All one suit': 'Tudo de um naipe', 'Big three dragons': 'Três grandes dragões', 'Little three dragons': 'Três pequenos dragões', 'Dragon pung': 'Pung de dragões', 'Big four winds': 'Quatro grandes ventos', 'Little four winds': 'Quatro pequenos ventos', 'Your own wind': 'Seu próprio vento', 'Wind of the round': 'Vento da rodada', 'All pungs': 'Tudo pungs', 'All chows': 'Tudo chows', 'Seven pairs': 'Sete pares',
+  '#rules': '<p>Seja a primeira pessoa a completar uma mão: <b>quatro grupos e um par</b>, 14 peças no total. O computador joga nos lugares sem pessoa.</p><ul><li>Um <b>chow</b> são três em sequência do mesmo naipe, como 3-4-5 de bambu. Um <b>pung</b> são três peças iguais. Um <b>kong</b> são quatro iguais e conta como um grupo.</li><li>Os naipes são círculos, bambu e caracteres. Ventos e dragões só formam pungs, kongs e pares.</li><li>Na sua vez, você compra uma peça e depois descarta uma. Toque em uma peça para levantá-la e toque de novo ou aperte <b>Descartar</b>.</li><li>Quando alguém descarta uma peça que serve para você, você pode pegá-la. Qualquer pessoa pode pegar para um pung, um kong ou para ganhar. Só quem joga em seguida pode pegar para um chow. Ganhar vem antes de pung ou kong, e estes antes de chow. Os grupos formados assim ficam à mostra.</li><li>Depois de um kong, você compra uma peça extra.</li><li>Se as peças acabarem, ninguém ganha a mão.</li></ul><p><b>Mãos especiais:</b> sete pares diferentes, e treze órfãos (cada 1, 9, vento e dragão, mais uma repetida).</p><p><b>Pontos:</b> mãos melhores dão mais fan, e mais fan dá mais pontos. Sem fan é 1 ponto, depois 2, 4, 8, 16, 24, 32, 48, 64, até 128. Quem descartou a peça vencedora paga o dobro e os outros dois pagam uma vez. Se quem ganhou comprou a peça, os três pagam o dobro.</p><ul><li>1 fan cada: comprar a peça vencedora, não pegar nenhum descarte, tudo chows, um pung de dragões, do seu vento ou do vento da rodada</li><li>3: tudo pungs, ou um naipe com ventos ou dragões</li><li>4: sete pares</li><li>5: três pequenos dragões</li><li>7: tudo de um naipe</li><li>8: três grandes dragões</li><li>10: quatro pequenos ventos, ou só ventos e dragões</li><li>13: quatro grandes ventos, treze órfãos</li></ul><p>É uma versão descontraída das regras de Hong Kong: qualquer mão completa ganha e não há peças de flores. Com várias pessoas em um aparelho, você o recebe na sua vez ou quando pode pegar uma peça.</p>'
+}, 'mahjong4');
 /* ---------- shared playing-card helpers ---------- */
 const Cards = (() => {
   const SUITS = ['♠', '♥', '♦', '♣']; // spades hearts diamonds clubs
@@ -8414,6 +8432,878 @@ game({
     api.listen(window, 'resize', size); api.onCleanup(() => { cancelAnimationFrame(raf); cv.width = 0; });
     size(); S = SandwichSim.create(mode, pace, W, H); stat(); paint(); raf = requestAnimationFrame(loop);
     if (window.__test) window.__sw = { S, tick, paint, get served() { return served; } };
+  }
+});
+/* ---------- Mahjong Solitaire (match pairs of free tiles) ---------- */
+// Mahj has the layouts and rules and no drawing. Positions are in half tiles: {x, y, z}, each tile is 2 wide and 2 tall.
+const Mahj = (() => {
+  const rows = (z, y0, list) => list.flatMap((s, r) => [...s].flatMap((c, x) => c === 'X' ? [{ x: x * 2, y: (y0 + r) * 2, z }] : []));
+  const rect = (x, y, w, hh, z) => Array.from({ length: w * hh }, (_, i) => ({ x: (x + i % w) * 2, y: (y + (i / w | 0)) * 2, z }));
+  // turn: true = may be laid out on its side when that makes the tiles bigger (phones held upright)
+  const LAYOUTS = {
+    cat: { tiles: [...rows(0, 0, ['X.......X', 'XX.....XX', 'XXXXXXXXX', 'XXXXXXXXX', 'XXXXXXXXX', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..']), ...rect(1.5, 2.5, 2, 2, 1), ...rect(5.5, 2.5, 2, 2, 1), ...rect(3, 5, 3, 1, 1), ...rect(2, 3, 1, 1, 2), ...rect(6, 3, 1, 1, 2), ...rect(4, 5, 1, 1, 2)] },
+    heart: { tiles: [...rows(0, 0, ['.XXX..XXX.', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...', '....XX....']), ...rows(1, 1, ['.XXX..XXX.', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...', '....XX....']), ...rows(2, 2, ['..XX..XX..', '...XXXX...', '....XX....']), ...rows(3, 3, ['....XX....'])] },
+    pyramid: { tiles: [...rect(0, 0, 8, 8, 0), ...rect(1, 1, 6, 6, 1), ...rect(2, 2, 4, 4, 2), ...rect(3, 3, 2, 2, 3)] },
+    turtle: { turn: true, tiles: [...rows(0, 0, ['.XXXXXXXXXXXX..', '...XXXXXXXX....', '..XXXXXXXXXX...', '.XXXXXXXXXXXX..', '.XXXXXXXXXXXX..', '..XXXXXXXXXX...', '...XXXXXXXX....', '.XXXXXXXXXXXX..']), ...rect(0, 3.5, 1, 1, 0), ...rect(13, 3.5, 2, 1, 0), ...rect(4, 1, 6, 6, 1), ...rect(5, 2, 4, 4, 2), ...rect(6, 3, 2, 2, 3), ...rect(6.5, 3.5, 1, 1, 4)] }
+  };
+  // for every tile: which tiles sit on top of it, and which touch its left and right sides
+  function links(pos) {
+    const near = (a, b) => Math.abs(a - b) < 2;
+    return pos.map(p => { const o = { up: [], l: [], r: [] }; pos.forEach((q, j) => { if (q === p) return; if (q.z === p.z + 1 && near(q.x, p.x) && near(q.y, p.y)) o.up.push(j); else if (q.z === p.z && near(q.y, p.y)) { if (q.x === p.x - 2) o.l.push(j); else if (q.x === p.x + 2) o.r.push(j); } }); return o; });
+  }
+  const free = (lk, live, i) => live[i] && !lk[i].up.some(j => live[j]) && (!lk[i].l.some(j => live[j]) || !lk[i].r.some(j => live[j]));
+  const frees = (lk, live) => lk.map((_, i) => i).filter(i => free(lk, live, i));
+  // Faces: d/b/c 1-9 (dots, bamboo, characters), w1-4 winds, g1-3 dragons, f1-4 flowers, s1-4 seasons
+  const group = f => f[0] === 'f' || f[0] === 's' ? f[0] : f;
+  function pairs(n) { // n pairs; each kind comes as four tiles whenever it fits
+    const sets = []; for (const s of 'dbc') for (let k = 1; k <= 9; k++) sets.push([[s + k, s + k], [s + k, s + k]]);
+    for (let k = 1; k <= 4; k++) sets.push([['w' + k, 'w' + k], ['w' + k, 'w' + k]]);
+    for (let k = 1; k <= 3; k++) sets.push([['g' + k, 'g' + k], ['g' + k, 'g' + k]]);
+    for (const s of 'fs') { const q = shuffle([1, 2, 3, 4]); sets.push([[s + q[0], s + q[1]], [s + q[2], s + q[3]]]); }
+    return shuffle(sets).flat().slice(0, n);
+  }
+  // Takes the tiles apart two free ones at a time. The order found proves the deal can be cleared. null = no luck.
+  function takeApart(lk, live0, tries = 300) {
+    for (let t = 0; t < tries; t++) {
+      const live = live0.slice(), order = []; let left = live.filter(Boolean).length;
+      while (left) { const f = shuffle(frees(lk, live)); if (f.length < 2) break; order.push([f[0], f[1]]); live[f[0]] = live[f[1]] = false; left -= 2; }
+      if (!left) return order;
+    }
+    return null;
+  }
+  function open(lk, live, face) { const by = {}, out = []; frees(lk, live).forEach(i => { const g = group(face[i]); (by[g] = by[g] || []).forEach(j => out.push([j, i])); by[g].push(i); }); return out; }
+  // A good pair to play: the first move of a random playout that clears the board, or any open pair.
+  function hint(lk, live0, face, ms = 150) {
+    const first = open(lk, live0, face); if (!first.length) return null;
+    const end = Date.now() + ms, count = {}; live0.forEach((v, i) => { if (v) { const g = group(face[i]); count[g] = (count[g] || 0) + 1; } });
+    let best = null;
+    do {
+      const live = live0.slice(), cnt = { ...count }; let mv = null, left = live.filter(Boolean).length;
+      for (;;) { const o = open(lk, live, face); if (!o.length) break; const byG = {}; o.forEach(p => { const g = group(face[p[0]]); byG[g] = (byG[g] || 0) + 1; }); const p = o.find(q => { const g = group(face[q[0]]); return cnt[g] === 2 || byG[g] === 6; }) || o[rint(o.length)]; mv = mv || p; live[p[0]] = live[p[1]] = false; cnt[group(face[p[0]])] -= 2; left -= 2; }
+      if (!best || left < best.left) best = { left, mv };
+    } while (best.left && Date.now() < end);
+    return best.mv;
+  }
+  return { LAYOUTS, links, free, frees, group, pairs, takeApart, open, hint };
+})();
+// Tile faces on a 30x40 grid
+const MahjArt = (() => {
+  const R = '#c8322b', G = '#1f8a4c', B = '#2456a6', CJK = '"Songti SC","Hiragino Mincho ProN","Noto Serif CJK SC","Noto Serif SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",serif';
+  const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .62}" fill="none" stroke="#fffaf0" stroke-width="${r * .2}"/><circle cx="${x}" cy="${y}" r="${r * .22}" fill="#fffaf0"/>`;
+  const stick = (x, y, c, a = 0, l = 10) => `<g transform="translate(${x} ${y}) rotate(${a})" fill="${c}"><rect x="-1.9" y="${-l / 2}" width="3.8" height="${l}" rx="1.7"/><rect x="-2.6" y="-1" width="5.2" height="2" rx="1"/><path d="M0 ${-l / 2 + 1.5}v${l / 2 - 3.2}M0 1.700v${l / 2 - 3.2}" stroke="#fffaf0" stroke-width=".8"/></g>`;
+  const grid = (list, f) => list.map(a => f(...a)).join('');
+  const DOTS = {
+    1: () => dot(15, 20, 10.5, R) + [0, 60, 120, 180, 240, 300].map(a => `<circle cx="${15 + 6.5 * Math.cos(a * Math.PI / 180)}" cy="${20 + 6.5 * Math.sin(a * Math.PI / 180)}" r="1.5" fill="#fffaf0"/>`).join(''),
+    2: () => grid([[15, 11, 6, G], [15, 29, 6, B]], dot), 3: () => grid([[7.5, 9, 5, B], [15, 20, 5, R], [22.5, 31, 5, G]], dot),
+    4: () => grid([[8.5, 11, 5.2, B], [21.5, 11, 5.2, G], [8.5, 29, 5.2, G], [21.5, 29, 5.2, B]], dot), 5: () => grid([[7.5, 9, 4.6, B], [22.5, 9, 4.6, G], [15, 20, 4.6, R], [7.5, 31, 4.6, G], [22.5, 31, 4.6, B]], dot),
+    6: () => grid([[9, 8.5, 4.5, G], [21, 8.5, 4.5, G], [9, 21, 4.5, R], [21, 21, 4.5, R], [9, 31.5, 4.5, R], [21, 31.5, 4.5, R]], dot),
+    7: () => grid([[6.5, 7, 3.9, G], [15, 11, 3.9, G], [23.5, 15, 3.9, G], [9, 24, 3.9, R], [21, 24, 3.9, R], [9, 33, 3.9, R], [21, 33, 3.9, R]], dot),
+    8: () => grid([6.5, 15.5, 24.5, 33.5].flatMap(y => [[9.5, y, 3.9, B], [20.5, y, 3.9, B]]), dot), 9: () => grid([[8, G], [20, R], [32, B]].flatMap(([y, c]) => [6, 15, 24].map(x => [x, y, 4, c])), dot)
+  };
+  const BAM = {
+    1: () => `<path d="M9 36c2-7 3-9 5-12" stroke="${G}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12 25C6 27 4 32 4 36c5-1 9-4 11-9z" fill="${G}"/><path d="M13 26c-2 4-2 8 0 11 3-3 4-7 4-11z" fill="${B}"/><ellipse cx="16" cy="20" rx="6.5" ry="8" transform="rotate(25 16 20)" fill="${G}"/><path d="M12 18c0 5 3 8 7 8 0-5-2-8-7-8z" fill="${R}"/><circle cx="20" cy="10" r="5" fill="${G}"/><path d="M24.5 9l4 1.7-4 1.500z" fill="#e0a021"/><circle cx="21" cy="9" r="1.3" fill="#fffaf0"/><path d="M18 5.500l-2-3M20 5l0-3.500M22 5.500l2-3" stroke="${R}" stroke-width="1.3" stroke-linecap="round"/>`,
+    2: () => stick(15, 11, B, 0, 13) + stick(15, 28.5, G, 0, 13), 3: () => stick(15, 11, B, 0, 13) + stick(8.5, 28.5, G, 0, 13) + stick(21.5, 28.5, G, 0, 13),
+    4: () => grid([[8.5, 11, G], [21.5, 11, B], [8.5, 28.5, B], [21.5, 28.5, G]], (x, y, c) => stick(x, y, c, 0, 13)), 5: () => grid([[7, 11, G], [23, 11, B], [15, 20, R], [7, 28.5, B], [23, 28.5, G]], (x, y, c) => stick(x, y, c, 0, 13)),
+    6: () => grid([7, 15, 23].flatMap(x => [[x, 11, G], [x, 28.5, B]]), (x, y, c) => stick(x, y, c, 0, 13)), 7: () => stick(15, 7.5, R, 0, 9.5) + grid([7, 15, 23].flatMap(x => [[x, 20, x === 15 ? B : G], [x, 32, x === 15 ? B : G]]), stick),
+    8: () => grid([[5, 11, G, 0], [12, 11, G, 32], [18, 11, G, -32], [25, 11, G, 0], [5, 29, B, 0], [12, 29, B, -32], [18, 29, B, 32], [25, 29, B, 0]], (x, y, c, a) => stick(x, y, c, a, 13)), 9: () => grid([[7, R], [15, B], [23, G]].flatMap(([x, c]) => [8, 20, 32].map(y => [x, y, c])), stick)
+  };
+  const txt = (s, x, y, size, c, font) => `<text x="${x}" y="${y}" font-size="${size}" fill="${c}" text-anchor="middle" font-weight="700" font-family='${font || CJK}'>${s}</text>`;
+  const corner = (s, c) => txt(s, 5.2, 10.3, 10.5, c, 'system-ui,-apple-system,"Segoe UI",sans-serif');
+  const petals = (c, n, mid) => Array.from({ length: n }, (_, i) => `<ellipse cx="15" cy="10" rx="${n > 5 ? 2.7 : 4.2}" ry="6" transform="rotate(${i * 360 / n} 15 16.5)" fill="${c}"/>`).join('') + `<circle cx="15" cy="16.5" r="3.2" fill="${mid}"/>`;
+  const stem = `<path d="M15 22v13" stroke="${G}" stroke-width="2" stroke-linecap="round"/><path d="M15 32c-6 0-7-3-8-5 4 0 7 1 8 5zM15 30c5 0 7-3 8-5-4 0-7 1-8 5z" fill="${G}"/>`;
+  const frame = c => `<rect x="1.8" y="1.8" width="26.4" height="36.4" rx="3" fill="${c}" fill-opacity=".13" stroke="${c}" stroke-width="1.5"/>`;
+  const FLOWER = [['#e2558f', 5, '#f6c33b'], ['#3f7fd0', 8, '#f6c33b'], ['#eda91c', 10, '#9a5a1c'], ['#8e55d6', 6, '#f6e27a']];
+  const SEASON = [
+    `<path d="M15 33V19" stroke="${G}" stroke-width="2.4" stroke-linecap="round"/><path d="M15 21C7 21 5 15 5 11c7 0 10 4 10 10zM15 19c0-7 4-10 10-10 0 6-3 10-10 10z" fill="${G}"/><path d="M7 34h16" stroke="#8a5a36" stroke-width="2.4" stroke-linecap="round"/>`,
+    `<circle cx="15" cy="20" r="5.8" fill="#f0a01e"/>` + Array.from({ length: 8 }, (_, i) => `<path d="M15 11.500v-3.5" transform="rotate(${i * 45} 15 20)" stroke="#f0a01e" stroke-width="2.4" stroke-linecap="round"/>`).join(''),
+    `<path d="M15 7c8 5 9 13 0 22-9-9-8-17 0-22z" fill="#cf5a1c"/><path d="M15 12v22M15 20l4-3M15 20l-4-3M15 25l3.5-3M15 25l-3.5-3" stroke="#7c3410" stroke-width="1.3" stroke-linecap="round" fill="none"/>`,
+    Array.from({ length: 6 }, (_, i) => `<path d="M15 20V9M15 13l-3-2.500M15 13l3-2.5" transform="rotate(${i * 60} 15 20)" stroke="#3c8fc9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`).join('')
+  ];
+  function face(f) {
+    const k = f[0], n = +f[1];
+    const inner = k === 'd' ? DOTS[n]() : k === 'b' ? BAM[n]()
+      : k === 'c' ? corner(n, B) + txt('一二三四五六七八九'[n - 1], 17, 19, 15, B) + txt('萬', 15, 36, 16, R)
+      : k === 'w' ? corner(byLang('ESWN', 'ESON', 'LSON')[n - 1], '#26323f') + txt('東南西北'[n - 1], 16, 32, 22, '#26323f')
+      : k === 'g' ? (n === 1 ? txt('中', 15, 30, 26, R) : n === 2 ? txt('發', 15, 30, 25, G) : `<rect x="5" y="6" width="20" height="28" rx="2" fill="none" stroke="${B}" stroke-width="2.4"/><rect x="8.5" y="9.5" width="13" height="21" rx="1" fill="none" stroke="${B}" stroke-width="1.2"/>`)
+      : k === 'f' ? frame('#e2558f') + stem + petals(...FLOWER[n - 1]) : frame('#e08a1e') + SEASON[n - 1];
+    return `<svg viewBox="0 0 30 40" aria-hidden="true">${inner}</svg>`;
+  }
+  function name(f) {
+    const k = f[0], n = +f[1];
+    return k === 'd' ? LL(`${n} of dots`, `${n} de círculos`, `${n} de círculos`) : k === 'b' ? LL(`${n} of bamboo`, `${n} de bambú`, `${n} de bambu`) : k === 'c' ? LL(`${n} of characters`, `${n} de caracteres`, `${n} de caracteres`)
+      : k === 'w' ? [LL('East wind', 'Viento este', 'Vento leste'), LL('South wind', 'Viento sur', 'Vento sul'), LL('West wind', 'Viento oeste', 'Vento oeste'), LL('North wind', 'Viento norte', 'Vento norte')][n - 1]
+      : k === 'g' ? [LL('Red dragon', 'Dragón rojo', 'Dragão vermelho'), LL('Green dragon', 'Dragón verde', 'Dragão verde'), LL('White dragon', 'Dragón blanco', 'Dragão branco')][n - 1] : k === 'f' ? LL('Flower', 'Flor', 'Flor') : LL('Season', 'Estación', 'Estação');
+  }
+  return { face, name };
+})();
+const MAHJ_RULES = '<p>Clear the whole board by taking away tiles two at a time.</p><ul><li>Tap two matching tiles to remove them.</li><li>You can only take a <b>free</b> tile: nothing on top of it, and its left or right side open.</li><li>Most tiles match only an exact twin. Two groups are looser: any <b>flower</b> (pink frame) matches any other flower, and any <b>season</b> (orange frame) matches any other season.</li><li><b>Undo</b> takes back as many moves as you like.</li><li><b>Hint</b> points out a pair. <b>Shuffle</b> mixes up the tiles that are left so the board can be cleared again. Each one adds 30 seconds to your time.</li><li>Every deal can be cleared, but taking the wrong pair can leave you stuck. Try to free the tall stacks and the long rows first.</li></ul>';
+ES({
+  'Mahjong Solitaire': 'Mahjong Solitario', '1 player': '1 jugador', 'Layout': 'Figura', 'Cat · 68 tiles': 'Gato · 68 fichas', 'Heart · 94 tiles': 'Corazón · 94 fichas', 'Pyramid · 120 tiles': 'Pirámide · 120 fichas', 'Turtle · 144 tiles': 'Tortuga · 144 fichas',
+  'Blocked tiles': 'Fichas bloqueadas', 'Darker': 'Más oscuras', 'Look the same': 'Se ven igual', 'Undo': 'Deshacer', 'Hint': 'Pista', 'Shuffle': 'Mezclar',
+  [MAHJ_RULES]: '<p>Vacía el tablero quitando las fichas de dos en dos.</p><ul><li>Toca dos fichas iguales para quitarlas.</li><li>Solo puedes tomar una ficha <b>libre</b>: sin nada encima y con el lado izquierdo o el derecho abierto.</li><li>La mayoría de las fichas solo combinan con una idéntica. Hay dos grupos más flexibles: cualquier <b>flor</b> (marco rosa) combina con otra flor, y cualquier <b>estación</b> (marco naranja) combina con otra estación.</li><li><b>Deshacer</b> anula todos los movimientos que quieras.</li><li><b>Pista</b> te señala una pareja. <b>Mezclar</b> revuelve las fichas que quedan para que el tablero se pueda vaciar otra vez. Cada una suma 30 segundos a tu tiempo.</li><li>Todas las partidas se pueden completar, pero si quitas la pareja equivocada puedes quedarte sin jugadas. Intenta liberar primero las pilas altas y las filas largas.</li></ul>'
+}, 'mahjong');
+game({
+  id: 'mahjong', name: 'Mahjong Solitaire', meta: '1 player', solo: true, multi: false,
+  options: [
+    { key: 'lay', label: 'Layout', def: 'cat', choices: [{ v: 'cat', label: 'Cat · 68 tiles' }, { v: 'heart', label: 'Heart · 94 tiles' }, { v: 'pyramid', label: 'Pyramid · 120 tiles' }, { v: 'turtle', label: 'Turtle · 144 tiles' }] },
+    { key: 'dim', label: 'Blocked tiles', def: 1, choices: [{ v: 1, label: 'Darker' }, { v: 0, label: 'Look the same' }] }
+  ],
+  icon: '<svg viewBox="0 0 60 60"><g stroke="#33413a" stroke-opacity=".35"><rect x="8" y="17" width="23" height="31" rx="4" fill="#2f8f6b"/><rect x="5" y="14" width="23" height="31" rx="4" fill="#fffaf0"/><rect x="33" y="17" width="23" height="31" rx="4" fill="#2f8f6b"/><rect x="30" y="14" width="23" height="31" rx="4" fill="#fffaf0"/></g><circle cx="16.5" cy="29.5" r="8" fill="#c8322b"/><circle cx="16.5" cy="29.5" r="5" fill="none" stroke="#fffaf0" stroke-width="1.6"/><circle cx="16.5" cy="29.5" r="1.8" fill="#fffaf0"/><g fill="#1f8a4c"><rect x="35" y="18" width="4" height="10" rx="1.8"/><rect x="44" y="18" width="4" height="10" rx="1.8"/><rect x="35" y="31" width="4" height="10" rx="1.8"/><rect x="44" y="31" width="4" height="10" rx="1.8"/></g></svg>',
+  rules: MAHJ_RULES,
+  start(root, api) {
+    const L = Mahj.LAYOUTS[api.opts.lay] || Mahj.LAYOUTS.cat, dim = !!+api.opts.dim, T = .13; // T = tile thickness, as a share of its width
+    root.append(h('style', {}, `
+      .mj{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+      .mj-b{position:relative;flex:none}
+      .mj-t{position:absolute;width:var(--w);height:calc(var(--w)*4/3);padding:0;border:1px solid #b9ab8a;border-radius:calc(var(--w)*.12);background:linear-gradient(135deg,#fffdf6,#f6ecd6);
+        box-shadow:calc(var(--t)*.3) calc(var(--t)*.3) 0 #e2d5b5,calc(var(--t)*.55) calc(var(--t)*.55) 0 #cdbd96,calc(var(--t)*.8) calc(var(--t)*.8) 0 #2f8f6b,var(--t) var(--t) 0 #23704f,calc(var(--t)*1.6) calc(var(--t)*1.6) calc(var(--t)*.8) rgba(0,0,0,.28);
+        transition:transform .14s ease,opacity .22s ease;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+      .mj-t svg{display:block;width:100%;height:100%;pointer-events:none}
+      .mj-t::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none}
+      .mj.dim .mj-t.shut::after{background:rgba(44,52,60,.36)}
+      .mj-t.sel{transform:translate(calc(var(--w)*-.07),calc(var(--w)*-.11))}
+      .mj-t.sel::after{box-shadow:inset 0 0 0 max(3px,calc(var(--w)*.08)) #e8920c;background:rgba(255,196,60,.22)}
+      .mj-t.hint::after{box-shadow:inset 0 0 0 max(3px,calc(var(--w)*.08)) #1f7ae0;animation:mj-p .7s ease-in-out infinite alternate}
+      .mj-t.no{animation:mj-no .25s}
+      .mj-t.gone{opacity:0;transform:scale(1.25);pointer-events:none;visibility:hidden;transition:transform .22s ease,opacity .22s ease,visibility 0s .22s}
+      @keyframes mj-p{to{background:rgba(31,122,224,.35)}}
+      @keyframes mj-no{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+      @media (prefers-reduced-motion:reduce){.mj-t,.mj-t.hint::after{animation:none!important;transition:none}}`));
+    const board = h('div', { class: 'mj-b' }), area = h('div', { class: 'mj' + (dim ? ' dim' : '') }, board);
+    const bUndo = h('button', { class: 'btn', onclick: undo }, 'Undo'), bHint = h('button', { class: 'btn', onclick: hint }, 'Hint'), bMix = h('button', { class: 'btn', onclick: mix }, 'Shuffle');
+    root.append(area, h('div', { class: 'row' }, bUndo, bHint, bMix));
+    const maxZ = Math.max(...L.tiles.map(p => p.z));
+    const fit = ps => { const c = Math.max(...ps.map(p => p.x)) / 2 + 1 + T * (maxZ + 1), r = (Math.max(...ps.map(p => p.y)) / 2 + 1) * 4 / 3 + T * (maxZ + 1); return { c, r, w: Math.min(area.clientWidth / c, (area.clientHeight - 4) / r, 78) }; };
+    const side = L.tiles.map(p => ({ x: p.y, y: p.x, z: p.z }));
+    const pos = L.turn && fit(side).w > fit(L.tiles).w ? side : L.tiles, N = pos.length, lk = Mahj.links(pos);
+    const order = (() => { for (;;) { const o = Mahj.takeApart(lk, pos.map(() => true)); if (o) return o; } })();
+    let live = pos.map(() => true), face = Array(N), hist = [], sel = -1, over = false, t0 = 0, extra = 0, told = 0, end = 0;
+    const put = (ord, prs) => ord.forEach((p, i) => { face[p[0]] = prs[i][0]; face[p[1]] = prs[i][1]; });
+    put(order, Mahj.pairs(N / 2));
+    const els = pos.map((p, i) => h('button', { class: 'mj-t', style: { zIndex: p.z * 100 + p.x + p.y }, onclick: () => tap(i) }));
+    board.append(...pos.map((_, i) => i).sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x).map(i => els[i]));
+    const drawn = Array(N);
+    function size() {
+      const f = fit(pos), w = Math.max(20, f.w), t = w * T;
+      board.style.cssText = `--w:${w}px;--t:${t}px;width:${w * f.c}px;height:${w * f.r}px`;
+      pos.forEach((p, i) => { els[i].style.left = p.x / 2 * w + (maxZ - p.z) * t + 'px'; els[i].style.top = p.y / 2 * w * 4 / 3 + (maxZ - p.z) * t + 'px'; });
+    }
+    const secs = () => over ? end : (t0 ? Math.round((Date.now() - t0) / 1000) : 0) + extra, left = () => live.filter(Boolean).length;
+    let openN = 0;
+    function stat() {
+      if (over) return;
+      const b = api.getBest(api.opts.lay), n = left();
+      api.status(openN ? LL(`${n} tiles left`, `Quedan ${n} fichas`, `Restam ${n} peças`) : LL('No pairs left. Shuffle or undo.', 'No hay parejas. Mezcla o deshaz.', 'Sem pares. Embaralhe ou desfaça.'), null, fmtTime(secs()) + (b != null && openN ? LL(` · Best ${fmtTime(b)}`, ` · Récord ${fmtTime(b)}`, ` · Recorde ${fmtTime(b)}`) : ''));
+    }
+    function draw() {
+      openN = Mahj.open(lk, live, face).length;
+      els.forEach((e, i) => {
+        const shut = live[i] && !Mahj.free(lk, live, i);
+        if (live[i] && drawn[i] !== face[i]) { e.innerHTML = MahjArt.face(face[i]); drawn[i] = face[i]; }
+        e.classList.toggle('gone', !live[i]); e.classList.toggle('shut', shut); e.classList.toggle('sel', i === sel); e.classList.remove('hint');
+        e.setAttribute('aria-label', MahjArt.name(face[i]) + (shut ? LL(', blocked', ', bloqueada', ', bloqueada') : '')); e.setAttribute('aria-pressed', String(i === sel));
+      });
+      bUndo.disabled = over || !hist.length; bHint.disabled = over || !openN; bMix.disabled = over; bMix.classList.toggle('primary', !openN && !over);
+      stat();
+    }
+    const save = () => hist.push({ live: live.slice(), face: face.slice() });
+    function tap(i) {
+      if (over || !live[i]) return; if (!t0) t0 = Date.now();
+      if (!Mahj.free(lk, live, i)) {
+        els[i].classList.remove('no'); void els[i].offsetWidth; els[i].classList.add('no');
+        if (told++ < 2) api.toast(LL('That tile is blocked. It needs nothing on top and an open left or right side.', 'Esa ficha está bloqueada. No debe tener nada encima y necesita un lado libre.', 'Essa peça está bloqueada. Ela não pode ter nada em cima e precisa de um lado livre.'), 2600);
+        return;
+      }
+      if (sel === i) sel = -1;
+      else if (sel >= 0 && Mahj.group(face[sel]) === Mahj.group(face[i])) { save(); live[sel] = live[i] = false; sel = -1; if (!left()) return win(); }
+      else sel = i;
+      draw();
+    }
+    function undo() { if (over || !hist.length) return; const s = hist.pop(); live = s.live; face = s.face; sel = -1; draw(); }
+    function hint() {
+      if (over) return; const m = Mahj.hint(lk, live, face); if (!m) return; if (!t0) t0 = Date.now();
+      sel = -1; extra += 30; draw(); m.forEach(i => els[i].classList.add('hint'));
+    }
+    function mix() {
+      if (over) return; if (!t0) t0 = Date.now();
+      save(); sel = -1; extra += 30;
+      const by = {}, prs = []; face = face.slice(); live = live.slice();
+      live.forEach((v, i) => { if (v) { const g = Mahj.group(face[i]); (by[g] = by[g] || []).push(face[i]); } });
+      Object.values(by).forEach(l => { shuffle(l); while (l.length) prs.push([l.pop(), l.pop()]); });
+      let ord = Mahj.takeApart(lk, live);
+      // What is left can't be cleared in any order (say, two tiles stacked): move the tiles to spots that can.
+      if (!ord) { ord = order.slice(order.length - prs.length); live.fill(false); ord.forEach(p => { live[p[0]] = live[p[1]] = true; }); }
+      put(ord, shuffle(prs)); draw();
+    }
+    function win() {
+      end = secs(); draw(); over = true; api.finish(); draw(); api.status(LL('Board cleared!', '¡Tablero vacío!', 'Tabuleiro limpo!'), null, fmtTime(end));
+      const r = api.best(api.opts.lay, end, true);
+      setTimeout(() => { if (api.alive()) api.over(LL('You cleared the board!', '¡Vaciaste el tablero!', 'Você limpou o tabuleiro!'), LL(`Your time was <b>${fmtTime(end)}</b>`, `Tu tiempo fue <b>${fmtTime(end)}</b>`, `Seu tempo foi <b>${fmtTime(end)}</b>`) + (extra ? LL(`, including ${fmtTime(extra)} for hints and shuffles.`, `, con ${fmtTime(extra)} por pistas y mezclas.`, `, com ${fmtTime(extra)} por dicas e embaralhadas.`) : '.') + (r.better && r.prev != null ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : r.prev != null ? LL(` Best: ${fmtTime(r.prev)}.`, ` Récord: ${fmtTime(r.prev)}.`, ` Recorde: ${fmtTime(r.prev)}.`) : '')); }, 500);
+    }
+    api.listen(window, 'resize', size); api.every(1000, () => { if (t0) stat(); });
+    draw(); size();
+    if (window.__test) window.__mahj = { order, lk, tap, undo, hint, mix, pos, els, get s() { return { live, face, sel, over, openN, extra, hist }; } };
+  }
+});
+/* ---------- Mahjong (the four-player table game) ---------- */
+// Mj4 has the rules, scoring and computer play, and no drawing (MahjArt in 39-mahjong.js draws the tiles).
+// A tile is a number 0-33: dots 0-8, bamboo 9-17, characters 18-26, winds 27-30, dragons 31-33. A hand is an array of them.
+const Mj4 = (() => {
+  const face = k => k < 27 ? 'dbc'[k / 9 | 0] + (k % 9 + 1) : k < 31 ? 'w' + (k - 26) : 'g' + (k - 30);
+  const counts = l => { const c = Array(34).fill(0); l.forEach(k => c[k]++); return c; };
+  const ORPH = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+  const startsRun = k => k < 27 && k % 9 < 7;
+  // every way to split the counts into `need` sets and a pair
+  function splits(c, need) {
+    const out = [];
+    const sets = (i, n, acc, pair) => {
+      while (i < 34 && !c[i]) i++;
+      if (i === 34) { if (!n) out.push({ sets: acc, pair }); return; }
+      if (!n) return;
+      if (c[i] >= 3) { c[i] -= 3; sets(i, n - 1, [...acc, { t: 'p', k: i }], pair); c[i] += 3; }
+      if (startsRun(i) && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; sets(i, n - 1, [...acc, { t: 'c', k: i }], pair); c[i]++; c[i + 1]++; c[i + 2]++; }
+    };
+    for (let p = 0; p < 34; p++) if (c[p] >= 2) { c[p] -= 2; sets(0, need, [], p); c[p] += 2; }
+    return out;
+  }
+  const sevenPairs = (c, m) => !m && c.filter(n => n === 2).length === 7;
+  const orphans = (c, m) => !m && ORPH.every(k => c[k]) && ORPH.reduce((a, k) => a + c[k], 0) === 14;
+  const wins = (hand, melds) => { const c = counts(hand); return sevenPairs(c, melds.length) || orphans(c, melds.length) || splits(c, 4 - melds.length).length > 0; };
+  // Fan (bonus points) for a winning hand. seat and round are winds 0-3. Returns {fan, list: [[name, fan]]}
+  function score(hand, melds, { self, seat, round }) {
+    const c = counts(hand), all = counts([...hand, ...melds.flatMap(m => m.tiles)]), base = [];
+    const suits = [0, 1, 2].filter(s => all.slice(s * 9, s * 9 + 9).some(Boolean)).length, honors = all.slice(27).some(Boolean);
+    if (orphans(c, melds.length)) return { fan: 13, list: [['Thirteen orphans', 13]] };
+    if (self) base.push(['Drew the winning tile', 1]);
+    if (melds.every(m => m.hidden)) base.push(['Nothing claimed', 1]);
+    if (!suits) base.push(['All winds and dragons', 10]); else if (suits === 1) base.push(honors ? ['One suit with honors', 3] : ['All one suit', 7]);
+    const ways = splits(c, 4 - melds.length).map(w => {
+      const sets = [...w.sets, ...melds.map(m => ({ t: m.t === 'chow' ? 'c' : 'p', k: m.tiles[0] }))], l = [], pung = k => sets.some(s => s.t === 'p' && s.k === k);
+      const D = [31, 32, 33].filter(pung), W = [27, 28, 29, 30].filter(pung);
+      if (D.length === 3) l.push(['Big three dragons', 8]); else if (D.length === 2 && w.pair > 30) l.push(['Little three dragons', 5]); else D.forEach(() => l.push(['Dragon pung', 1]));
+      if (W.length === 4) l.push(['Big four winds', 13]); else if (W.length === 3 && w.pair > 26 && w.pair < 31) l.push(['Little four winds', 10]);
+      else { if (pung(27 + seat)) l.push(['Your own wind', 1]); if (pung(27 + round)) l.push(['Wind of the round', 1]); }
+      if (sets.every(s => s.t === 'p')) { if (suits) l.push(['All pungs', 3]); } else if (sets.every(s => s.t === 'c')) l.push(['All chows', 1]);
+      return l;
+    });
+    if (sevenPairs(c, melds.length)) ways.push([['Seven pairs', 4]]);
+    const sum = l => l.reduce((a, x) => a + x[1], 0), best = ways.sort((a, b) => sum(b) - sum(a))[0], list = [...best, ...base];
+    return { fan: Math.min(13, sum(list)), list };
+  }
+  const points = fan => fan >= 10 ? 128 : fan >= 8 ? 64 : [1, 2, 4, 8, 16, 24, 32, 48][fan];
+  // Who pays what: the discarder pays double. If the winner drew the tile, all three pay double.
+  const pay = (w, from, pts) => { const d = [0, 1, 2, 3].map(p => p === w ? 0 : -pts * (from < 0 || p === from ? 2 : 1)); d[w] = -d.reduce((a, b) => a + b, 0); return d; };
+  // How many tiles away from being one short of a win (0 = ready, -1 = won)
+  function away(c, melds) {
+    let best = 8;
+    const rec = (i, m, t, pair) => {
+      while (i < 34 && !c[i]) i++;
+      const tt = Math.min(t, 4 - m), v = 8 - 2 * m - tt - pair; if (v < best) best = v;
+      if (i >= 34) return;
+      if (m < 4) {
+        if (c[i] >= 3) { c[i] -= 3; rec(i, m + 1, t, pair); c[i] += 3; }
+        if (startsRun(i) && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; rec(i, m + 1, t, pair); c[i]++; c[i + 1]++; c[i + 2]++; }
+      }
+      if (c[i] >= 2) { c[i] -= 2; if (!pair) rec(i, m, t, 1); if (m + t < 4) rec(i, m, t + 1, pair); c[i] += 2; }
+      if (m + t < 4 && i < 27) {
+        if (i % 9 < 8 && c[i + 1]) { c[i]--; c[i + 1]--; rec(i, m, t + 1, pair); c[i]++; c[i + 1]++; }
+        if (i % 9 < 7 && c[i + 2]) { c[i]--; c[i + 2]--; rec(i, m, t + 1, pair); c[i]++; c[i + 2]++; }
+      }
+      const n = c[i]; c[i] = 0; rec(i + 1, m, t, pair); c[i] = n;
+    };
+    rec(0, melds, 0, 0);
+    if (!melds) {
+      const kinds = c.filter(Boolean).length, prs = c.filter(n => n >= 2).length;
+      best = Math.min(best, 6 - prs + Math.max(0, 7 - kinds), 13 - ORPH.filter(k => c[k]).length - (ORPH.some(k => c[k] > 1) ? 1 : 0));
+    }
+    return best;
+  }
+  const waits = (hand, melds) => { const c = counts(hand), out = []; for (let k = 0; k < 34; k++) { if (c[k] > 3) continue; if (wins([...hand, k], melds)) out.push(k); } return out; };
+  const minus = (hand, ...ks) => { const l = hand.slice(); ks.forEach(k => l.splice(l.indexOf(k), 1)); return l; };
+  // Best tile to throw away. seen = counts of tiles everyone can see; level 0-2.
+  function pickDiscard(hand, melds, seen, level, values = []) {
+    const c = counts(hand), m = melds.length, opts = [];
+    for (let k = 0; k < 34; k++) if (c[k]) { c[k]--; opts.push({ k, a: away(c, m) }); c[k]++; }
+    const min = Math.min(...opts.map(o => o.a));
+    let good = opts.filter(o => o.a === min);
+    if (level === 0) { if (Math.random() < .3) good = opts.filter(o => o.a <= min + 1); return good[rint(good.length)].k; }
+    good.forEach(o => {
+      c[o.k]--; o.v = 0;
+      for (let k = 0; k < 34; k++) {
+        const leftN = 4 - c[k] - (level > 1 ? seen[k] : 0) - (k === o.k ? 1 : 0); if (leftN <= 0 || c[k] > 3) continue;
+        c[k]++; if (away(c, m) < min) o.v += leftN; c[k]--;
+      }
+      c[o.k]++;
+      if (values.includes(o.k) && c[o.k] >= 2) o.v -= 3;
+      if (level > 1) o.v += seen[o.k] * .3; // a tile others have thrown is safer
+      o.v += (o.k > 26 ? .5 : Math.abs(o.k % 9 - 4) * .1) + Math.random() * .05;
+    });
+    return good.sort((a, b) => b.v - a.v)[0].k;
+  }
+  // What player p may do with tile k that someone else threw
+  function claims(hand, melds, k, isNext) {
+    const c = counts(hand), out = [];
+    if (wins([...hand, k], melds)) out.push({ t: 'win', lv: 3 });
+    if (c[k] >= 3) out.push({ t: 'kong', lv: 2, use: [k, k, k] });
+    if (c[k] >= 2) out.push({ t: 'pung', lv: 2, use: [k, k] });
+    if (isNext && k < 27) [[-2, -1], [-1, 1], [1, 2]].forEach(([a, b]) => { const r = k % 9; if (r + a >= 0 && r + b <= 8 && c[k + a] && c[k + b]) out.push({ t: 'chow', lv: 1, use: [k + a, k + b] }); });
+    return out;
+  }
+  function pickClaim(hand, melds, k, opts, level, values) {
+    const win = opts.find(o => o.t === 'win'); if (win) return win;
+    const now = away(counts(hand), melds.length); let best = null;
+    opts.forEach(o => {
+      const rest = minus(hand, ...o.use), c = counts(rest), m = melds.length + 1; let a = o.t === 'kong' ? away(c, m) : 9;
+      if (o.t !== 'kong') for (let j = 0; j < 34; j++) if (c[j]) { c[j]--; a = Math.min(a, away(c, m)); c[j]++; }
+      let v = now - a; if (values.includes(k) && o.t !== 'chow' && v >= 0) v += 1.5; if (o.t === 'kong') v += .2;
+      if (level === 0 && Math.random() < .35) v = 0;
+      if (v > .5 && (!best || v > best.v)) best = { o, v };
+    });
+    return best && best.o;
+  }
+  const kongs = (hand, melds) => { const c = counts(hand); return [...c.flatMap((n, k) => n === 4 ? [{ k, hidden: true }] : []), ...melds.flatMap(m => m.t === 'pung' && c[m.tiles[0]] ? [{ k: m.tiles[0] }] : [])]; };
+  const pickKong = (hand, melds) => { const c = counts(hand), now = away(c, melds.length); return kongs(hand, melds).find(q => { const d = counts(hand); d[q.k] = 0; return away(d, melds.length + (q.hidden ? 1 : 0)) <= now; }); };
+  return { face, counts, splits, wins, score, points, pay, away, waits, minus, pickDiscard, claims, pickClaim, kongs, pickKong };
+})();
+const MJ4_RULES = '<p>Be the first to build a complete hand: <b>four sets and a pair</b>, 14 tiles in all. Seats without a person are played by the computer.</p><ul><li>A <b>chow</b> is three in a row in one suit, like 3-4-5 of bamboo. A <b>pung</b> is three of the same tile. A <b>kong</b> is four of the same tile and counts as one set.</li><li>The suits are dots, bamboo and characters. Winds and dragons only make pungs, kongs and pairs.</li><li>On your turn you draw a tile, then throw one away. Tap a tile to lift it, then tap it again or press <b>Discard</b>.</li><li>When someone throws a tile you can use, you may claim it. Anyone can claim for a pung, a kong or the win. Only the next player can claim for a chow. A win beats a pung or kong, and those beat a chow. Claimed sets lie face up.</li><li>After a kong you draw an extra tile.</li><li>If the tiles run out, nobody wins the hand.</li></ul><p><b>Special hands:</b> seven different pairs, and thirteen orphans (every 1, 9, wind and dragon, plus one double).</p><p><b>Scoring:</b> better hands earn more fan, and more fan means more points. No fan is 1 point, then 2, 4, 8, 16, 24, 32, 48, 64, up to 128. The player who threw the winning tile pays double and the other two pay once. If the winner drew it, all three pay double.</p><ul><li>1 fan each: drawing the winning tile, claiming nothing, all chows, a pung of dragons, of your own wind or of the wind of the round</li><li>3: all pungs, or one suit with winds or dragons</li><li>4: seven pairs</li><li>5: little three dragons</li><li>7: all one suit</li><li>8: big three dragons</li><li>10: little four winds, or only winds and dragons</li><li>13: big four winds, thirteen orphans</li></ul><p>This is an easygoing version of Hong Kong rules: any complete hand wins, and there are no flower tiles. With several people on one device, you are handed it when it is your turn or when you can claim a tile.</p>';
+ES({
+  '1–4 players': '1–4 jugadores', 'Hands': 'Manos', '1 hand': '1 mano', '4 hands': '4 manos', '8 hands': '8 manos', 'Discard': 'Descartar', 'Hint': 'Pista', 'Pass': 'Pasar', 'Win!': '¡Ganar!', 'Next hand': 'Siguiente mano', 'Final scores': 'Puntuación final',
+  'Thirteen orphans': 'Trece huérfanos', 'Drew the winning tile': 'Robó la ficha ganadora', 'Nothing claimed': 'Sin reclamar fichas', 'All winds and dragons': 'Solo vientos y dragones', 'One suit with honors': 'Un palo con honores', 'All one suit': 'Todo de un palo', 'Big three dragons': 'Tres grandes dragones', 'Little three dragons': 'Tres pequeños dragones', 'Dragon pung': 'Pung de dragones', 'Big four winds': 'Cuatro grandes vientos', 'Little four winds': 'Cuatro pequeños vientos', 'Your own wind': 'Viento propio', 'Wind of the round': 'Viento de la ronda', 'All pungs': 'Todo pungs', 'All chows': 'Todo chows', 'Seven pairs': 'Siete parejas',
+  [MJ4_RULES]: '<p>Sé la primera persona en completar una mano: <b>cuatro grupos y una pareja</b>, 14 fichas en total. La computadora juega en los lugares sin persona.</p><ul><li>Un <b>chow</b> son tres seguidas del mismo palo, como 3-4-5 de bambú. Un <b>pung</b> son tres fichas iguales. Un <b>kong</b> son cuatro iguales y cuenta como un grupo.</li><li>Los palos son círculos, bambú y caracteres. Los vientos y dragones solo forman pungs, kongs y parejas.</li><li>En tu turno robas una ficha y luego descartas una. Toca una ficha para levantarla y tócala otra vez o pulsa <b>Descartar</b>.</li><li>Cuando alguien descarta una ficha que te sirve, puedes reclamarla. Cualquiera puede reclamar para un pung, un kong o para ganar. Solo quien juega después puede reclamar para un chow. Ganar va antes que pung o kong, y estos antes que chow. Los grupos reclamados quedan a la vista.</li><li>Después de un kong robas una ficha extra.</li><li>Si se acaban las fichas, nadie gana la mano.</li></ul><p><b>Manos especiales:</b> siete parejas distintas, y trece huérfanos (cada 1, 9, viento y dragón, más una repetida).</p><p><b>Puntos:</b> las mejores manos dan más fan, y más fan da más puntos. Sin fan es 1 punto, luego 2, 4, 8, 16, 24, 32, 48, 64, hasta 128. Quien descartó la ficha ganadora paga doble y los otros dos pagan una vez. Si quien gana la robó, los tres pagan doble.</p><ul><li>1 fan cada uno: robar la ficha ganadora, no reclamar nada, todo chows, un pung de dragones, de tu viento o del viento de la ronda</li><li>3: todo pungs, o un palo con vientos o dragones</li><li>4: siete parejas</li><li>5: tres pequeños dragones</li><li>7: todo de un palo</li><li>8: tres grandes dragones</li><li>10: cuatro pequeños vientos, o solo vientos y dragones</li><li>13: cuatro grandes vientos, trece huérfanos</li></ul><p>Es una versión relajada de las reglas de Hong Kong: gana cualquier mano completa y no hay fichas de flores. Con varias personas en un dispositivo, te lo pasan cuando es tu turno o cuando puedes reclamar una ficha.</p>'
+}, 'mahjong4');
+game({
+  id: 'mahjong4', name: 'Mahjong', meta: '1–4 players', solo: true, multi: true, ai: true, players: 4, cpuDef: [false, true, true, true],
+  options: [{ key: 'hands', label: 'Hands', def: 4, choices: [{ v: 1, label: '1 hand' }, { v: 4, label: '4 hands' }, { v: 8, label: '8 hands' }] }],
+  icon: '<svg viewBox="0 0 60 60"><g stroke="#33413a" stroke-opacity=".35" fill="#fffaf0"><rect x="3" y="24" width="17" height="24" rx="3"/><rect x="21.5" y="18" width="17" height="24" rx="3"/><rect x="40" y="24" width="17" height="24" rx="3"/></g><g fill="#2f8f6b"><rect x="3" y="47" width="17" height="4" rx="2"/><rect x="21.5" y="41" width="17" height="4" rx="2"/><rect x="40" y="47" width="17" height="4" rx="2"/></g><rect x="7" y="28" width="9" height="15" rx="1.5" fill="none" stroke="#2456a6" stroke-width="2"/><path d="M30 21v18M25 25.5h10v7H25z" fill="none" stroke="#c8322b" stroke-width="2.4"/><g fill="#1f8a4c"><rect x="43.5" y="28" width="3.6" height="15" rx="1.7"/><rect x="50" y="28" width="3.6" height="15" rx="1.7"/></g></svg>',
+  rules: MJ4_RULES,
+  start(root, api) {
+    const pl = api.players, total = +api.opts.hands || 4, many = api.humans().length > 1, me = many ? -1 : (api.humans()[0] || { idx: -1 }).idx;
+    const WIND = () => [LL('East', 'Este', 'Leste'), LL('South', 'Sur', 'Sul'), LL('West', 'Oeste', 'Oeste'), LL('North', 'Norte', 'Norte')];
+    const CALL = { pung: 'Pung', kong: 'Kong', chow: 'Chow' };
+    root.append(h('style', {}, `
+      .m4{flex:1;min-height:0;width:100%;max-width:1000px;display:flex;flex-direction:column;gap:8px}
+      .m4 .tl,.m4w .tl{position:relative;flex:none;display:block;width:var(--w);height:calc(var(--w)*4/3);padding:0;border:1px solid #b9ab8a;border-radius:calc(var(--w)*.13);background:linear-gradient(135deg,#fffdf6,#f6ecd6);box-shadow:0 calc(var(--w)*.06) 0 #2f8f6b;-webkit-tap-highlight-color:transparent}
+      .m4 .tl svg,.m4w .tl svg{display:block;width:100%;height:100%;pointer-events:none}
+      .m4 .tl.back,.m4w .tl.back{background:#2f8f6b;border-color:#1f6b4e;box-shadow:none}
+      .m4-ps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      .m4-p{--w:19px;border:2px solid var(--line);border-radius:10px;background:var(--surface);padding:5px 8px;min-width:0;min-height:60px}
+      .m4-p.now{border-color:var(--pc)}
+      .m4-p b{display:flex;align-items:center;gap:6px;font-size:13.5px;white-space:nowrap}
+      .m4-p b i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--pc)}
+      .m4-p b span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+      .m4-p b em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums}
+      .m4-p small{color:var(--muted);font-weight:700;font-size:12px}
+      .m4-ms{display:flex;flex-wrap:wrap;gap:4px 7px}.m4-p .m4-ms{margin-top:3px}
+      .m4-m{display:flex;gap:1px}
+      .m4-pond{--w:23px;flex:1;min-height:70px;overflow:auto;border-radius:12px;background:var(--felt-soft);padding:8px;display:flex;flex-wrap:wrap;gap:6px 3px;align-content:flex-start;justify-content:center}
+      .m4-pond .tl{box-shadow:0 3px 0 var(--pc)}
+      .m4-pond .tl.last{outline:3px solid #e8920c;outline-offset:1px;z-index:1}
+      .m4-pond p{margin:auto;color:var(--muted);font-weight:700;text-align:center}
+      .m4-say{min-height:24px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;font-weight:700;font-size:14px;text-align:center;--w:19px}
+      .m4-hand{display:flex;flex-wrap:wrap;gap:9px 4px;justify-content:center;padding-top:8px}
+      .m4-hand .tl{transition:transform .12s ease}
+      .m4-hand .tl.new{outline:2px solid var(--felt);outline-offset:1px}
+      .m4-hand .tl.sel{transform:translateY(-9px);outline:3px solid #e8920c;outline-offset:0}
+      .m4-hand .tl.tip{outline:3px solid #1f7ae0;outline-offset:0}
+      .m4-hand button.tl:disabled{opacity:1;color:inherit;cursor:default}
+      .m4-act{min-height:46px;--w:20px}
+      .m4-act .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px}
+      .m4w{--w:24px;display:flex;flex-direction:column;gap:12px}
+      .m4w .m4-ms{gap:6px 9px}
+      .m4w table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+      .m4w td{padding:3px 0}.m4w td+td{text-align:right;padding-left:12px}
+      .m4w ul{margin:0;padding-left:20px}
+      @media (min-width:700px) and (min-height:560px){.m4{gap:12px}.m4-p{--w:27px;padding:8px 12px;min-height:76px}.m4-p b{font-size:17px}.m4-p small{font-size:14.5px}.m4-pond{--w:36px;gap:8px 5px;padding:12px}.m4-say{font-size:17px;--w:26px}.m4-act{--w:24px}.m4w{--w:32px}}
+      @media (max-height:600px){.m4-p{--w:16px;min-height:50px;padding:3px 7px}.m4{gap:5px}.m4-pond{min-height:54px;padding:6px}}
+      @media (max-height:600px) and (min-width:560px){.m4-ps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      @media (max-height:460px){.m4-pond{min-height:44px}.m4-say{display:none}.m4-act .m4-say{display:flex}.m4-hand{padding-top:10px}.stage-mahjong4{padding-bottom:6px}}`));
+    const ps = h('div', { class: 'm4-ps' }), pond = h('div', { class: 'm4-pond' }), say = h('div', { class: 'm4-say', 'aria-live': 'polite' }), handEl = h('div', { class: 'm4-hand' }), act = h('div', { class: 'row m4-act' });
+    root.append(h('div', { class: 'm4' }, ps, pond, say, handEl, act));
+    const label = k => MahjArt.name(Mj4.face(k));
+    const tile = (k, cls = '', at = {}) => h(at.onclick ? 'button' : 'span', { class: 'tl ' + cls + (k < 0 ? ' back' : ''), role: at.onclick ? null : 'img', 'aria-label': k < 0 ? LL('Face-down tile', 'Ficha boca abajo', 'Peça virada para baixo') : label(k), html: k < 0 ? null : MahjArt.face(Mj4.face(k)), ...at });
+    const total0 = pl.map(() => 0); let no = 0, S = null, view = me, pick = null, sel = -1, tip = -1, offer = null, note = [], cur = 0;
+    const seat = p => (p - S.dealer + 4) % 4, round = () => (no / 4 | 0) % 4, values = p => [31, 32, 33, 27 + seat(p), 27 + round()];
+    const meldEl = (m, show) => h('span', { class: 'm4-m' }, m.tiles.map((k, i) => tile(m.hidden && !show && (i === 0 || i === 3) ? -1 : k)));
+    function seen(p) { const c = Mj4.counts(S.pond.filter(d => !d.taken).map(d => d.k)); S.melds.forEach((ms, q) => { if (q !== p) ms.forEach(m => m.tiles.forEach(k => c[k]++)); }); S.melds[p].forEach(m => m.tiles.forEach(k => c[k]++)); return c; }
+    function draw() {
+      ps.innerHTML = ''; pl.forEach((p, i) => ps.append(h('div', { class: 'm4-p' + (i === cur ? ' now' : ''), style: { '--pc': p.color } }, h('b', {}, h('i'), h('span', {}, p.name), h('small', {}, WIND()[seat(i)]), h('em', {}, String(total0[i]))),
+        h('div', { class: 'm4-ms' }, S.melds[i].map(m => meldEl(m))))));
+      pond.innerHTML = ''; S.pond.forEach((d, i) => { if (!d.taken) pond.append(tile(d.k, i === S.pond.length - 1 ? 'last' : '', { style: { '--pc': pl[d.p].color } })); });
+      if (!pond.children.length) pond.append(h('p', {}, LL('Thrown tiles land here', 'Aquí caen las fichas descartadas', 'As peças descartadas ficam aqui')));
+      pond.scrollTop = pond.scrollHeight;
+      say.innerHTML = ''; say.append(...note.map(x => typeof x === 'number' ? tile(x) : document.createTextNode(x)));
+      handEl.innerHTML = ''; act.innerHTML = '';
+      const W = handEl.clientWidth, one = W > 620, short = innerHeight < 600, w = one ? Math.min(innerHeight < 400 ? 33 : short ? 40 : 64, (W - 60) / 14) : Math.min(50, (W - 26) / 7); handEl.style.setProperty('--w', Math.floor(w) + 'px');
+      if (view < 0) { if (many) for (let i = 0; i < S.hands[cur].length; i++) handEl.append(tile(-1, 'back')); }
+      else {
+        const hd = S.hands[view], mine = pick && cur === view, fresh = mine && S.drawn != null ? hd.lastIndexOf(S.drawn) : -1, ord = hd.map((_, i) => i).filter(i => i !== fresh); if (fresh >= 0) ord.push(fresh);
+        ord.forEach(i => handEl.append(tile(hd[i], (i === sel ? 'sel ' : '') + (i === fresh ? 'new ' : '') + (i === tip ? 'tip' : ''), { onclick: () => tapTile(i), disabled: !mine, 'aria-pressed': String(i === sel) })));
+        if (mine) {
+          if (Mj4.wins(hd, S.melds[view])) act.append(h('button', { class: 'btn primary', onclick: () => choose({ t: 'win' }) }, 'Win!'));
+          if (S.wall.length) Mj4.kongs(hd, S.melds[view]).forEach(q => act.append(h('button', { class: 'btn', 'aria-label': 'Kong: ' + label(q.k), onclick: () => choose({ t: 'kong', ...q }) }, h('span', {}, 'Kong'), tile(q.k))));
+          act.append(h('button', { class: 'btn' + (sel >= 0 ? ' primary' : ''), disabled: sel < 0, onclick: () => choose({ t: 'discard', k: hd[sel] }) }, 'Discard'),
+            h('button', { class: 'btn', onclick: () => { tip = hd.lastIndexOf(Mj4.pickDiscard(hd, S.melds[view], seen(view), 2, values(view))); sel = -1; draw(); } }, 'Hint'));
+        } else if (offer) {
+          offer.forEach(o => act.append(h('button', { class: 'btn' + (o.t === 'win' ? ' primary' : ''), 'aria-label': o.t === 'win' ? null : CALL[o.t] + ': ' + [...o.use, S.pond[S.pond.length - 1].k].sort((a, b) => a - b).map(label).join(', '), onclick: () => choose(o) }, o.t === 'win' ? 'Win!' : h('span', {}, CALL[o.t]), o.t === 'chow' ? [...o.use, S.pond[S.pond.length - 1].k].sort((a, b) => a - b).map(k => tile(k)) : null)));
+          act.append(h('button', { class: 'btn', onclick: () => choose(null) }, 'Pass'));
+        }
+        if (!mine && !offer && hd.length % 3 === 1) { const ws = Mj4.waits(hd, S.melds[view]); if (ws.length) act.append(h('span', { class: 'm4-say' }, LL('One tile away. You need:', 'Te falta una. Necesitas:', 'Falta uma. Você precisa de:'), ws.map(k => tile(k)))); }
+      }
+      const left = S.wall.length; api.status(offer ? LL('Do you want this tile?', '¿Quieres esta ficha?', 'Você quer esta peça?') : cur === me ? LL('Your turn: throw a tile', 'Tu turno: descarta una', 'Sua vez: descarte uma') : tx`${pl[cur].name}'s turn`, pl[offer ? view : cur], LL(`Hand ${no + 1}/${total} · ${left} left`, `Mano ${no + 1}/${total} · quedan ${left}`, `Mão ${no + 1}/${total} · restam ${left}`));
+    }
+    function tapTile(i) { if (!pick || cur !== view) return; tip = -1; if (sel === i) return choose({ t: 'discard', k: S.hands[view][i] }); sel = i; draw(); }
+    function choose(v) { const f = pick; if (!f) return; pick = null; offer = null; sel = tip = -1; f(v); }
+    const cpu = p => new Promise(r => api.turnOf(pl[p], r));
+    async function show(p, msg) { api.turnOf(pl[p]); if (view !== p) { view = -1; draw(); await api.pass(pl[p], msg); view = p; } }
+    const person = () => new Promise(r => { pick = r; draw(); });
+    const sort = p => S.hands[p].sort((a, b) => a - b);
+    async function act1(p) { // what player p does holding 14 tiles
+      cur = p; const H = S.hands[p], M = S.melds[p];
+      if (!pl[p].cpu) { await show(p); return person(); }
+      if (many) view = -1; draw(); await cpu(p);
+      if (S.drawn != null && Mj4.wins(H, M)) return { t: 'win' };
+      const q = S.wall.length && Mj4.pickKong(H, M); if (q) return { t: 'kong', ...q };
+      return { t: 'discard', k: Mj4.pickDiscard(H, M, seen(p), api.level, values(p)) };
+    }
+    async function askAll(from, k) { // returns {p, o} for whoever takes the tile, or null
+      const order = [1, 2, 3].map(d => (from + d) % 4), can = {}, said = {};
+      order.forEach((p, i) => { can[p] = Mj4.claims(S.hands[p], S.melds[p], k, i === 0).filter(o => o.t !== 'kong' || S.wall.length); });
+      for (const lv of [3, 2, 1]) for (const p of order) {
+        if (!can[p].some(o => o.lv === lv)) continue;
+        if (!(p in said)) {
+          if (pl[p].cpu) said[p] = Mj4.pickClaim(S.hands[p], S.melds[p], k, can[p], api.level, values(p));
+          else { await show(p, LL(`${pl[from].name} threw a tile you can claim.`, `${pl[from].name} descartó una ficha que puedes reclamar.`, `${pl[from].name} descartou uma peça que você pode pegar.`)); offer = can[p]; said[p] = await person(); }
+        }
+        if (said[p] && said[p].lv === lv) return { p, o: said[p] };
+      }
+      return null;
+    }
+    async function playHand() {
+      const wall = []; for (let k = 0; k < 34; k++) wall.push(k, k, k, k); shuffle(wall);
+      S = { wall, dealer: no % 4, hands: pl.map(() => wall.splice(0, 13)), melds: pl.map(() => []), pond: [], drawn: null };
+      pl.forEach((_, p) => sort(p)); view = me; note = [LL(`${pl[S.dealer].name} starts. Wind of the round: ${WIND()[round()]}.`, `Empieza ${pl[S.dealer].name}. Viento de la ronda: ${WIND()[round()]}.`, `${pl[S.dealer].name} começa. Vento da rodada: ${WIND()[round()]}.`)];
+      let p = S.dealer, need = true;
+      for (;;) {
+        if (!api.alive()) return;
+        S.drawn = null;
+        if (need) { if (!S.wall.length) return endHand(-1); S.drawn = S.wall.pop(); S.hands[p].push(S.drawn); sort(p); }
+        const a = await act1(p); if (!api.alive()) return;
+        if (a.t === 'win') return endHand(p, -1);
+        if (a.t === 'kong') {
+          if (a.hidden) { S.hands[p] = S.hands[p].filter(k => k !== a.k); S.melds[p].push({ t: 'kong', hidden: true, tiles: Array(4).fill(a.k) }); }
+          else { const m = S.melds[p].find(x => x.t === 'pung' && x.tiles[0] === a.k); m.t = 'kong'; m.tiles.push(a.k); S.hands[p] = Mj4.minus(S.hands[p], a.k); }
+          note = [pl[p].name + ': Kong!']; need = true; continue;
+        }
+        S.hands[p] = Mj4.minus(S.hands[p], a.k); S.pond.push({ k: a.k, p }); S.drawn = null;
+        note = [LL(`${pl[p].name} threw`, `${pl[p].name} descartó`, `${pl[p].name} descartou`), a.k]; if (many) view = -1; draw();
+        const c = await askAll(p, a.k); if (!api.alive()) return;
+        if (!c) { p = (p + 1) % 4; need = true; continue; }
+        S.pond[S.pond.length - 1].taken = true;
+        if (c.o.t === 'win') { S.hands[c.p].push(a.k); return endHand(c.p, p); }
+        S.hands[c.p] = Mj4.minus(S.hands[c.p], ...c.o.use); S.melds[c.p].push({ t: c.o.t, tiles: [...c.o.use, a.k].sort((x, y) => x - y) });
+        note = [pl[c.p].name + ': ' + CALL[c.o.t] + '!']; p = c.p; need = c.o.t === 'kong';
+      }
+    }
+    async function endHand(w, from) {
+      api.turnOf(null); pick = offer = null; if (w >= 0) cur = w; let title, body; const esc = s => h('i', {}, s).innerHTML;
+      let d = [0, 0, 0, 0];
+      if (w < 0) { title = LL('No more tiles', 'No quedan fichas', 'Acabaram as peças'); body = h('p', {}, LL('Nobody wins this hand.', 'Nadie gana esta mano.', 'Ninguém ganha esta mão.')); note = [title]; }
+      else {
+        const r = Mj4.score(S.hands[w], S.melds[w], { self: from < 0, seat: seat(w), round: round() }), pts = Mj4.points(r.fan); d = Mj4.pay(w, from, pts); d.forEach((v, i) => { total0[i] += v; });
+        title = tx`${pl[w].name} wins`; const hd = S.hands[w].slice().sort((a, b) => a - b);
+        note = [title];
+        body = [h('div', { class: 'm4-ms' }, h('span', { class: 'm4-m', style: { flexWrap: 'wrap' } }, hd.map(k => tile(k))), S.melds[w].map(m => meldEl(m, true))),
+          h('p', {}, from < 0 ? LL('Drew the winning tile.', 'Robó la ficha ganadora.', 'Comprou a peça vencedora.') : LL(`Won with a tile from ${pl[from].name}.`, `Ganó con una ficha de ${pl[from].name}.`, `Ganhou com uma peça de ${pl[from].name}.`)),
+          r.list.length ? h('ul', {}, r.list.map(x => h('li', {}, tx(x[0]) + ': ' + x[1] + ' fan'))) : null, h('p', {}, h('b', {}, r.fan + ' fan · ' + LL(`${pts} ${pts === 1 ? 'point' : 'points'}`, `${pts} ${pts === 1 ? 'punto' : 'puntos'}`, `${pts} ${pts === 1 ? 'ponto' : 'pontos'}`)))];
+      }
+      draw();
+      const last = no + 1 >= total; if (last) api.finish();
+      await api.modal({ title, dismissable: false, body: h('div', { class: 'm4w' }, body, h('table', {}, pl.map((p, i) => h('tr', {}, h('td', {}, p.name), h('td', {}, (d[i] > 0 ? '+' : '') + d[i]), h('td', {}, h('b', {}, String(total0[i]))))))), actions: [{ label: last ? 'Final scores' : 'Next hand', value: 1, primary: true }] });
+      if (!api.alive()) return;
+      if (!last) { no++; return playHand(); }
+      const top = Math.max(...total0), win = pl.filter((_, i) => total0[i] === top).map(p => p.name);
+      const t = win.length === 1 ? tx`${win[0]} wins` : LL(`Tie: ${win.join(' and ')}`, `Empate: ${win.join(' y ')}`, `Empate: ${win.join(' e ')}`); api.status(t);
+      api.over(t, pl.map((p, i) => esc(p.name) + ': <b>' + total0[i] + '</b>').join(' · '));
+    }
+    api.listen(window, 'resize', () => S && draw());
+    if (window.__test) window.__mj4 = { get s() { return { ...S, cur, view, offer, pick, no, total: total0 }; }, choose };
+    playHand();
+  }
+});
+/* ---------- Solitaire (Klondike) ---------- */
+// Klon holds the rules and no drawing. A card is its number 0-51: suit = id / 13, rank = id % 13 + 1.
+const Klon = (() => {
+  const S = id => id / 13 | 0, R = id => id % 13 + 1, red = id => S(id) === 1 || S(id) === 2, last = a => a[a.length - 1];
+  // stock: last card is drawn next. tab[i] = { c: cards, up: how many at the end are face up }.
+  function deal() {
+    const d = shuffle(Array.from({ length: 52 }, (_, i) => i)), tab = [];
+    for (let i = 0; i < 7; i++) tab.push({ c: d.splice(0, i + 1), up: 1 });
+    return { stock: d, waste: [], found: [0, 0, 0, 0], tab }; // found = top rank on each suit's pile
+  }
+  const copy = s => ({ stock: s.stock.slice(), waste: s.waste.slice(), found: s.found.slice(), tab: s.tab.map(t => ({ c: t.c.slice(), up: t.up })) });
+  const toFound = (s, id) => s.found[S(id)] === R(id) - 1;
+  const toTab = (s, id, t) => { const c = s.tab[t].c; return c.length ? red(last(c)) !== red(id) && R(last(c)) === R(id) + 1 : R(id) === 13; };
+  // where a face-up card is: { z: 'w' | 'f' | 't', t: column, i: place in the column }, or null if it can't be picked up
+  function find(s, id) {
+    if (last(s.waste) === id) return { z: 'w' };
+    if (s.found[S(id)] === R(id)) return { z: 'f' };
+    for (let t = 0; t < 7; t++) { const i = s.tab[t].c.indexOf(id); if (i >= 0) return i >= s.tab[t].c.length - s.tab[t].up ? { z: 't', t, i } : null; }
+    return null;
+  }
+  const run = (s, id) => { const f = find(s, id); return !f ? [] : f.z === 't' ? s.tab[f.t].c.slice(f.i) : [id]; };
+  // to: 'f' or a column number
+  function can(s, id, to) {
+    const f = find(s, id); if (!f) return false;
+    if (to === 'f') return f.z !== 'f' && run(s, id).length === 1 && toFound(s, id);
+    return !(f.z === 't' && f.t === to) && toTab(s, id, to);
+  }
+  function move(s, id, to) { // changes s; call can() first
+    const f = find(s, id), cards = run(s, id);
+    if (f.z === 'w') s.waste.pop();
+    else if (f.z === 'f') s.found[S(id)]--;
+    else { const t = s.tab[f.t]; t.c.length = f.i; t.up -= cards.length; if (t.c.length && t.up < 1) t.up = 1; }
+    if (to === 'f') s.found[S(id)]++; else { s.tab[to].c.push(...cards); s.tab[to].up += cards.length; }
+  }
+  function draw(s, n) { if (s.stock.length) for (let k = 0; k < n && s.stock.length; k++) s.waste.push(s.stock.pop()); else { s.stock = s.waste.reverse(); s.waste = []; } }
+  const won = s => s.found.every(f => f === 13);
+  // Nothing hidden is left that could block the way, so the rest plays itself.
+  const easy = (s, n) => s.tab.every(t => t.up === t.c.length) && (n === 1 || !(s.stock.length + s.waste.length)) && !won(s);
+  // the best place for a tapped card, or null
+  function auto(s, id) {
+    if (can(s, id, 'f')) return 'f';
+    const f = find(s, id); if (!f || f.z === 'f') return null;
+    const ts = [0, 1, 2, 3, 4, 5, 6].filter(t => can(s, id, t) && !(f.z === 't' && f.i === 0 && !s.tab[t].c.length)); // no king from one empty column to another
+    return ts.length ? ts[0] : null;
+  }
+  // cards the stock can still bring to the top of the waste pile
+  function reach(s, n) {
+    const w = s.waste.length, all = [...s.waste, ...s.stock.slice().reverse()], out = new Set();
+    for (let i = w + n - 1; i < all.length; i += n) out.add(all[i]);
+    for (let i = n - 1; i < all.length; i += n) out.add(all[i]);
+    if (all.length && s.stock.length + w) out.add(last(all));
+    if (w) out.delete(last(s.waste));
+    return [...out];
+  }
+  // { id, to } = a helpful move, { stock: true } = turn over cards, null = nothing helpful found
+  function hint(s, n) {
+    const tops = s.tab.filter(t => t.c.length).map(t => last(t.c)), w = last(s.waste);
+    const need = (w == null ? tops : [...tops, w]).filter(id => can(s, id, 'f'));
+    const safe = need.find(id => R(id) <= 2 || [0, 1, 2, 3].filter(k => (k === 1 || k === 2) !== red(id)).every(k => s.found[k] >= R(id) - 1));
+    if (safe != null) return { id: safe, to: 'f' };
+    const kings = [...s.tab.flatMap(t => t.c.length > t.up ? t.c.slice(-t.up) : []), ...s.stock, ...s.waste].some(id => R(id) === 13);
+    const cols = s.tab.map((t, i) => i).filter(i => s.tab[i].c.length).sort((a, b) => (s.tab[b].c.length - s.tab[b].up) - (s.tab[a].c.length - s.tab[a].up));
+    for (const i of cols) { // whole face-up runs that turn a card over, or empty a column for a waiting king
+      const t = s.tab[i], id = t.c[t.c.length - t.up], hid = t.c.length - t.up, to = auto(s, id);
+      if (to != null && to !== 'f' && (hid || (kings && R(id) !== 13))) return { id, to };
+    }
+    if (need.length) return { id: need[0], to: 'f' };
+    if (w != null && auto(s, w) != null) return { id: w, to: auto(s, w) };
+    for (const i of cols) { const t = s.tab[i]; for (let k = t.c.length - t.up + 1; k < t.c.length; k++) if (toFound(s, t.c[k - 1]) && auto(s, t.c[k]) != null) return { id: t.c[k], to: auto(s, t.c[k]) }; } // part of a run, to free the card under it
+    if (reach(s, n).some(id => toFound(s, id) || [0, 1, 2, 3, 4, 5, 6].some(t => toTab(s, id, t)))) return { stock: true };
+    return null;
+  }
+  return { S, R, deal, copy, find, run, can, move, draw, won, easy, auto, reach, hint };
+})();
+const KLON_RULES = '<p>Build all four suits up from ace to king on the four piles at the top right.</p><ul><li>In the seven columns, stack cards <b>downwards in alternating colours</b>: a red 6 goes on a black 7.</li><li>Tap a card and it goes to the best place for it. To choose the place yourself, drag it. A card brings everything stacked on top of it along.</li><li>When you move the last face-up card off a column, the card below turns over.</li><li>Only a <b>king</b> (or a stack that starts with one) can go in an empty column.</li><li>Tap the deck to turn over one or three cards. You can play the top one. When the deck runs out, tap it to go through again, as often as you like.</li><li><b>Undo</b> takes back as many moves as you like, and <b>Hint</b> points out a move. Once every card is face up, <b>Finish</b> plays the rest for you.</li><li>Cards are dealt at random, so now and then a deal can\'t be won.</li></ul>';
+ES({
+  'Solitaire': 'Solitario', '1 player': '1 jugador', 'Cards to turn over': 'Cartas que se voltean', 'One': 'Una', 'Three (harder)': 'Tres (más difícil)', 'Undo': 'Deshacer', 'Hint': 'Pista', 'Finish': 'Terminar',
+  [KLON_RULES]: '<p>Forma los cuatro palos, del as al rey, en los cuatro montones de arriba a la derecha.</p><ul><li>En las siete columnas, coloca las cartas <b>de mayor a menor alternando colores</b>: un 6 rojo va sobre un 7 negro.</li><li>Toca una carta y se irá al mejor lugar. Si quieres elegir tú el lugar, arrástrala. Cada carta se lleva todo lo que tenga encima.</li><li>Cuando quitas la última carta descubierta de una columna, la de abajo se voltea.</li><li>Solo un <b>rey</b> (o una pila que empiece con uno) puede ir en una columna vacía.</li><li>Toca el mazo para voltear una o tres cartas. Puedes jugar la de arriba. Cuando el mazo se acabe, tócalo para repasarlo, todas las veces que quieras.</li><li><b>Deshacer</b> anula todos los movimientos que quieras y <b>Pista</b> te señala una jugada. Cuando todas las cartas están descubiertas, <b>Terminar</b> juega el resto por ti.</li><li>Las cartas se reparten al azar, así que de vez en cuando sale una partida imposible de ganar.</li></ul>'
+}, 'solitaire');
+PT({
+  'Solitaire': 'Paciência', '1 player': '1 jogador', 'Cards to turn over': 'Cartas viradas por vez', 'One': 'Uma', 'Three (harder)': 'Três (mais difícil)', 'Undo': 'Desfazer', 'Hint': 'Dica', 'Finish': 'Terminar',
+  [KLON_RULES]: '<p>Monte os quatro naipes, do ás ao rei, nas quatro pilhas no alto à direita.</p><ul><li>Nas sete colunas, coloque as cartas <b>em ordem decrescente e alternando as cores</b>: um 6 vermelho vai sobre um 7 preto.</li><li>Toque em uma carta e ela vai para o melhor lugar. Para escolher o lugar você mesmo, arraste. Cada carta leva junto tudo o que estiver sobre ela.</li><li>Quando você tira a última carta aberta de uma coluna, a de baixo é virada.</li><li>Só um <b>rei</b> (ou uma sequência que comece com ele) pode ocupar uma coluna vazia.</li><li>Toque no monte para virar uma ou três cartas. Você pode jogar a de cima. Quando o monte acabar, toque nele para passar de novo, quantas vezes quiser.</li><li><b>Desfazer</b> volta quantas jogadas você quiser e <b>Dica</b> mostra uma jogada. Quando todas as cartas estiverem abertas, <b>Terminar</b> joga o resto para você.</li><li>As cartas são distribuídas ao acaso, então de vez em quando sai uma partida impossível de vencer.</li></ul>'
+}, 'solitaire');
+game({
+  id: 'solitaire', name: 'Solitaire', meta: '1 player', solo: true, multi: false,
+  options: [{ key: 'draw', label: 'Cards to turn over', def: 1, choices: [{ v: 1, label: 'One' }, { v: 3, label: 'Three (harder)' }] }],
+  icon: '<svg viewBox="0 0 60 60"><g stroke="#33413a" stroke-opacity=".4"><rect x="5" y="14" width="24" height="34" rx="3.5" fill="#fffdf8" transform="rotate(-12 17 31)"/><rect x="18" y="11" width="24" height="34" rx="3.5" fill="#fffdf8"/><rect x="31" y="14" width="24" height="34" rx="3.5" fill="#fffdf8" transform="rotate(12 43 31)"/></g><path d="M11 24c3-5 9-1 6 4l-4 6-6-4c-5-4 1-9 4-6z" fill="#c8312a" transform="translate(3 2)"/><path d="M30 18c6 6 10 9 10 14a5 5 0 0 1-8 4l2 5h-8l2-5a5 5 0 0 1-8-4c0-5 4-8 10-14z" fill="#1f1f24"/><path d="M46 21l6 9-7 8-5-9z" fill="#c8312a"/></svg>',
+  rules: KLON_RULES,
+  start(root, api) {
+    const N = +api.opts.draw === 3 ? 3 : 1;
+    root.append(h('style', {}, `
+      .so{flex:1;min-height:0;width:100%;display:flex;justify-content:center;overflow:hidden}
+      .so-b{position:relative;isolation:isolate;flex:none;user-select:none;-webkit-user-select:none}
+      .so .pc-card{position:absolute;left:0;top:0;cursor:pointer;touch-action:none;-webkit-touch-callout:none;transition:transform .17s ease-out}
+      .so .pc-card .pc-c{flex-direction:row;gap:1px}
+      .so .pc-card.back>*{visibility:hidden}
+      .so .pc-card.drag{transition:none;box-shadow:0 8px 16px rgba(0,0,0,.35)}
+      .so .pc-card.no{animation:so-no .25s}
+      .so .pc-card.hint,.so-slot.hint{box-shadow:0 0 0 3px #1f7ae0,0 0 12px 3px rgba(31,122,224,.6)}
+      .so-slot{position:absolute;width:var(--cw);height:calc(var(--cw)*1.42);padding:0;border-radius:7px;border:2px dashed var(--muted);background:transparent;color:var(--muted);display:grid;place-items:center;font-size:calc(var(--cw)*.5);opacity:.6}
+      .so-slot svg{width:55%;height:auto}
+      .so-slot.deck{cursor:pointer;opacity:.9}
+      .so-n{position:absolute;pointer-events:none;z-index:200;font-size:12px;font-weight:800;line-height:1;padding:3px 6px;border-radius:99px;background:var(--ink);color:var(--bg);transform:translate(-50%,-50%)}
+      @keyframes so-no{25%{margin-left:-4px}75%{margin-left:4px}}
+      @media (prefers-reduced-motion:reduce){.so .pc-card{transition:none;animation:none!important}}`));
+    let s = Klon.deal(), hist = [], moves = 0, t0 = 0, end = 0, over = false, busy = false;
+    const board = h('div', { class: 'so-b' }), area = h('div', { class: 'so' }, board);
+    const bUndo = h('button', { class: 'btn', onclick: undo }, 'Undo'), bHint = h('button', { class: 'btn', onclick: hint }, 'Hint'), bEnd = h('button', { class: 'btn primary', onclick: finish, hidden: true }, 'Finish');
+    root.append(area, h('div', { class: 'row' }, bUndo, bHint, bEnd));
+    const deckEl = h('button', { class: 'so-slot deck', onclick: turnOver, html: ICON.restart });
+    const fEls = [0, 1, 2, 3].map(k => h('div', { class: 'so-slot', 'aria-hidden': 'true' }, Cards.SUITS[k])), tEls = [0, 1, 2, 3, 4, 5, 6].map(() => h('div', { class: 'so-slot', 'aria-hidden': 'true' }));
+    const numEl = h('span', { class: 'so-n', 'aria-hidden': 'true' });
+    const face = id => ({ s: Klon.S(id), r: Klon.R(id) });
+    const els = Array.from({ length: 52 }, (_, id) => Cards.el(face(id), { onclick: () => tap(id) }));
+    els.forEach((e, id) => { e.addEventListener('pointerdown', ev => down(ev, id)); e.addEventListener('pointermove', drag); e.addEventListener('pointerup', drop); e.addEventListener('pointercancel', drop); });
+    board.append(deckEl, ...fEls, ...tEls, ...els, numEl);
+
+    // ---- drawing
+    let W = 50, H = 71, gap = 4, areaH = 400; const at = Array(52); // at[id] = { x, y, z, up }
+    const colX = c => c * (W + gap), tabY = () => H + Math.max(12, H * .16);
+    function size() {
+      const w = area.clientWidth; areaH = area.clientHeight;
+      gap = w > 600 ? 12 : 4;
+      W = Math.floor(Math.max(34, Math.min((w - gap * 6) / 7, areaH / 1.42 / 4.1, 112))); H = W * 1.42;
+      board.style.cssText = `--cw:${W}px;width:${W * 7 + gap * 6}px;height:${areaH}px`;
+      deckEl.style.left = '0'; fEls.forEach((e, k) => { e.style.left = colX(3 + k) + 'px'; }); tEls.forEach((e, k) => { e.style.left = colX(k) + 'px'; e.style.top = tabY() + 'px'; });
+      numEl.style.left = W / 2 + 'px'; numEl.style.top = H - 2 + 'px';
+      draw();
+    }
+    function layout() {
+      s.stock.forEach((id, i) => { at[id] = { x: 0, y: 0, z: i, up: false }; });
+      const show = Math.min(N, s.waste.length), base = s.waste.length - show;
+      s.waste.forEach((id, i) => { at[id] = { x: colX(1) + Math.max(0, i - base) * W * .34, y: 0, z: 60 + i, up: true }; });
+      for (let k = 0; k < 4; k++) for (let r = 1; r <= s.found[k]; r++) at[k * 13 + r - 1] = { x: colX(3 + k), y: 0, z: r, up: true };
+      s.tab.forEach((t, c) => {
+        const hid = t.c.length - t.up; let dn = H * .17, up = H * .42; // squeeze long columns so they always fit
+        const room = areaH - tabY() - H - 4, want = hid * dn + (t.up - 1) * up; if (want > room && want > 0) { const q = Math.max(.3, room / want); dn *= q; up *= q; }
+        t.c.forEach((id, i) => { at[id] = { x: colX(c), y: tabY() + Math.min(i, hid) * dn + Math.max(0, i - hid) * up, z: i, up: i >= hid }; });
+      });
+    }
+    function draw() {
+      layout();
+      els.forEach((e, id) => {
+        const p = at[id], moved = e._x !== p.x || e._y !== p.y;
+        e.style.zIndex = p.z + (moved && e._x != null ? 100 : 0); e._x = p.x; e._y = p.y;
+        if (moved) setTimeout(() => { if (!e.classList.contains('drag')) e.style.zIndex = at[id].z; }, 190);
+        e.style.transform = `translate(${p.x}px,${p.y}px)`;
+        e.classList.remove('hint', 'drag'); e.classList.toggle('back', !p.up);
+        const top = s.stock[s.stock.length - 1] === id;
+        e.setAttribute('aria-label', p.up ? Cards.label(face(id)) : top ? deckName() : tx('Face-down card'));
+        e.tabIndex = top || (p.up && Klon.find(s, id)) ? 0 : -1;
+      });
+      deckEl.classList.remove('hint'); deckEl.setAttribute('aria-label', deckName()); deckEl.style.visibility = s.stock.length ? 'hidden' : 'visible'; deckEl.disabled = !s.waste.length;
+      numEl.textContent = s.stock.length; numEl.hidden = !s.stock.length;
+      bUndo.disabled = over || busy || !hist.length; bHint.disabled = over || busy; bEnd.hidden = over || busy || !Klon.easy(s, N);
+      stat();
+    }
+    const deckName = () => s.stock.length ? LL(`Deck, ${s.stock.length} cards. Turn over.`, `Mazo, ${s.stock.length} cartas. Voltear.`, `Monte, ${s.stock.length} cartas. Virar.`) : LL('Go through the deck again', 'Repasar el mazo', 'Passar o monte de novo');
+    const secs = () => over ? end : t0 ? Math.round((Date.now() - t0) / 1000) : 0;
+    function stat() {
+      if (over) return;
+      const b = api.getBest('draw' + N), left = 52 - s.found.reduce((a, c) => a + c, 0);
+      api.status(LL(`${left} cards to go`, left === 1 ? 'Falta 1 carta' : `Faltan ${left} cartas`, left === 1 ? 'Falta 1 carta' : `Faltam ${left} cartas`), null, fmtTime(secs()) + (b != null ? LL(` · Best ${fmtTime(b)}`, ` · Récord ${fmtTime(b)}`, ` · Recorde ${fmtTime(b)}`) : ''));
+    }
+
+    // ---- playing
+    const begin = () => { if (!t0) t0 = Date.now(); };
+    function act(fn) { begin(); hist.push(Klon.copy(s)); moves++; fn(); draw(); if (Klon.won(s)) win(); }
+    function turnOver() { if (over || busy || !(s.stock.length + s.waste.length)) return; act(() => Klon.draw(s, N)); }
+    let skipClick = false;
+    function tap(id) {
+      if (skipClick) { skipClick = false; return; }
+      if (over || busy) return;
+      if (s.stock.includes(id)) return turnOver();
+      const f = Klon.find(s, id); if (!f || f.z === 'f') return;
+      const to = Klon.auto(s, id);
+      if (to == null) { const e = els[id]; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); return; }
+      act(() => Klon.move(s, id, to));
+    }
+    let g = null; // the drag in progress
+    function down(ev, id) {
+      skipClick = false;
+      if (over || busy || g || ev.button || s.stock.includes(id)) return;
+      const cards = Klon.run(s, id); if (!cards.length) return;
+      g = { id, cards, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, on: false };
+      try { els[id].setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+    function drag(ev) {
+      if (!g || ev.pointerId !== g.pid) return;
+      g.dx = ev.clientX - g.x; g.dy = ev.clientY - g.y;
+      if (!g.on && Math.hypot(g.dx, g.dy) < 7) return;
+      g.on = true;
+      g.cards.forEach((c, i) => { const e = els[c]; e.classList.add('drag'); e.style.zIndex = 300 + i; e.style.transform = `translate(${at[c].x + g.dx}px,${at[c].y + g.dy}px)`; });
+    }
+    function drop(ev) {
+      if (!g || ev.pointerId !== g.pid) return;
+      const d = g; g = null; if (!d.on) return;
+      skipClick = true; setTimeout(() => { skipClick = false; }, 60);
+      if (over || busy) return draw();
+      const x = at[d.id].x + d.dx, y = at[d.id].y + d.dy; let to = null, best = 0; // the legal place the card overlaps most
+      const score = (tx0, y0, y1) => Math.max(0, W - Math.abs(x - tx0)) * Math.max(0, Math.min(y + H, y1) - Math.max(y, y0));
+      if (ev.type === 'pointerup') {
+        for (let t = 0; t < 7; t++) { const c = s.tab[t].c, v = score(colX(t), tabY(), (c.length ? at[c[c.length - 1]].y : tabY()) + H * 1.4); if (v > best && Klon.can(s, d.id, t)) { best = v; to = t; } }
+        for (let k = 0; k < 4; k++) { const v = score(colX(3 + k), -H, H); if (v > best && Klon.can(s, d.id, 'f')) { best = v; to = 'f'; } }
+      }
+      d.cards.forEach(c => { els[c]._x = null; els[c].classList.remove('drag'); });
+      if (to == null) draw(); else act(() => Klon.move(s, d.id, to));
+    }
+    function undo() { if (over || busy || !hist.length) return; s = hist.pop(); moves++; draw(); }
+    function hint() {
+      if (over || busy) return; draw();
+      const m = Klon.hint(s, N);
+      if (!m) return api.toast(LL('I can\'t find a helpful move. Undo a few, or start a new deal.', 'No encuentro ninguna jugada útil. Deshaz algunas o empieza otra partida.', 'Não encontrei nenhuma jogada útil. Desfaça algumas ou comece outra partida.'), 3200);
+      if (m.stock) { if (s.stock.length) els[s.stock[s.stock.length - 1]].classList.add('hint'); else deckEl.classList.add('hint'); return; }
+      els[m.id].classList.add('hint');
+      if (m.to === 'f') { const k = Klon.S(m.id); if (s.found[k]) els[k * 13 + s.found[k] - 1].classList.add('hint'); else fEls[k].classList.add('hint'); }
+      else { const c = s.tab[m.to].c; (c.length ? els[c[c.length - 1]] : tEls[m.to]).classList.add('hint'); }
+      setTimeout(() => board.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')), 2200);
+    }
+    async function finish() {
+      if (over || busy || !Klon.easy(s, N)) return;
+      begin(); busy = true;
+      while (!Klon.won(s)) {
+        const id = [...s.tab.map(t => t.c[t.c.length - 1]), s.waste[s.waste.length - 1]].find(c => c != null && Klon.can(s, c, 'f'));
+        if (id != null) Klon.move(s, id, 'f'); else Klon.draw(s, N);
+        draw(); await api.think(id != null ? 90 : 40); if (!api.alive()) return;
+      }
+      busy = false; win();
+    }
+    function win() {
+      end = secs(); over = true; api.finish(); draw();
+      api.status(LL('You won!', '¡Ganaste!', 'Você venceu!'), null, fmtTime(end));
+      const r = api.best('draw' + N, end, true);
+      setTimeout(() => { if (api.alive()) api.over(LL('You won!', '¡Ganaste!', 'Você venceu!'), LL(`All 52 cards home in <b>${fmtTime(end)}</b>, with ${moves} moves.`, `Las 52 cartas en su sitio en <b>${fmtTime(end)}</b>, con ${moves} movimientos.`, `As 52 cartas no lugar em <b>${fmtTime(end)}</b>, com ${moves} jogadas.`) + (r.prev != null ? r.better ? LL(' New best!', ' ¡Nuevo récord!', ' Novo recorde!') : LL(` Best: ${fmtTime(r.prev)}.`, ` Récord: ${fmtTime(r.prev)}.`, ` Recorde: ${fmtTime(r.prev)}.`) : '')); }, 600);
+    }
+    api.listen(window, 'resize', size); api.every(1000, () => { if (t0) stat(); });
+    size();
+    if (window.__test) window.__klon = { els, N, tap, turnOver, finish, size, get s() { return s; }, set s(v) { s = v; draw(); }, get over() { return over; } };
+  }
+});
+/* ---------- Snakes and Ladders ---------- */
+const SNAKE_RULES = '<p>Race your pawn from Start to square 100.</p><ul><li>On your turn, roll the die and your pawn moves that many squares. Follow the numbers: the path goes back and forth up the board.</li><li>Stop at the <b>foot of a ladder</b> and you climb to the top of it.</li><li>Stop on a <b>snake\'s head</b> and you slide down to its tail.</li><li>Pawns can share a square.</li><li>The first to reach 100 wins. Before you start, choose what happens when a roll would take you past 100: bounce back by the extra squares, stay where you are, or win anyway.</li><li>You can also choose whether a 6 gives you another roll.</li></ul>';
+ES({
+  'Snakes and Ladders': 'Serpientes y escaleras', '2–6 players': '2–6 jugadores', 'Reaching 100': 'Llegar al 100', 'Bounce back': 'Rebotar', 'Exact roll only': 'Solo número exacto', 'Any roll wins': 'Gana con cualquiera', 'Roll again on a 6': 'Tirar otra vez con un 6', 'Yes': 'Sí', 'No': 'No', 'Roll': 'Tirar el dado', 'End turn': 'Terminar turno',
+  [SNAKE_RULES]: '<p>Lleva tu ficha desde la salida hasta la casilla 100.</p><ul><li>En tu turno, tira el dado y tu ficha avanza esas casillas. Sigue los números: el camino va y viene mientras sube por el tablero.</li><li>Si te detienes al <b>pie de una escalera</b>, subes hasta arriba.</li><li>Si te detienes en la <b>cabeza de una serpiente</b>, bajas hasta su cola.</li><li>Varias fichas pueden compartir casilla.</li><li>Gana quien llegue primero al 100. Antes de empezar, elige qué pasa si el dado te lleva más allá del 100: rebotas las casillas que sobran, te quedas donde estás o ganas de todos modos.</li><li>También puedes elegir si un 6 te da otra tirada.</li></ul>'
+}, 'snakes');
+PT({
+  'Snakes and Ladders': 'Cobras e escadas', '2–6 players': '2–6 jogadores', 'Reaching 100': 'Chegada ao 100', 'Bounce back': 'Voltar o que sobrar', 'Exact roll only': 'Só número exato', 'Any roll wins': 'Qualquer número vence', 'Roll again on a 6': 'Jogar de novo com um 6', 'Yes': 'Sim', 'No': 'Não', 'Roll': 'Jogar o dado', 'End turn': 'Encerrar vez',
+  [SNAKE_RULES]: '<p>Leve seu peão do início até a casa 100.</p><ul><li>Na sua vez, jogue o dado e seu peão anda esse número de casas. Siga os números: o caminho vai e volta enquanto sobe pelo tabuleiro.</li><li>Se você parar no <b>pé de uma escada</b>, sobe até o topo dela.</li><li>Se você parar na <b>cabeça de uma cobra</b>, desce até a cauda.</li><li>Vários peões podem ficar na mesma casa.</li><li>Vence quem chegar primeiro ao 100. Antes de começar, escolha o que acontece se o dado passar do 100: voltar as casas que sobrarem, ficar onde está ou vencer mesmo assim.</li><li>Você também pode escolher se um 6 dá direito a jogar de novo.</li></ul>'
+}, 'snakes');
+game({
+  id: 'snakes', name: 'Snakes and Ladders', meta: '2–6 players', multi: true, ai: true, luck: true,
+  options: [
+    { key: 'players', label: 'Number of players', def: 2, choices: [2, 3, 4, 5, 6].map(v => ({ v, label: String(v) })) },
+    { key: 'end', label: 'Reaching 100', def: 'bounce', choices: [{ v: 'bounce', label: 'Bounce back' }, { v: 'exact', label: 'Exact roll only' }, { v: 'any', label: 'Any roll wins' }] },
+    { key: 'six', label: 'Roll again on a 6', def: 1, choices: [{ v: 1, label: 'Yes' }, { v: 0, label: 'No' }] }
+  ],
+  icon: '<svg viewBox="0 0 60 60"><rect x="4" y="4" width="52" height="52" rx="5" fill="var(--wood-soft)" stroke="var(--wood)" stroke-width="2"/><path d="M4 21.300h52M4 38.700h52M21.300 4v52M38.700 4v52" stroke="var(--wood)" stroke-opacity=".5"/><g stroke="#a8672a" stroke-width="2.800" stroke-linecap="round"><path d="M10 50L23 12M19 53L32 15M12.500 45l9 3M15.500 36l9 3M18.500 27l9 3M21.500 18l9 3"/></g><path d="M45 12c-10 7 6 12-1 20s5 10-3 18" fill="none" stroke="#2f9a5a" stroke-width="6" stroke-linecap="round"/><circle cx="46" cy="11" r="5" fill="#2f9a5a"/><circle cx="44.500" cy="10" r="1.200" fill="#fff"/><circle cx="48" cy="10" r="1.200" fill="#fff"/></svg>',
+  rules: SNAKE_RULES,
+  start(root, api) {
+    const P = api.players, n = P.length, END = api.opts.end, SIX = !!+api.opts.six;
+    const LADDERS = { 4: 25, 9: 31, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
+    const SNAKES = { 27: 5, 40: 3, 43: 18, 54: 34, 66: 45, 89: 53, 95: 57, 98: 79 };
+    const pos = Array(n).fill(0);
+    let turn = 0, die = 0, phase = 'roll', done = false, log = LL('Roll to leave Start.', 'Tira el dado para salir.', 'Jogue o dado para sair.'); // phase: roll | busy | stuck
+    root.append(h('style', {}, `
+      .sl{display:flex;flex-direction:column;gap:10px;align-items:center;width:min(100%,640px)}
+      .sl-board{width:min(100%,600px,calc((var(--vh) - 262px)*.9));min-width:280px}
+      .sl-board svg{display:block;width:100%;height:auto}
+      .sl-board text{font-family:var(--font-display);font-weight:800}
+      .sl-pawn{transition:transform .16s ease-in-out}
+      .sl-ctl{display:flex;gap:12px;align-items:center;justify-content:center;min-height:58px;width:100%;max-width:520px}
+      .sl-ctl .btn{flex:none}
+      .sl-die{width:54px;height:54px;border-radius:12px;border:2px solid var(--ink);background:var(--surface);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);padding:6px;flex:none}
+      .sl-die i{width:74%;height:74%;margin:auto;border-radius:50%;background:var(--ink);visibility:hidden}.sl-die i.on{visibility:visible}
+      .sl-log{font-size:14px;line-height:1.3;font-weight:700;flex:1;min-width:0}
+      .sl .pc-row{gap:6px}
+      .sl .pc-seat{flex-direction:row;gap:7px;min-width:0;padding:4px 9px}
+      @media (max-width:480px){:root #play-title{font-size:16px;line-height:1.1;white-space:normal}}
+      @media (prefers-reduced-motion:reduce){.sl-pawn{transition:none}}`));
+    const seatsEl = h('div', { class: 'pc-row' }), boardEl = h('div', { class: 'sl-board' }), ctl = h('div', { class: 'sl-ctl' }), logEl = h('div', { class: 'sl-log', 'aria-live': 'polite' });
+    root.append(h('div', { class: 'sl' }, seatsEl, boardEl, ctl));
+
+    // ---- board drawing: 100 x 100 squares, with a Start strip underneath
+    const xy = k => { const r = (k - 1) / 10 | 0, c = r % 2 ? 9 - (k - 1) % 10 : (k - 1) % 10; return [c * 10 + 5, 95 - r * 10]; };
+    const svg = sv('svg', { viewBox: '-1 -1 102 112', role: 'img', 'aria-label': LL('Board with squares 1 to 100', 'Tablero con casillas del 1 al 100', 'Tabuleiro com casas de 1 a 100') });
+    svg.append(sv('rect', { x: -1, y: -1, width: 102, height: 102, rx: 2, fill: 'var(--wood)' }));
+    const TINT = ['#fbe3b5', '#cfe6f7', '#f9cfc9', '#d3edcf', '#e4d6f5'];
+    for (let k = 1; k <= 100; k++) {
+      const [x, y] = xy(k);
+      svg.append(sv('rect', { x: x - 4.85, y: y - 4.85, width: 9.7, height: 9.7, rx: .8, fill: k === 100 ? '#f6c33b' : TINT[(k * 3 + (k / 10 | 0)) % 5] }));
+    }
+    svg.append(sv('text', { x: xy(100)[0] + .6, y: xy(100)[1] + 3.4, 'font-size': 5.6, 'text-anchor': 'middle', fill: '#7a4a17' }, '★'));
+    svg.append(sv('rect', { x: 0, y: 102, width: 100, height: 8.6, rx: 2, fill: 'var(--surface)', stroke: 'var(--line)', 'stroke-width': .5 }), sv('text', { x: 3, y: 107.6, 'font-size': 4, fill: 'var(--muted)' }, LL('START', 'SALIDA', 'INÍCIO')));
+    for (const a in LADDERS) {
+      const [x1, y1] = xy(+a), [x2, y2] = xy(LADDERS[a]), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, px = -uy * 1.7, py = ux * 1.7;
+      const bar = (o, w) => { let d = `M${x1 + px} ${y1 + py}L${x2 + px} ${y2 + py}M${x1 - px} ${y1 - py}L${x2 - px} ${y2 - py}`; for (let q = 2; q < L - 1; q += 3.1) d += `M${x1 + ux * q + px} ${y1 + uy * q + py}L${x1 + ux * q - px} ${y1 + uy * q - py}`; return sv('path', { d, stroke: o, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none' }); };
+      svg.append(bar('#5d3510', 1.5), bar('#d08a3e', .85));
+    }
+    const SKIN = [['#2f9a5a', '#a6e07f'], ['#c8452f', '#ffc46b'], ['#6b4fc0', '#d5b8ff'], ['#1f7fa8', '#9fe6ee']], body = {};
+    Object.keys(SNAKES).forEach((a, i) => {
+      const [x1, y1] = xy(+a), [x2, y2] = xy(SNAKES[a]), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, waves = Math.max(2, Math.round(L / 11)), [c1, c2] = SKIN[i % 4];
+      let d = ''; for (let q = 0; q <= 48; q++) { const t = q / 48, o = Math.sin(t * Math.PI * waves) * 2.3 * Math.min(1, (1 - t) * 4) * (i % 2 ? -1 : 1); d += (q ? 'L' : 'M') + (x1 + ux * L * t - uy * o).toFixed(2) + ' ' + (y1 + uy * L * t + ux * o).toFixed(2); }
+      const line = (o, w, x) => sv('path', { d, stroke: o, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none', ...x }), main = line(c1, 2.5);
+      body[a] = main;
+      const ang = Math.atan2(uy, ux) * 180 / Math.PI - 90;
+      svg.append(line('rgba(0,0,0,.55)', 3.1), main, line(c2, 1, { 'stroke-dasharray': '.1 2.6' }),
+        sv('g', { transform: `translate(${x1} ${y1}) rotate(${ang})` }, sv('path', { d: 'M0 -2.6v-1.7M0 -4.3l-.8 -.9M0 -4.3l.8 -.9', stroke: '#d42f22', 'stroke-width': .5, 'stroke-linecap': 'round', fill: 'none' }), sv('ellipse', { rx: 2.3, ry: 2.8, fill: c1, stroke: 'rgba(0,0,0,.55)', 'stroke-width': .35 }), ...[-1, 1].flatMap(k => [sv('circle', { cx: k, cy: -.9, r: .75, fill: '#fff' }), sv('circle', { cx: k, cy: -1.1, r: .38, fill: '#111' })])));
+    });
+    const pawns = P.map((p, i) => sv('g', { class: 'sl-pawn' }, sv('ellipse', { cx: 0, cy: 3.1, rx: 2.5, ry: .8, fill: 'rgba(0,0,0,.3)' }), sv('path', { d: 'M-2.5 3c0-2.400 1.300-2.600 1.500-4.200h2c.2 1.600 1.500 1.800 1.500 4.200z', fill: p.color, stroke: '#1b1b1b', 'stroke-width': .45, 'stroke-linejoin': 'round' }), sv('circle', { cy: -2.2, r: 1.95, fill: p.color, stroke: '#1b1b1b', 'stroke-width': .45 }), sv('text', { y: 2.5, 'font-size': 2.5, 'text-anchor': 'middle', fill: '#fff', stroke: '#1b1b1b', 'stroke-width': .5, 'paint-order': 'stroke' }, String(i + 1))));
+    for (let k = 1; k <= 100; k++) { const [x, y] = xy(k); svg.append(sv('text', { x: x - 4.1, y: y - 1.9, 'font-size': 2.9, fill: '#3a3226', stroke: '#fff', 'stroke-width': .7, 'stroke-opacity': .8, 'paint-order': 'stroke' }, String(k))); } // on top, so snakes never hide a number
+    svg.append(...pawns); boardEl.append(svg);
+    const put = (i, x, y) => { pawns[i].style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`; };
+    function seat(i) { // pawns on one square stand side by side
+      const k = pos[i]; if (!k) return put(i, 30 + i * 10, 106);
+      const [x, y] = xy(k), same = P.map((_, j) => j).filter(j => pos[j] === k), m = same.length, q = same.indexOf(i);
+      if (m === 1) return put(i, x, y + .8);
+      const row = m > 3 ? q / 3 | 0 : 0, inRow = m > 3 ? (row ? m - 3 : 3) : m; put(i, x + ((q % 3) - (inRow - 1) / 2) * 3, y + .8 + (m > 3 ? row * 3 - 1.5 : 0));
+    }
+    const seatAll = () => P.forEach((_, i) => seat(i));
+    function front(i) { svg.append(pawns[i]); }
+
+    const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    const dieEl = h('div', { class: 'sl-die', role: 'img' }, Array.from({ length: 9 }, () => h('i')));
+    const btn = h('button', { class: 'btn primary big', onclick: () => phase === 'stuck' ? next() : roll() }, 'Roll');
+    ctl.append(dieEl, btn, logEl);
+    function showDie() { [...dieEl.children].forEach((e, q) => e.classList.toggle('on', !!die && PIPS[die].includes(q))); dieEl.setAttribute('aria-label', die ? LL(`Die shows ${die}`, `El dado muestra ${die}`, `O dado mostra ${die}`) : LL('Die', 'Dado', 'Dado')); }
+    function render() {
+      seatsEl.innerHTML = '';
+      P.forEach((p, i) => seatsEl.append(Cards.seat(p, [h('b', {}, pos[i] ? String(pos[i]) : LL('Start', 'Salida', 'Início'))], { cur: i === turn && !done })));
+      showDie(); logEl.textContent = log;
+      btn.textContent = tx(phase === 'stuck' ? 'End turn' : 'Roll'); btn.disabled = done || phase === 'busy';
+      if (!done) api.status(tx`${P[turn].name}'s turn`, P[turn]);
+    }
+    async function roll() {
+      if (phase !== 'roll' || done) return;
+      phase = 'busy'; render(); front(turn);
+      const me = turn, name = P[me].name;
+      for (let k = 0; k < 7; k++) { die = 1 + rint(6); showDie(); await api.think(60); if (!api.alive()) return; }
+      const from = pos[me], sum = from + die;
+      if (sum > 100 && END === 'exact') {
+        log = LL(`${name} rolled ${die}, but needs exactly ${100 - from}.`, `${name} sacó ${die}, pero necesita exactamente ${100 - from}.`, `${name} tirou ${die}, mas precisa de exatamente ${100 - from}.`);
+        if (SIX && die === 6) return again();
+        if (P[me].cpu) { render(); await api.think(900); if (api.alive()) next(); return; }
+        phase = 'stuck'; render(); return; // let the person see the roll and end the turn themselves
+      }
+      log = LL(`${name} rolled ${die}.`, `${name} sacó ${die}.`, `${name} tirou ${die}.`);
+      const steps = END === 'any' ? Math.min(die, 100 - from) : die; let dir = 1;
+      for (let k = 0; k < steps; k++) { if (pos[me] === 100) { dir = -1; log = LL(`${name} rolled ${die} and bounced back from 100.`, `${name} sacó ${die} y rebotó en el 100.`, `${name} tirou ${die} e voltou a partir do 100.`); } pos[me] += dir; seatAll(); render(); await api.think(190); if (!api.alive()) return; }
+      const k = pos[me];
+      if (LADDERS[k]) { log += LL(` A ladder! Up to ${LADDERS[k]}.`, ` ¡Una escalera! Sube al ${LADDERS[k]}.`, ` Uma escada! Sobe para o ${LADDERS[k]}.`); render(); await glide(me, LADDERS[k]); }
+      else if (SNAKES[k]) { log += LL(` A snake! Down to ${SNAKES[k]}.`, ` ¡Una serpiente! Baja al ${SNAKES[k]}.`, ` Uma cobra! Desce para o ${SNAKES[k]}.`); render(); await glide(me, SNAKES[k], body[k]); }
+      if (!api.alive()) return;
+      seatAll();
+      if (pos[me] === 100) {
+        done = true; render(); api.status(tx`${name} wins!`, P[me]);
+        const rest = P.map((p, i) => i).filter(i => i !== me).sort((a, b) => pos[b] - pos[a]).map(i => `${P[i].name}: <b>${pos[i]}</b>`).join('<br>');
+        api.over(tx`${name} wins`, LL(`${name} reached 100 first.`, `${name} llegó primero al 100.`, `${name} chegou primeiro ao 100.`) + '<br>' + rest); return;
+      }
+      if (SIX && die === 6) return again();
+      render(); await api.think(P[me].cpu ? 700 : 450); if (api.alive()) next();
+    }
+    async function glide(i, to, path) { // climb straight up, or follow the snake's body down
+      await api.think(300); if (!api.alive()) return;
+      const [x1, y1] = xy(pos[i]), [x2, y2] = xy(to), len = path && path.getTotalLength(), N = 26;
+      pawns[i].style.transition = 'none';
+      for (let q = 1; q <= N; q++) { const t = q / N, pt = path ? path.getPointAtLength(len * t) : { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t }; put(i, pt.x, pt.y); await api.think(28); if (!api.alive()) return; }
+      pawns[i].style.transition = ''; pos[i] = to;
+    }
+    function again() { log += LL(' A 6, so roll again!', ' Es un 6, ¡tira otra vez!', ' Foi um 6, jogue de novo!'); phase = 'roll'; render(); kick(); }
+    function next() { turn = (turn + 1) % n; phase = 'roll'; render(); kick(); }
+    const kick = () => api.turnOf(P[turn], roll, 600);
+    seatAll(); render(); kick();
+    if (window.__test) window.__snakes = { LADDERS, SNAKES, pos, xy, seatAll, render, roll, get turn() { return turn; }, get phase() { return phase; }, get done() { return done; } };
   }
 });
 /* ---------- boot ---------- */

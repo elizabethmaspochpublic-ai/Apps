@@ -15,7 +15,7 @@ Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen
 Editing: change the files in `nutrigotchi/source/src/`, then run `python3 nutrigotchi/source/build.py` to rebuild `nutrigotchi/index.html`. The build also writes `nutrigotchi/sw.js` with a cache name taken from a hash of the page, so every release reaches installed phones. `make_icons.py` redraws the icons.
 
 ## Game Night (`game-night/`)
-Thirty-eight picture, board, card, dice, word and puzzle games on one device: play solo, pass the phone or iPad around the table, or play against the computer. On an iPad the boards, cards and buttons grow to fill the screen, upright or sideways. Four looks to choose from in Settings, a rules button in every game, and search by common names. Switch between English, Spanish and Brazilian Portuguese in Settings. Works offline once installed.
+Forty-two picture, board, card, dice, word and puzzle games on one device: play solo, pass the phone or iPad around the table, or play against the computer. On an iPad the boards, cards and buttons grow to fill the screen, upright or sideways. Four looks to choose from in Settings, a rules button in every game, and search by common names. Switch between English, Spanish and Brazilian Portuguese in Settings. Works offline once installed.
 
 Install: open the GitHub Pages link in Safari → Share → **Add to Home Screen**.
 
